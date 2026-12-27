@@ -280,7 +280,7 @@ class GuardService : AccessibilityService() {
                 leaveToHome(pkg, now)
                 val endsAt = now + minutes * 60_000L
                 Notifier.timerRunning(this@GuardService, activity, endsAt)
-                handler.postDelayed({ Notifier.timerDone(this@GuardService, activity, minutes, studyLabel) }, endsAt - now)
+                ActivityTimer.schedule(this@GuardService, activity, minutes, studyLabel, endsAt)
             }
         }
     }
