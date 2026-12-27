@@ -243,9 +243,14 @@ a.big-link:active {
   font-size: var(--dd-font-small);
 }
 
-details {
-  display: grid;
-  gap: var(--dd-space-md);
+details[open] > * + * {
+  margin-top: var(--dd-space-md);
+}
+
+a.btn-primary {
+  display: block;
+  text-align: center;
+  text-decoration: none;
 }
 
 summary {

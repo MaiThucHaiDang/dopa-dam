@@ -41,6 +41,7 @@ import {
 import {
   GATE_APPS,
   MAX_CUSTOM,
+  MORE_APPS,
   canInstall,
   customApps,
   gateApps,
@@ -54,6 +55,9 @@ import {
 import { warnHash } from "./route";
 import { applySettings, currentSettings, parseOptions } from "./settings";
 import type { KeyValueStore, Store } from "./storage";
+
+/** Change with every release that carries an APK. */
+const APK_URL = "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v0.2.0-beta.1/DopaDam-android.apk";
 
 export const GUIDE_FILE = "HUONG-DAN.md";
 
@@ -84,6 +88,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   const android = platform === "android";
   let error: string | null = null;
   let modalOpen = false;
+  let moreOpen = false;
 
   const clock = () => {
     const now = Date.now();
@@ -193,6 +198,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   function gateCard(state: State, now: number, locked: boolean): HTMLElement {
     const own = customApps(kv);
     const name = el("input", { id: "gate-name", type: "text", maxlength: "30", placeholder: "vd: Reddit" });
+    const offered = MORE_APPS.filter((a) => !own.some((o) => o.name === a.name));
     const address = el("input", { id: "gate-url", type: "text", inputmode: "url", autocapitalize: "off", placeholder: "vd: reddit.com" });
     return el("section", { class: "card", id: "gate" }, [
       el("h2", { text: "Mở qua DopaDam" }),
@@ -208,8 +214,27 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
           ]);
         }),
       ),
-      el("details", { id: "gate-more" }, [
-        el("summary", { text: "Thêm trang khác" }),
+      el("details", { id: "gate-more", open: moreOpen, ontoggle: ((e: Event) => (moreOpen = (e.target as HTMLDetailsElement).open)) as unknown as EventListener }, [
+        el("summary", { text: "Thêm hoặc gỡ ứng dụng" }),
+        el(
+          "div",
+          { class: "row", id: "gate-offered" },
+          offered.map((a) =>
+            el("button", {
+              class: "btn-secondary",
+              type: "button",
+              disabled: own.length >= MAX_CUSTOM,
+              text: `+ ${a.name}`,
+              onclick: (() => {
+                error = null;
+                saveCustomApps(kv, [...own, a]);
+                moreOpen = true;
+                render();
+              }) as EventListener,
+            }),
+          ),
+        ),
+        el("p", { class: "muted", text: "Không thấy trong danh sách? Trang web không đọc được các ứng dụng trên máy, nên phải gõ địa chỉ:" }),
         el(
           "form",
           {
@@ -220,7 +245,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
               const label = name.value.trim();
               const url = parseSiteAddress(address.value);
               if (!label || !url) error = "Cần tên và địa chỉ trang, ví dụ reddit.com.";
-              else if ([...GATE_APPS, ...own].some((a) => a.name.toLowerCase() === label.toLowerCase())) error = `Đã có ${label} trong danh sách.`;
+              else if ([...GATE_APPS, ...MORE_APPS, ...own].some((a) => a.name.toLowerCase() === label.toLowerCase())) error = `Đã có ${label} trong danh sách, chạm tên của nó để dùng.`;
               else if (own.length >= MAX_CUSTOM) error = `Thêm được nhiều nhất ${MAX_CUSTOM} trang.`;
               else {
                 error = null;
@@ -262,7 +287,10 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
 
   function androidCard(): HTMLElement {
     return el("section", { class: "card", id: "install" }, [
-      el("h2", { text: "Dùng trên Android" }),
+      el("h2", { text: "Nên dùng app Android" }),
+      el("p", { class: "muted", text: "App tự hỏi khi bạn mở thẳng YouTube, TikTok… và cho chọn từ danh sách mọi ứng dụng trên máy. Trang web này không làm được hai việc đó." }),
+      el("a", { class: "btn-primary", id: "apk-link", href: APK_URL, text: "Tải app Android" }),
+      el("h3", { text: "Nếu vẫn dùng bản web" }),
       canInstall()
         ? el("button", {
             class: "btn-primary",
@@ -278,10 +306,6 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
         el("li", { text: "Gỡ biểu tượng YouTube, Facebook, TikTok… khỏi màn hình chính (chỉ gỡ biểu tượng, không gỡ ứng dụng) và đặt DopaDam vào đúng chỗ đó." }),
         el("li", { text: "Nhấn giữ biểu tượng DopaDam để thấy lối tắt YouTube, Facebook, TikTok." }),
       ]),
-      el("p", {
-        class: "faint",
-        text: "Đây là bản web: nó không biết khi bạn mở thẳng ứng dụng gốc, và không tự kéo bạn ra khi hết giờ. Ứng dụng Android của DopaDam làm được cả hai.",
-      }),
       el("p", { class: "faint", text: "Dữ liệu chỉ nằm trong trình duyệt trên máy này." }),
     ]);
   }

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/schema.test.mjs"
+    "test": "node --test test/schema.test.mjs",
+    "setup-sql": "node -e \"const f=require('node:fs');const d='migrations/';f.writeFileSync('setup.sql',f.readdirSync(d).sort().map(n=>'-- ---- '+n+'\\n'+f.readFileSync(d+n,'utf8')).join('\\n'))\""
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8"

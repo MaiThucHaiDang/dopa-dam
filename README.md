@@ -146,7 +146,7 @@ Có hai bản. Chưa bản nào được thử trên iPhone thật:
 
 Không bắt buộc: chưa cấu hình thì mỗi thiết bị vẫn chạy đầy đủ với dữ liệu riêng. Cần làm một lần:
 
-1. **Tạo project Supabase** (gói miễn phí). Vào **SQL Editor**, dán lần lượt từng file trong `supabase/migrations/` theo thứ tự tên (`20261012000000_init.sql`, rồi `20261116000000_devices_linux.sql`) và chạy.
+1. **Tạo project Supabase** (gói miễn phí). Vào **SQL Editor**, dán toàn bộ [`supabase/setup.sql`](supabase/setup.sql) và chạy một lần (file này là các migration ghép lại; sửa migration thì chạy `npm run setup-sql`).
 2. **Đăng nhập bằng email:** **Authentication → Sign In / Providers → Email** đang bật sẵn. Nếu không muốn bước xác nhận qua email, tắt **Confirm email**.
 3. **Đăng nhập bằng Google** (tùy chọn):
    - Google Cloud Console → **APIs & Services → Credentials**, tạo **OAuth client ID** loại *Web application*, thêm *Authorized redirect URI* `https://<project>.supabase.co/auth/v1/callback`.

@@ -25,6 +25,28 @@ export const GATE_APPS: readonly GateApp[] = [
   { name: "X", url: "https://x.com/", app: { scheme: "twitter", path: "timeline", pkg: "com.twitter.android" } },
 ];
 
+const site = (name: string, host: string, pkg: string): GateApp => ({
+  name,
+  url: `https://${host}/`,
+  app: { scheme: "https", path: `${host}/`, pkg },
+});
+
+/** Offered under "Thêm ứng dụng". A page cannot list the installed apps, so this is a fixed list of common ones. */
+export const MORE_APPS: readonly GateApp[] = [
+  site("Threads", "www.threads.com", "com.instagram.barcelona"),
+  site("Reddit", "www.reddit.com", "com.reddit.frontpage"),
+  { name: "Messenger", url: "https://www.messenger.com/", app: { scheme: "fb-messenger", path: "threads", pkg: "com.facebook.orca" } },
+  { name: "Discord", url: "https://discord.com/app", app: { scheme: "discord", path: "", pkg: "com.discord" } },
+  { name: "Netflix", url: "https://www.netflix.com/", app: { scheme: "nflx", path: "www.netflix.com/browse", pkg: "com.netflix.mediaclient" } },
+  { name: "Twitch", url: "https://m.twitch.tv/", app: { scheme: "twitch", path: "home", pkg: "tv.twitch.android.app" } },
+  site("Pinterest", "www.pinterest.com", "com.pinterest"),
+  site("Shopee", "shopee.vn", "com.shopee.vn"),
+  site("Lazada", "www.lazada.vn", "com.lazada.android"),
+  site("Bilibili", "www.bilibili.tv", "com.bstar.intl"),
+  site("FPT Play", "fptplay.vn", "com.fplay.activity"),
+  site("Spotify", "open.spotify.com", "com.spotify.music"),
+];
+
 export const GATE_KEY = "dopadam-ios:gate";
 export const MAX_CUSTOM = 20;
 
@@ -49,13 +71,18 @@ export function parseSiteAddress(text: string): string | null {
   }
 }
 
+/** Only name and address are stored; the deep link of a listed app comes from the list. */
+function known(name: string, url: string): GateApp {
+  return MORE_APPS.find((a) => a.name === name && a.url === url) ?? { name, url };
+}
+
 export function customApps(kv: KeyValueStore | null): GateApp[] {
   try {
     const raw: unknown = JSON.parse(kv?.getItem(GATE_KEY) ?? "[]");
     if (!Array.isArray(raw)) return [];
     return raw.flatMap((e: { name?: unknown; url?: unknown } | null) => {
       const url = typeof e?.url === "string" ? parseSiteAddress(e.url) : null;
-      return typeof e?.name === "string" && e.name.trim() && url ? [{ name: e.name.trim(), url }] : [];
+      return typeof e?.name === "string" && e.name.trim() && url ? [known(e.name.trim(), url)] : [];
     });
   } catch {
     return [];

@@ -724,15 +724,23 @@ try {
       await p.locator("#gate-url").fill(url);
       await p.locator("#gate-add button").tap();
     };
-    await add("Xấu", "javascript:alert(1)");
-    await p.locator("#error").waitFor();
-    await add("Reddit", "reddit.com");
-    await p.locator('.gate-app[data-app="Reddit"]').waitFor();
-    assert.equal(await p.locator("#error").count(), 0);
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
+    // Picking from the list needs no typing, and leads to the app itself.
     await p.locator("#gate-more summary").tap();
+    await p.getByRole("button", { name: "+ Reddit", exact: true }).tap();
+    await p.locator('.gate-app[data-app="Reddit"]').waitFor();
+    assert.ok(await p.locator("#gate-offered").isVisible(), "the list stays open for the next pick");
+    assert.equal(await p.getByRole("button", { name: "+ Reddit", exact: true }).count(), 0);
+    await shot(p, "android-4-add.png");
     await p.locator("#gate-own button").tap();
     assert.equal(await p.locator('.gate-app[data-app="Reddit"]').count(), 0);
+    await add("Xấu", "javascript:alert(1)");
+    await p.locator("#error").waitFor();
+    await add("Báo", "vnexpress.net");
+    await p.locator('.gate-app[data-app="Báo"]').waitFor();
+    assert.equal(await p.locator("#error").count(), 0);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
+    await p.locator("#gate-own button").tap();
+    assert.equal(await p.locator('.gate-app[data-app="Báo"]').count(), 0);
     await ctx.close();
   });
 

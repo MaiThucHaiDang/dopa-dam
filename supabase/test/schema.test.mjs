@@ -119,3 +119,25 @@ describe("device platforms", () => {
     await assert.rejects(insert("dev-bad", "macos"), /check/i);
   });
 });
+
+describe("delete_my_account", () => {
+  it("is refused to anonymous callers", async () => {
+    await assert.rejects(as(null, "select public.delete_my_account()"), /permission denied/);
+  });
+
+  it("removes the caller's account with every row, and nobody else's", async () => {
+    await as(A, "select public.delete_my_account()");
+    assert.deepEqual((await db.query("select id from auth.users")).rows, [{ id: B }]);
+    for (const t of ["devices", "tag_rules", "intercept_events"]) {
+      assert.equal((await db.query(`select count(*)::int as n from public.${t} where user_id = '${A}'`)).rows[0].n, 0, t);
+    }
+    assert.equal((await as(B, "select count(*)::int as n from public.tag_rules"))[0].n, 1);
+  });
+});
+
+describe("setup.sql", () => {
+  it("is the migrations in order, for pasting into the SQL Editor once", () => {
+    const parts = readdirSync(migrations).sort().map((f) => `-- ---- ${f}\n${readFileSync(join(migrations, f), "utf8")}`);
+    assert.equal(readFileSync(join(here, "..", "setup.sql"), "utf8"), parts.join("\n"), "run: npm run setup-sql");
+  });
+});
