@@ -21,16 +21,21 @@ import type {
   PopupView,
   Request,
   SimpleResponse,
+  TimeUpView,
   WarningInit,
 } from "../shared/messages";
 import { AgentBridge, type AgentConfig, type AgentResult, type WarningContext } from "./agent";
+import { damFigures, readLedger, updateLedger } from "./ledger";
 import * as L from "./logic";
 import { buildDnrRules } from "./rules";
 import { ACTIVITIES, DOMAIN_SUGGESTIONS, type AllowWindow, type State, type WarningEvent } from "./state";
 import { readState, updateState } from "./store";
+import { acceptVisitPort, closeOrBlank, fxStored, noticeShown, pushVisits, syncTab } from "./overlay";
+import { mergeAgentWindows } from "./visits";
+import { damLevel } from "../ui/dam/energy";
 
 const WARNING_PAGE = chrome.runtime.getURL("warning.html");
-const BLANK_PAGE = chrome.runtime.getURL("blank.html");
+const TIMEUP_PAGE = chrome.runtime.getURL("timeup.html");
 const EXTENSION_ORIGIN = chrome.runtime.getURL("");
 const ICON = chrome.runtime.getURL("icons/icon-128.png");
 /** A warning page that reconnects within this time (reload) is not counted as closed. */
@@ -50,17 +55,20 @@ function warningUrlFor(target: string): string {
 
 /** Mirrors the agent's configuration so blocking keeps working if the agent disappears. */
 async function mirrorAgentConfig(cfg: AgentConfig): Promise<void> {
-  const windows = await updateState((d) => {
+  const merged = await updateState((d) => {
     d.domainRules = cfg.domainRules;
     d.allowUrls = cfg.allowUrls;
     d.settings = { ...d.settings, ...cfg.settings };
     d.protectionEnabled = cfg.protectionEnabled;
     // Website allow windows live in the agent; programs' windows (*.exe) are not ours.
-    d.allowWindows = cfg.allowWindows.filter((w) => !w.object.endsWith(".exe"));
-    return d.allowWindows;
+    const theirs = cfg.allowWindows.filter((w) => !w.object.endsWith(".exe"));
+    const m = mergeAgentWindows(d.allowWindows, theirs, Date.now());
+    d.allowWindows = m.windows;
+    return m;
   });
   await applyRules();
-  for (const w of windows) scheduleWindowAlarms(w);
+  for (const w of merged.windows) scheduleWindowAlarms(w);
+  await timeUp(merged.ended);
 }
 
 const agent = new AgentBridge(mirrorAgentConfig);
@@ -115,29 +123,74 @@ async function headsUp(object: string): Promise<void> {
     w.headsUpSent = true;
     return true;
   });
-  if (!due) return;
+  // The banner in the page says the same when a tab of the site is in sight.
+  if (!due || (await noticeShown(object))) return;
   chrome.notifications.create(`headsup|${object}|${Date.now()}`, {
     type: "basic",
     iconUrl: ICON,
     title: "Còn 1 phút",
-    message: `Khoảng được phép cho ${object} sắp hết. Hết giờ sẽ hiện lại màn hình cảnh báo.`,
+    message: `Khoảng được phép cho ${object} sắp hết. Hết giờ đập sẽ đóng lại.`,
     priority: 1,
   });
 }
 
-/** Ends expired windows; tabs still on those sites get the warning again, as a new interception. */
+/** Ends expired windows; their tabs go to the time-up page. */
 async function expireWindows(): Promise<void> {
   const now = Date.now();
-  const expired = await updateState((d) => L.takeExpiredWindows(d, now));
-  if (!expired.length) return;
+  await timeUp(await updateState((d) => L.takeExpiredWindows(d, now)));
+}
+
+/** Time is over: no new event and no level change; opening the site again meets the wall as usual. */
+async function timeUp(ended: AllowWindow[]): Promise<void> {
+  if (!ended.length) return;
   await applyRules();
+  const now = Date.now();
+  for (const w of ended) {
+    await chrome.storage.session.set({ [`timeup:${w.object}`]: Math.round((w.totalMs ?? 0) / 60_000) });
+  }
   const cfg = L.interceptConfig(await readState());
-  const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
-  for (const tab of tabs) {
+  const objects = ended.map((w) => w.object);
+  for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
     if (tab.id === undefined || !tab.url) continue;
     const ev = L.evaluateUrl(cfg, tab.url, now);
-    if (ev.intercept && expired.includes(ev.object)) await chrome.tabs.update(tab.id, { url: warningUrlFor(tab.url) });
+    // The navigation also stops whatever the page was playing.
+    if (ev.intercept && objects.includes(ev.object)) await chrome.tabs.update(tab.id, { url: `${TIMEUP_PAGE}#${tab.url}` });
   }
+}
+
+/** "Đóng đập": the visit ends now and the site's tabs close, as Thoát does. */
+async function endVisit(object: string): Promise<SimpleResponse> {
+  const now = Date.now();
+  // Judged while the window still counts, so tabs on allowed study links stay.
+  const before = await readState();
+  const cfg = { ...L.interceptConfig(before), allowWindows: [] };
+  if (!before.allowWindows.some((w) => w.object === object && w.expiresAt > now)) return { ok: false, error: "invalid" };
+  // The agent drops its window too and sends a configuration without it. Offline or refused, it ends here only.
+  if (agent.connected) await agent.request<AgentResult>({ type: "close_visit", object });
+  await updateState((d) => L.closeVisit(d, object));
+  await applyRules();
+  await chrome.alarms.clear(`expire|${object}`);
+  await chrome.alarms.clear(`headsup|${object}`);
+  for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
+    if (tab.id === undefined || !tab.url) continue;
+    const ev = L.evaluateUrl(cfg, tab.url, now);
+    if (ev.intercept && ev.object === object) await closeOrBlank(tab.id, tab.windowId).catch(() => undefined);
+  }
+  return { ok: true };
+}
+
+async function timeUpView(url: string): Promise<TimeUpView> {
+  const { now, tz } = clock();
+  const state = await readState();
+  const ev = L.evaluateUrl({ ...L.interceptConfig(state), protectionEnabled: true, allowWindows: [] }, url, now);
+  const key = `timeup:${ev.intercept ? ev.object : ""}`;
+  const minutes = (await chrome.storage.session.get(key))[key];
+  return {
+    ok: true,
+    minutes: typeof minutes === "number" ? minutes : 0,
+    budget: agent.connected && agent.config ? agent.config.budget : L.budgetView(state, now, tz),
+    motion: (await fxStored()).motion,
+  };
 }
 
 // ---- Usage sampling --------------------------------------------------------
@@ -176,6 +229,17 @@ async function tick(): Promise<void> {
   }
   await expireWindows();
   await settlePendingCloses();
+  if (!agent.connected) await recordDam();
+}
+
+/** Keeps the electricity ledger of the standalone extension up to date and returns it. */
+async function recordDam() {
+  const { now, tz } = clock();
+  const state = await readState();
+  const stored = await chrome.storage.local.get("energy");
+  const ledger = updateLedger(readLedger(stored.energy), state, now, tz);
+  await chrome.storage.local.set({ energy: ledger });
+  return ledger;
 }
 
 function usageTag(state: State, url: string): string | null {
@@ -303,12 +367,6 @@ async function initWarning(eventId: string, url: string): Promise<WarningInit> {
   return warningView(await readState(), event, now, tz);
 }
 
-async function closeOrBlank(tabId: number, windowId: number): Promise<void> {
-  const tabs = await chrome.tabs.query({ windowId });
-  if (tabs.length > 1) await chrome.tabs.remove(tabId);
-  else await chrome.tabs.update(tabId, { url: BLANK_PAGE });
-}
-
 async function decide(
   msg: Extract<Request, { type: "warning:decide" }>,
   sender: chrome.runtime.MessageSender,
@@ -412,6 +470,9 @@ async function optionsView(): Promise<OptionsView> {
   };
 }
 
+const runningVisits = (state: State, now: number) =>
+  state.allowWindows.filter((w) => w.expiresAt > now).map((w) => ({ object: w.object, expiresAt: w.expiresAt }));
+
 async function popupView(): Promise<PopupView> {
   const { now, tz } = clock();
   const state = await readState();
@@ -419,6 +480,8 @@ async function popupView(): Promise<PopupView> {
     const c = agent.config;
     return {
       ok: true,
+      visits: runningVisits(state, now),
+      dam: c.dam && { energyToday: c.dam.energyToday, rank: damLevel(c.dam.totalEnergy).name, streak: c.dam.streak },
       protectionEnabled: c.protectionEnabled,
       warningsToday: c.summary.warningsToday,
       exitsToday: c.summary.exitsToday,
@@ -432,6 +495,9 @@ async function popupView(): Promise<PopupView> {
   const study: StudyStatus = L.studyStatus(state, now, tz);
   return {
     ok: true,
+    visits: runningVisits(state, now),
+    // With the agent connected but silent so far, the local ledger would not be its figures.
+    dam: agent.connected ? undefined : damFigures(await recordDam(), state.settings.budgetMinutes, today),
     protectionEnabled: state.protectionEnabled,
     warningsToday: todayEvents.length,
     exitsToday: todayEvents.filter((e) => e.decision === "exit").length,
@@ -473,6 +539,15 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
       return optionsView();
     case "popup:get":
       return popupView();
+    case "visit:close":
+      return endVisit(msg.object);
+    case "timeup:get":
+      return timeUpView(msg.url);
+    case "timeup:leave": {
+      const tab = sender.tab;
+      if (tab?.id !== undefined) await closeOrBlank(tab.id, tab.windowId);
+      return { ok: true };
+    }
     case "lecture:check":
       return lectureCheck(msg.url);
     case "options:setDomainRule":
@@ -507,6 +582,8 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
         const res = await viaAgent({ type: "clear_log", confirmed: msg.confirmed });
         if (!res.ok) return res;
       }
+      // The electricity already earned stays.
+      if (!agent.connected) await recordDam();
       return mutate((d, now, tz) => L.clearLog(d, msg.confirmed, now, tz), false);
     }
     case "options:setRiskWindows":
@@ -539,8 +616,21 @@ chrome.runtime.onMessage.addListener((msg: Request, sender, sendResponse) => {
 
 // ---- Wiring ----------------------------------------------------------------
 
-chrome.webNavigation.onHistoryStateUpdated.addListener((d) => void onNavigation(d.tabId, d.url, d.frameId));
-chrome.webNavigation.onCommitted.addListener((d) => void onNavigation(d.tabId, d.url, d.frameId));
+for (const event of [chrome.webNavigation.onHistoryStateUpdated, chrome.webNavigation.onCommitted, chrome.webNavigation.onReferenceFragmentUpdated]) {
+  event.addListener((d) => {
+    void onNavigation(d.tabId, d.url, d.frameId);
+    if (d.frameId === 0) void syncTab(d.tabId);
+  });
+}
+chrome.tabs.onActivated.addListener(({ tabId }) => void syncTab(tabId));
+// The overlay follows every change of the windows or its settings: Vào, the agent, another tab, the popup.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.state || changes.fx)) void pushVisits();
+});
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.sender?.id !== chrome.runtime.id || port.name !== "visit") return;
+  acceptVisitPort(port, { close: (object) => void endVisit(object), expired: () => void expireWindows() });
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   const sep = alarm.name.indexOf("|");

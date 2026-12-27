@@ -24,6 +24,7 @@
         <a href="#friction" data-nav="friction"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M7 20c0-6 2-9 2-14h4c0 5 2 9 6 14" /></svg>Mức cản trở</a>
         <a href="#risk" data-nav="risk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M3 20h18" /></svg>Giờ nguy cơ</a>
         <a href="#data" data-nav="data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z" /></svg>Bảo vệ và nhật ký</a>
+        <a href="#fx" data-nav="fx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14M5 21h14M7 3c0 7 10 11 10 18M17 3c0 7-10 11-10 18" /></svg>Đếm giờ và hiệu ứng</a>
       </nav>
       <main class="page">
       <p id="study-lock" class="notice hidden"></p>
@@ -133,6 +134,18 @@
           <button id="toggle-protection" class="btn-secondary"></button>
           <button id="clear-log" class="btn-quiet">Xóa nhật ký</button>
         </div>
+      </section>
+      </div>
+      <div class="view" data-view="fx">
+      <section class="card">
+        <h2>Đếm giờ và hiệu ứng</h2>
+        <p class="muted">Những gì hiện trên trang sau khi chọn Vào. Mười giây cuối và màn hình Hết giờ luôn có.</p>
+        <label class="toggle"><input type="checkbox" data-fx="pill" />
+          <span><strong>Viên đếm giờ</strong><br /><span class="faint">Đồng hồ nhỏ kéo được trên trang, bấm vào để đóng đập sớm.</span></span></label>
+        <label class="toggle"><input type="checkbox" data-fx="milestones" />
+          <span><strong>Báo mốc</strong><br /><span class="faint">Con đập thả xuống khi còn 10, 5 và 1 phút.</span></span></label>
+        <label class="toggle"><input type="checkbox" data-fx="motion" />
+          <span><strong>Chuyển động</strong><br /><span class="faint">Tắt thì mọi cảnh hiện ngay ở trạng thái cuối.</span></span></label>
       </section>
       </div>
 

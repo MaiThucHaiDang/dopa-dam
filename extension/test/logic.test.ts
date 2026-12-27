@@ -87,7 +87,7 @@ describe("applyDecision", () => {
     warn("a", NOW);
     const r = applyDecision(s, "a", { decision: "enter", allowMinutes: 15 }, NOW + 6000);
     expect(r.ok).toBe(true);
-    expect(s.allowWindows).toEqual([{ object: "youtube.com", expiresAt: NOW + 6000 + 15 * MIN, headsUpSent: false }]);
+    expect(s.allowWindows).toEqual([{ object: "youtube.com", expiresAt: NOW + 6000 + 15 * MIN, headsUpSent: false, totalMs: 900_000 }]);
     expect(evaluateUrl(interceptConfig(s), "https://www.youtube.com/watch?v=x", NOW + 7000).intercept).toBe(false);
     expect(evaluateUrl(interceptConfig(s), "https://www.youtube.com/", NOW + 6000 + 15 * MIN).intercept).toBe(true);
   });
@@ -127,7 +127,7 @@ describe("allow windows", () => {
       { object: "youtube.com", expiresAt: NOW, headsUpSent: true },
       { object: "tiktok.com", expiresAt: NOW + 1, headsUpSent: false },
     ];
-    expect(takeExpiredWindows(s, NOW)).toEqual(["youtube.com"]);
+    expect(takeExpiredWindows(s, NOW).map((w) => w.object)).toEqual(["youtube.com"]);
     expect(s.allowWindows.map((w) => w.object)).toEqual(["tiktok.com"]);
   });
 });

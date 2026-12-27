@@ -36,7 +36,8 @@ function show(): void {
     // Warnings that were left without a choice count as Thoát the next time the page loads.
     const now = Date.now();
     store.update((d) => settle(d, now, localTzOffset(now)));
-    if (home) home.navigate();
+    // The screen change scrolls to the top itself, inside its transition.
+    if (home) return home.navigate();
     else {
       unmount?.();
       home = mountHome(root!, store, platform, kv);

@@ -3,7 +3,10 @@
 import { ERROR_TEXT, sendRequest, type DecideResponse, type WarningInit } from "../shared/messages";
 import type { Decision } from "../background/state";
 import { resumeVisibleMs } from "../core/countdown";
+import { seedOf, warningLine } from "../shared/lines";
 import { RISK_LINE } from "../shared/riskText";
+import { drawBeaver } from "../ui/dam/beaver";
+import { reducedMotion, surface } from "../ui/dam/canvas";
 import { waterLevel } from "../ui/dam/energy";
 import { breath } from "../ui/dam/layout";
 import { mountScene } from "../ui/dam/scene";
@@ -28,6 +31,20 @@ const allowButtons = byId("allow-buttons");
 const screen = document.querySelector("main")!;
 // The wall starts falling with the first frame; nothing waits for it.
 const wall = mountWall(byId<HTMLCanvasElement>("wall"));
+/** Hải Ly stands guard on the crest; he goes with the wall. */
+const guard = el("canvas", { class: "guard" });
+byId("backdrop").append(guard);
+const guardView = surface(
+  guard,
+  (now) => {
+    const ctx = guardView.ctx;
+    if (!ctx) return false;
+    ctx.clearRect(0, 0, guardView.width, guardView.height);
+    drawBeaver(ctx, "stern", reducedMotion() ? 0 : now / 1000, 0, 0, guardView.width);
+    return !reducedMotion();
+  },
+  () => undefined,
+);
 let level = 0.5;
 let pictured = false;
 /** Set once the background has recorded this warning; a choice made before then waits for it. */
@@ -64,6 +81,7 @@ function showPicture(): void {
   if (pictured) return;
   pictured = true;
   wall.destroy();
+  guardView.destroy();
   const canvas = el("canvas", { class: "scene-backdrop" });
   byId("backdrop").replaceChildren(canvas);
   mountScene(canvas, { level, energy: 2, active: false });
@@ -105,6 +123,7 @@ async function decide(decision: Decision, extra: Record<string, unknown> = {}): 
     }
     // The choice is already recorded; the wall now gets out of the way.
     screen.classList.add("leaving");
+    guard.classList.add("leaving");
     if (res.action === "navigate") {
       await wall.openGate();
       location.replace(res.url);
@@ -321,6 +340,12 @@ async function main(): Promise<void> {
   document.title = `DopaDam · ${init.host}`;
   byId("host").textContent = init.host;
   byId("meta").textContent = `Lần thứ ${init.countThisHour} trong 60 phút qua · nút Vào khóa ${init.lockSeconds} giây`;
+  byId("guard-line").textContent = warningLine(
+    init.countThisHour,
+    init.study.active,
+    init.budget.budgetMinutes > 0 && init.budget.usedMinutes > init.budget.budgetMinutes,
+    seedOf(eventId),
+  );
   const riskNote = byId("risk-note");
   riskNote.textContent = RISK_LINE;
   show(riskNote, init.risk === true);

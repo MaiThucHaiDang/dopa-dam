@@ -40,6 +40,8 @@ export interface AllowWindow {
   object: string;
   expiresAt: number;
   headsUpSent: boolean;
+  /** How long the visit was when granted, for the overlay. Absent in older stored windows. */
+  totalMs?: number;
 }
 
 /** A warning tab that went away; becomes a Thoát unless the page reconnects shortly (a reload). */

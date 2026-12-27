@@ -693,6 +693,116 @@ try {
     await ctx.close();
   });
 
+  // ---- The drag back from the left edge ------------------------------------------------------------------------
+  /** A sub-screen of "Tôi" opened by tapping, with real touch input; `standalone` as if added to the home screen. */
+  async function subScreen({ standalone = true, extra = {} } = {}) {
+    const ctx = await newContext(extra);
+    if (standalone) await ctx.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+    const p = await openWith(ctx, {}, "#/toi");
+    await p.locator(".menu a[data-page=gioi-thieu]").tap();
+    await p.locator("#about").waitFor();
+    await p.waitForTimeout(400);
+    const cdp = await ctx.newCDPSession(p);
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    /** Moves slowly, so the release is judged by the distance alone. */
+    const drag = async (from, to, y = 500, endY = y) => {
+      await touch("touchStart", from, y);
+      for (let i = 1; i <= 8; i++) {
+        await p.waitForTimeout(40);
+        await touch("touchMove", from + ((to - from) * i) / 8, y + ((endY - y) * i) / 8);
+      }
+      await p.waitForTimeout(150);
+      await touch("touchMove", to, endY);
+    };
+    const look = () =>
+      p.evaluate(() => {
+        const main = document.querySelector("main.page:not(.underlay)");
+        const m = new DOMMatrix(getComputedStyle(main).transform);
+        const behind = document.querySelector(".underlay");
+        return {
+          x: Math.round(m.m41),
+          scale: m.a,
+          opacity: Number(main.style.opacity || 1),
+          blur: Number(/blur\(([\d.]+)px\)/.exec(main.style.filter)?.[1] ?? 0),
+          under: !!behind?.querySelector(".menu"),
+          behind: behind ? [Number(behind.style.opacity), getComputedStyle(behind).filter] : null,
+        };
+      });
+    return { ctx, p, drag, release: () => touch("touchEnd"), look };
+  }
+
+  await test("back drag: the screen shrinks in place over the previous one and goes back past 35 %", async () => {
+    const s = await subScreen();
+    await s.drag(8, 208);
+    const mid = await s.look();
+    assert.ok(mid.under, "the list shows behind");
+    assert.ok(mid.scale < 0.92 && mid.scale > 0.84 && mid.opacity < 0.8 && mid.blur > 3 && mid.blur <= 10, JSON.stringify(mid));
+    assert.ok(mid.behind[0] > 0.7 && mid.behind[1] === "none", "the list behind stays sharp");
+    assert.ok(mid.x > 5 && mid.x < 30, `shrinks in place, leaning towards the finger: ${mid.x}`);
+    await shot0(s.p, "swipe-back.png");
+    await s.release();
+    await s.p.locator("#about").waitFor({ state: "detached" });
+    assert.equal(await s.p.evaluate(() => location.hash), "#/toi");
+    assert.equal(await s.p.locator(".underlay").count(), 0);
+    assert.equal(await s.p.locator(".menu").count(), 1);
+    await s.ctx.close();
+  });
+
+  await test("back drag: released early it springs home; a vertical swipe and a browser tab are left alone", async () => {
+    const s = await subScreen();
+    await s.drag(8, 90);
+    assert.ok((await s.look()).under);
+    await s.release();
+    await s.p.waitForTimeout(400);
+    assert.deepEqual(await s.look(), { x: 0, scale: 1, opacity: 1, blur: 0, under: false, behind: null });
+    assert.equal(await s.p.locator("#about").count(), 1);
+    // Mostly vertical from the edge, and a horizontal one from the middle.
+    for (const [from, to, y, endY] of [[8, 30, 600, 300], [120, 330, 500, 500]]) {
+      await s.drag(from, to, y, endY);
+      assert.equal((await s.look()).under, false);
+      await s.release();
+    }
+    assert.equal(await s.p.locator("#about").count(), 1);
+    await s.ctx.close();
+    const inBrowser = await subScreen({ standalone: false });
+    await inBrowser.drag(8, 250);
+    assert.equal((await inBrowser.look()).under, false, "the browser's own gesture is not touched");
+    await inBrowser.release();
+    await inBrowser.ctx.close();
+  });
+
+  await test("back drag with reduced motion: only the opacity changes, and it still goes back", async () => {
+    const s = await subScreen({ extra: { reducedMotion: "reduce" } });
+    await s.drag(8, 250);
+    const mid = await s.look();
+    assert.ok(mid.under && mid.scale === 1 && mid.x === 0 && mid.blur === 0 && mid.opacity < 0.6, JSON.stringify(mid));
+    await s.release();
+    await s.p.locator("#about").waitFor({ state: "detached" });
+    assert.equal(await s.p.evaluate(() => location.hash), "#/toi");
+    await s.ctx.close();
+  });
+
+  await test("back drag works from the right edge too, and the back button plays the same way out", async () => {
+    const s = await subScreen();
+    await s.drag(382, 182);
+    const mid = await s.look();
+    assert.ok(mid.under && mid.x < -5 && mid.x > -30 && mid.scale < 0.92 && mid.blur > 3, JSON.stringify(mid));
+    await s.release();
+    await s.p.locator("#about").waitFor({ state: "detached" });
+    await s.p.locator(".menu a[data-page=gioi-thieu]").tap();
+    await s.p.locator("#about").waitFor();
+    await s.p.waitForTimeout(400);
+    await s.p.locator("a.back").tap();
+    await s.p.waitForTimeout(100);
+    const going = await s.look();
+    assert.ok(going.under && going.behind[1] === "none", JSON.stringify(going));
+    await shot0(s.p, "back-button.png");
+    await s.p.locator("#about").waitFor({ state: "detached" });
+    assert.equal(await s.p.evaluate(() => location.hash), "#/toi");
+    assert.equal(await s.p.locator(".underlay").count(), 0);
+    await s.ctx.close();
+  });
+
   // ---- Layout ------------------------------------------------------------------------------------------------
   for (const width of [320, 390]) {
     await test(`no horizontal overflow at ${width} px on every tab and on the warning`, async () => {

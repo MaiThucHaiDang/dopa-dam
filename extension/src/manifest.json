@@ -34,7 +34,8 @@
     "alarms",
     "notifications",
     "idle",
-    "nativeMessaging"
+    "nativeMessaging",
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"

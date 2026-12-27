@@ -11,6 +11,7 @@ import type {
   Tag,
 } from "../core";
 import type { BudgetView, ErrorCode, WeeklyProgress } from "../background/logic";
+import type { DamFigures } from "../background/ledger";
 import type { Decision } from "../background/state";
 
 export type Request =
@@ -37,6 +38,11 @@ export type Request =
   | { type: "study:setRule"; rule: StudyRule; confirmed: boolean }
   | { type: "study:deleteRule"; id: string; confirmed: boolean }
   | { type: "popup:get" }
+  /** "Đóng" in the popup: the running visit of this site ends now. */
+  | { type: "visit:close"; object: string }
+  /** The time-up page: what ran out, and leaving it (closes the tab as Thoát does). No event is recorded. */
+  | { type: "timeup:get"; url: string }
+  | { type: "timeup:leave" }
   /** From the YouTube content script: is this page open through an allowed link (lecture mode)? */
   | { type: "lecture:check"; url: string };
 
@@ -96,8 +102,20 @@ export interface AgentStatus {
   agentVersion: string | null;
 }
 
+export interface TimeUpView {
+  ok: true;
+  /** The length of the visit that ran out; 0 if unknown. */
+  minutes: number;
+  budget: BudgetView;
+  motion: boolean;
+}
+
 export interface PopupView {
   ok: true;
+  /** Running visits. */
+  visits: { object: string; expiresAt: number }[];
+  /** Electricity, rank and days kept; absent when a connected agent does not send them. */
+  dam?: DamFigures;
   protectionEnabled: boolean;
   warningsToday: number;
   exitsToday: number;

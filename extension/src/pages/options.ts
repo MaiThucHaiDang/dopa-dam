@@ -25,6 +25,7 @@ import {
   describeSuggestion,
   heatShade,
 } from "../shared/riskText";
+import { FX_KEY, fxPrefs, type FxPrefs } from "../shared/visit";
 import { confirmWeakening } from "./confirm";
 import { byId, el, show } from "./dom";
 
@@ -305,7 +306,10 @@ function showView(): void {
   const views = [...document.querySelectorAll<HTMLElement>(".view")];
   const wanted = location.hash.slice(1);
   const name = views.some((v) => v.dataset.view === wanted) ? wanted : views[0].dataset.view!;
-  for (const v of views) v.classList.toggle("current", v.dataset.view === name);
+  for (const v of views) {
+    v.classList.toggle("current", v.dataset.view === name);
+    v.classList.add("enter-view");
+  }
   for (const link of document.querySelectorAll<HTMLElement>("[data-nav]")) {
     if (link.dataset.nav === name) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -314,6 +318,21 @@ function showView(): void {
 }
 window.addEventListener("hashchange", showView);
 showView();
+
+// Display choices only, nothing that weakens protection: stored straight from this page.
+void chrome.storage.local.get(FX_KEY).then((stored) => {
+  const prefs = fxPrefs(stored[FX_KEY]);
+  document.documentElement.classList.toggle("calm", !prefs.motion);
+  for (const box of document.querySelectorAll<HTMLInputElement>("[data-fx]")) {
+    const key = box.dataset.fx as keyof FxPrefs;
+    box.checked = prefs[key];
+    box.addEventListener("change", () => {
+      prefs[key] = box.checked;
+      document.documentElement.classList.toggle("calm", !prefs.motion);
+      void chrome.storage.local.set({ [FX_KEY]: prefs });
+    });
+  }
+});
 
 byId("study-buttons").replaceChildren(
   ...MANUAL_STUDY_MINUTES.map((m) =>

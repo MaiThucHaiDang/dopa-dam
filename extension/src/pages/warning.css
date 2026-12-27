@@ -37,6 +37,13 @@ section {
   font-size: var(--dd-font-large);
 }
 
+/* The line arrives with the answer: its room is kept so Thoát does not move. */
+@media (max-width: 640px) {
+  .subtitle {
+    min-height: 2lh;
+  }
+}
+
 .primary-actions {
   display: grid;
   justify-items: start;
@@ -149,4 +156,20 @@ section {
 .enter-area > p.faint,
 .enter-area > .row {
   width: 100%;
+}
+
+/* The crest of the wall is at 14 % of the height; the feet of the guard rest on it. */
+.guard {
+  --side: min(104px, 12vh);
+  position: absolute;
+  top: calc(14vh - var(--side) * 0.99);
+  right: max(12px, calc(50% - 290px));
+  width: var(--side);
+  height: var(--side);
+  animation: dd-enter var(--dur-slow) var(--ease-out) 0.9s backwards;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.guard.leaving {
+  opacity: 0;
 }

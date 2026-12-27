@@ -30,6 +30,8 @@ export interface AgentConfig {
   budget: BudgetView;
   protectionEnabled: boolean;
   summary: { warningsToday: number; exitsToday: number };
+  /** Electricity figures; absent from agents that do not count them. */
+  dam?: { energyToday: number; totalEnergy: number; streak: number };
 }
 
 export interface WarningContext {

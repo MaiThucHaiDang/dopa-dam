@@ -57,6 +57,7 @@ import { mountScene, type Scene } from "../../extension/src/ui/dam/scene";
 import { mountDial } from "../../extension/src/ui/dam/turbine";
 import { recordEnergy, totalEnergy } from "./energy";
 import { icon } from "./icons";
+import { isStandalone, mountSwipeBack, transition, type NavKind } from "./motion";
 import { TAB_HASH, parseTab, warnHash, type MePage, type Tab } from "./route";
 import { applySettings, currentSettings, parseOptions } from "./settings";
 import type { KeyValueStore, Store } from "./storage";
@@ -83,7 +84,7 @@ export interface HomeView {
 }
 
 /** Change with every release that carries an APK. */
-const APK_URL = "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v2.0.0/DopaDam-android.apk";
+const APK_URL = "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v2.1.0/DopaDam-android.apk";
 
 export const GUIDE_FILE = "HUONG-DAN.md";
 
@@ -151,7 +152,28 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     return res.ok;
   }
 
+  /** The sub-screen was opened from the list in this visit, so going back is a history step. */
+  let fromList = false;
+  /** The drag already moved the screens: the navigation it causes is not animated again. */
+  let dragged = false;
+  const swipe = mountSwipeBack(root, {
+    enabled: () => route.page !== null && !modalOpen,
+    under: () =>
+      el("main", { class: "page page-me" }, [el("header", { class: "page-header" }, [el("h1", { text: "Tôi" })]), meList()]),
+    back: () => {
+      dragged = true;
+      if (fromList) history.back();
+      else location.replace(TAB_HASH.me);
+    },
+    cancelled: () => render(),
+  });
+
+  /** Unmounted: a transition still pending must not draw over the warning. */
+  let gone = false;
+
   function render(): void {
+    // Nor is a screen under the finger rebuilt.
+    if (gone || swipe.active()) return;
     const { now, tz } = clock();
     const state = store.read();
     const study = studyStatus(state, now, tz);
@@ -199,11 +221,24 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
 
     const header = title
       ? el("header", { class: "page-header" }, [
-          page ? el("a", { class: "back", href: TAB_HASH.me, "aria-label": "Quay lại Tôi" }, [icon("back")]) : null,
+          page
+            ? el(
+                "a",
+                {
+                  class: "back",
+                  href: TAB_HASH.me,
+                  "aria-label": "Quay lại Tôi",
+                  onclick: ((e: Event) => {
+                    if (swipe.leave()) e.preventDefault();
+                  }) as EventListener,
+                },
+                [icon("back")],
+              )
+            : null,
           el("h1", { text: title }),
         ])
       : null;
-    const main = el("main", { class: `page page-${tab}` }, [
+    const main = el("main", { class: `page page-${tab}${page && isStandalone() ? " swipeable" : ""}` }, [
       header,
       ...(tab === "dam" ? [content[0], ...notices, ...content.slice(1)] : [...notices, ...content]),
     ]);
@@ -834,14 +869,32 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   document.addEventListener("visibilitychange", onVisible);
 
   dial = mountDial(dialCanvas, { progress: 0, spinning: false });
+  const shown = () => root.querySelector("main.page");
   render();
+  shown()?.classList.add("enter-view");
   return {
     navigate() {
+      const from = route;
+      swipe.reset();
       route = parseTab(location.hash);
       error = null;
-      render();
+      const kind: NavKind | null =
+        from.tab !== route.tab ? "tab" : from.page === route.page ? null : from.page === null ? "push" : route.page === null ? "pop" : "tab";
+      if (kind === "push") fromList = true;
+      else if (route.page === null) fromList = false;
+      const update = () => {
+        if (gone) return;
+        render();
+        window.scrollTo(0, 0);
+      };
+      if (kind === null || dragged) {
+        dragged = false;
+        update();
+      } else transition(kind, update, shown);
     },
     unmount() {
+      gone = true;
+      swipe.destroy();
       clearInterval(timer);
       clearInterval(second);
       document.removeEventListener("visibilitychange", onVisible);

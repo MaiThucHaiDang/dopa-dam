@@ -52,6 +52,41 @@
       dd#exits {
         color: var(--dd-power);
       }
+      dl.hidden {
+        display: none;
+      }
+      dd#energy {
+        color: var(--dd-power);
+      }
+      #visit-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: var(--dd-space-sm);
+      }
+      #visit-list li {
+        display: flex;
+        align-items: center;
+        gap: var(--dd-space-sm);
+        padding: var(--dd-space-sm) var(--dd-space-md);
+        background: var(--dd-accent-soft);
+        border: 1px solid var(--dd-accent);
+        border-radius: var(--dd-radius-md);
+      }
+      #visit-list span {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      #visit-list b {
+        font-variant-numeric: tabular-nums;
+        font-size: var(--dd-font-large);
+      }
+      #visit-list button {
+        padding: 4px 12px;
+        font-size: var(--dd-font-small);
+      }
       dt {
         color: var(--dd-text-muted);
       }
@@ -98,6 +133,17 @@
       </section>
       <button id="study-stop" class="btn-quiet hidden">Kết thúc sớm…</button>
       <p id="error" class="notice hidden" role="alert"></p>
+      <section id="visits" class="hidden" aria-label="Đang mở cửa xả">
+        <ul id="visit-list"></ul>
+      </section>
+      <dl id="dam-figures" class="hidden">
+        <dt>Điện hôm nay</dt>
+        <dd id="energy"></dd>
+        <dt>Cấp đập</dt>
+        <dd id="rank"></dd>
+        <dt>Ngày giữ đập</dt>
+        <dd id="streak"></dd>
+      </dl>
       <dl>
         <dt>Bị chặn hôm nay</dt>
         <dd id="warnings">0</dd>

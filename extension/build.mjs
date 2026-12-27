@@ -24,15 +24,17 @@ const common = {
 await build({ ...common, entryPoints: { background: "src/background/index.ts" }, format: "esm" });
 await build({
   ...common,
-  entryPoints: { warning: "src/pages/warning.ts", options: "src/pages/options.ts", popup: "src/pages/popup.ts" },
+  entryPoints: { warning: "src/pages/warning.ts", options: "src/pages/options.ts", popup: "src/pages/popup.ts", timeup: "src/pages/timeup.ts" },
   format: "iife",
 });
 
 // Content script for YouTube (lecture mode); its stylesheet is injected by the manifest.
 await build({ ...common, entryPoints: { lecture: "src/content/lecture.ts" }, format: "iife" });
 cpSync(join(root, "src/content/lecture.css"), join(dist, "lecture.css"));
+// The running-visit overlay, injected by the background into visited sites only.
+await build({ ...common, entryPoints: { visit: "src/content/visit.ts" }, format: "iife" });
 
-for (const file of ["warning.html", "options.html", "popup.html", "blank.html", "warning.css", "options.css"]) {
+for (const file of ["warning.html", "options.html", "popup.html", "timeup.html", "blank.html", "warning.css", "options.css"]) {
   cpSync(join(root, "src/pages", file), join(dist, file));
 }
 for (const file of ["tokens.css", "base.css", "dam/dam.css"]) cpSync(join(root, "src/ui", file), join(dist, basename(file)));

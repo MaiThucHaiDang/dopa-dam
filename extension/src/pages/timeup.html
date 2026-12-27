@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DopaDam · Hết giờ</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="dam.css" />
+    <style>
+      body {
+        min-height: 100vh;
+      }
+      .screen {
+        position: relative;
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        padding: var(--dd-space-lg) var(--dd-space-md);
+      }
+      .plaque {
+        width: min(480px, 100%);
+        justify-items: center;
+        text-align: center;
+        padding: var(--dd-space-lg);
+        animation: surface var(--dur-slow) var(--ease-out) 0.3s backwards;
+      }
+      .plaque p {
+        margin: 0;
+      }
+      #beaver {
+        width: 84px;
+        height: 84px;
+      }
+      h1 {
+        font-size: var(--dd-font-title);
+        overflow-wrap: anywhere;
+      }
+      h1 strong {
+        display: block;
+        font-size: 48px;
+        line-height: 1.15;
+        color: var(--dd-accent);
+        transform: rotate(-3deg);
+      }
+      #line {
+        font-size: var(--dd-font-large);
+      }
+      .level {
+        width: 100%;
+        height: 14px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: var(--dd-bg);
+        border: 1px solid var(--dd-stone);
+      }
+      .level i {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: var(--dd-accent);
+        transform-origin: left;
+        transform: scaleX(0);
+        transition: transform 0.6s var(--ease-out) 0.3s;
+      }
+      .level.over i {
+        background: var(--dd-danger);
+      }
+      #leave {
+        width: 100%;
+        font-size: var(--dd-font-title);
+        padding: 16px;
+        margin-top: var(--dd-space-sm);
+      }
+      .calm .plaque {
+        animation-name: dd-fade;
+      }
+      .calm .level i {
+        transition: none;
+      }
+      @keyframes surface {
+        from {
+          transform: translateY(16px) scale(0.98);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .plaque {
+          animation-name: dd-fade;
+        }
+        .level i {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"><canvas id="wall" class="wall-canvas"></canvas></div>
+    <main class="screen">
+      <div class="plaque">
+        <canvas id="beaver" aria-hidden="true"></canvas>
+        <h1><strong>Vỡ đập!</strong> <span id="title">Hết giờ</span></h1>
+        <p id="line" class="muted">&nbsp;</p>
+        <div class="level" id="level"><i></i></div>
+        <p id="used" class="faint">&nbsp;</p>
+        <button id="leave" class="btn-primary" type="button" autofocus>Lên bờ</button>
+        <button id="study" class="btn-link" type="button">Tập trung 25 phút</button>
+        <p id="error" class="notice hidden" role="alert"></p>
+      </div>
+    </main>
+    <script src="timeup.js"></script>
+  </body>
+</html>

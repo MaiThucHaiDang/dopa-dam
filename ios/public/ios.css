@@ -75,7 +75,6 @@ code {
   align-content: start;
   /* Room for the fixed tab bar. */
   padding-bottom: calc(var(--tabbar) + var(--dd-space-lg) + env(safe-area-inset-bottom, 0px));
-  animation: dd-fade 0.2s ease-out;
 }
 
 /* Anchored at the top, so nothing that appears later moves Thoát. */
@@ -87,15 +86,6 @@ code {
 
 .screen.result {
   padding-top: calc(var(--dd-space-lg) + env(safe-area-inset-top, 0px));
-}
-
-@keyframes dd-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .screen section {
@@ -751,6 +741,130 @@ summary {
   width: 100%;
 }
 
+/* ---- Movement between screens ------------------------------------------ */
+
+a.btn-primary,
+a.btn-secondary,
+a.big-link,
+.gate-app,
+.menu a,
+.tabbar a {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+a.btn-primary:active,
+a.btn-secondary:active,
+a.big-link:active,
+.gate-app:active,
+.menu a:active,
+.tabbar a:active {
+  transform: scale(0.97);
+}
+
+/* Without View Transitions: the new screen enters by itself. */
+.page.in-push {
+  animation: from-right var(--dur-slow) var(--ease-out) backwards;
+}
+
+.page.in-pop {
+  animation: approach var(--dur-slow) var(--ease-out) backwards;
+}
+
+/* With View Transitions. The tab bar stays where it is. */
+.tabbar {
+  view-transition-name: tabbar;
+}
+
+html[data-nav]::view-transition-old(root),
+html[data-nav]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+html[data-nav="tab"]::view-transition-old(root) {
+  animation: fade-out var(--dur-fast) var(--ease-out) both;
+}
+
+html[data-nav="tab"]::view-transition-new(root) {
+  animation: dd-enter var(--dur-base) var(--ease-out) 60ms both;
+}
+
+html[data-nav="push"]::view-transition-old(root) {
+  animation: recede var(--dur-slow) var(--ease-out) both;
+}
+
+html[data-nav="push"]::view-transition-new(root) {
+  animation: from-right var(--dur-slow) var(--ease-out) both;
+}
+
+html[data-nav="pop"]::view-transition-old(root) {
+  z-index: 1;
+  animation: to-right var(--dur-base) var(--ease-out) both;
+}
+
+html[data-nav="pop"]::view-transition-new(root) {
+  animation: approach var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes to-right {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes recede {
+  to {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes approach {
+  from {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Leaving a sub-screen: it shrinks, blurs and fades over the list, which stays sharp. In the installed app a drag
+   from either edge drives it; vertical scrolling stays the browser's. */
+.page.swipeable {
+  touch-action: pan-y;
+}
+
+.page.dragging {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  background: var(--dd-surface);
+}
+
+.page.underlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.page.settling {
+  transition-property: transform, opacity, filter, clip-path;
+  transition-timing-function: var(--ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -758,6 +872,29 @@ summary {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Less motion keeps the fades. */
+  a:active {
+    transform: none !important;
+  }
+
+  .page.enter-view,
+  .page.in-push,
+  .page.in-pop {
+    animation: dd-fade var(--dur-base) var(--ease-out) !important;
+  }
+
+  .page.settling {
+    transition: opacity 160ms var(--ease-out) !important;
+  }
+
+  html[data-nav]::view-transition-old(root) {
+    animation: fade-out var(--dur-fast) both;
+  }
+
+  html[data-nav]::view-transition-new(root) {
+    animation: dd-fade var(--dur-base) both;
   }
 }
 

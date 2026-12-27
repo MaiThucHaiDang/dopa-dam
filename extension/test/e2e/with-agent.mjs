@@ -343,6 +343,25 @@ try {
     assert.equal(popup.exitsToday, 1);
   });
 
+  await test("a visit through the agent shows its timer on that site only, and Đóng ends it in the agent too", async () => {
+    const page = await context.newPage();
+    await page.goto(`http://localhost:${PORT}/visit`);
+    await page.locator("dopadam-visit").waitFor({ state: "attached", timeout: 5000 });
+    const other = await context.newPage();
+    await other.goto(`${EXT}/popup.html`);
+    assert.equal(await other.locator("dopadam-visit").count(), 0);
+    await other.locator("#visit-list li", { hasText: "localhost" }).waitFor({ timeout: 5000 });
+    const closed = page.waitForEvent("close", { timeout: 5000 });
+    await other.locator("#visit-list li", { hasText: "localhost" }).locator("button").click();
+    await closed;
+    await until(() => !query("SELECT object FROM allow_windows").some((w) => w.object === "localhost"), "the agent's window dropped");
+    // A later configuration does not bring the visit back.
+    assert.deepEqual(await send({ type: "options:setFriction", lockSeconds: [2, 2, 2, 2], budgetMinutes: 90, confirmed: true }), { ok: true });
+    await other.waitForTimeout(1000);
+    assert.deepEqual((await send({ type: "popup:get" })).visits, []);
+    await other.close();
+  });
+
   // ---- Connected: who owns what ----------------------------------------------------------------------------
   await test("popup and options say the agent is connected; risk hours are viewed in the agent's app", async () => {
     const popup = await context.newPage();

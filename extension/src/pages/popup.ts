@@ -1,4 +1,6 @@
 import { MANUAL_STUDY_MINUTES } from "../core";
+import { countdownText } from "../shared/lines";
+import { FX_KEY, fxPrefs } from "../shared/visit";
 import { ERROR_TEXT, sendRequest, type PopupView, type SimpleResponse } from "../shared/messages";
 import { waterLevel } from "../ui/dam/energy";
 import { mountScene } from "../ui/dam/scene";
@@ -22,7 +24,44 @@ async function main(): Promise<void> {
   show(byId("study-stop"), studying);
   scene.update({ level: waterLevel(v.budget.usedMinutes, v.budget.budgetMinutes), energy: v.exitsToday, active: studying });
   renderProgress(v);
+  renderVisits(v.visits);
+  show(byId("dam-figures"), !!v.dam);
+  if (v.dam) {
+    byId("energy").textContent = `${v.dam.energyToday} kWh`;
+    byId("rank").textContent = v.dam.rank;
+    byId("streak").textContent = `${v.dam.streak} ngày`;
+  }
   byId("agent").textContent = v.agent.connected ? "Đã nối với agent trên máy" : "Chạy riêng (chưa nối agent)";
+}
+
+let visitClock: ReturnType<typeof setInterval> | undefined;
+
+function renderVisits(visits: PopupView["visits"]): void {
+  clearInterval(visitClock);
+  const rows = visits.map((w) => {
+    const left = el("b");
+    const row = el("li", {}, [
+      el("span", { text: w.object }),
+      left,
+      el("button", {
+        class: "btn-secondary",
+        type: "button",
+        text: "Đóng",
+        "aria-label": `Đóng đập cho ${w.object}`,
+        onclick: (async () => {
+          await sendRequest<SimpleResponse>({ type: "visit:close", object: w.object });
+          await main();
+        }) as EventListener,
+      }),
+    ]);
+    return { row, left, until: w.expiresAt };
+  });
+  byId("visit-list").replaceChildren(...rows.map((r) => r.row));
+  show(byId("visits"), rows.length > 0);
+  if (!rows.length) return;
+  const tick = () => rows.forEach((r) => (r.left.textContent = countdownText(r.until - Date.now())));
+  tick();
+  visitClock = setInterval(tick, 500);
 }
 
 const pct = (r: number | null) => (r === null ? "–" : `${Math.round(r * 100)}%`);
@@ -59,6 +98,11 @@ byId("study-buttons").replaceChildren(
     el("button", { class: "btn-primary", type: "button", text: `Học ${m} phút`, onclick: (() => void startStudy(m)) as EventListener }),
   ),
 );
+// Sections cross-fade in as the popup opens and as one appears (a display change restarts the animation).
+for (const section of document.querySelectorAll("main > *:not(.hero)")) section.classList.add("enter-view");
+void chrome.storage.local.get(FX_KEY).then((stored) => {
+  document.documentElement.classList.toggle("calm", !fxPrefs(stored[FX_KEY]).motion);
+});
 // Ending early needs the 60-second confirmation, which does not fit a popup that closes on blur.
 byId("study-stop").addEventListener("click", () => void chrome.tabs.create({ url: chrome.runtime.getURL("options.html#study") }));
 byId("open-options").addEventListener("click", () => void chrome.runtime.openOptionsPage());

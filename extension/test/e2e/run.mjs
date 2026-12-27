@@ -2,26 +2,61 @@
 // A local HTTP server plays the "entertainment site" on localhost, so no network is needed.
 // Usage: npm run build && npm run e2e
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import { chromium } from "playwright-core";
 import { FAKE_WATCH_PAGE, LECTURE_HIDDEN, LECTURE_KEPT, LECTURE_NOTE, requireNoAgent } from "./fixtures.mjs";
 
 await requireNoAgent();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const dist = join(root, "dist");
+// The test loads a copy of the build whose background can also shorten a visit; dist/ itself is left as built.
+const dist = mkdtempSync(join(tmpdir(), "dopadam-e2e-dist-"));
+cpSync(join(root, "dist"), dist, { recursive: true });
+const versions = JSON.parse(readFileSync(join(root, "..", "version.json"), "utf8"));
+await build({
+  entryPoints: { background: join(root, "test/e2e/background-hooks.ts") },
+  bundle: true,
+  format: "esm",
+  target: "chrome120",
+  outdir: dist,
+  charset: "utf8",
+  logLevel: "warning",
+  define: { __DOPADAM_VERSION__: JSON.stringify(versions.version), __DOPADAM_PROTOCOL__: String(versions.protocol) },
+});
 const EXTENSION_ID = "oaidmfkacjppoliemldjfbpnilmeejid";
 const EXT = `chrome-extension://${EXTENSION_ID}`;
+
+/** A page of the visited site: light or dark, with things that try to get in the overlay's way. */
+const VISITED_PAGE = (url) => {
+  const dark = url.includes("dark");
+  return `<!doctype html><meta charset="utf-8"><title>Video</title>
+    <style>body{margin:0;font:16px sans-serif;padding:24px;background:${dark ? "#111" : "#fff"};color:${dark ? "#ddd" : "#222"}}
+    .tile{display:inline-block;width:220px;height:130px;margin:8px;background:${dark ? "#2a2a2a" : "#e6e6e6"}}
+    canvas,div,button{letter-spacing:2px}${url.includes("hostile") ? " *{display:none!important} html{display:block!important} div,canvas,span,b{width:0!important;opacity:0!important}" : ""}</style>
+    <h1 id="content">Trang video ${dark ? "tối" : "sáng"}</h1>
+    <button id="fs" onclick="document.getElementById('player').requestFullscreen()">Toàn màn hình</button>
+    <button id="fsv" onclick="document.querySelector('video').requestFullscreen()">Video toàn màn hình</button>
+    <div id="player" style="width:480px;height:120px;background:#000"></div><video width="320" height="100"></video>
+    <div>${'<span class="tile"></span>'.repeat(12)}</div>
+    ${
+      url.includes("remover")
+        ? "<script>window.removed=0;new MutationObserver(()=>{for(const n of [...document.documentElement.children])if(!['HEAD','BODY'].includes(n.tagName)){n.remove();window.removed++}}).observe(document.documentElement,{childList:true})</script>"
+        : ""
+    }`;
+};
 
 const server = createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
   if (req.url?.startsWith("/learn")) {
     res.end(`<!doctype html><title>Bài học</title><h1>Bài học</h1>
       <button id="spa" onclick="history.pushState({}, '', '/feed')">Sang feed (SPA)</button>`);
+  } else if (req.url?.startsWith("/page")) {
+    res.end(VISITED_PAGE(req.url));
   } else if (req.url?.startsWith("/watch") || req.url?.startsWith("/playlist")) {
     res.end(FAKE_WATCH_PAGE(req.url));
   } else {
@@ -44,7 +79,7 @@ const context = await chromium.launchPersistentContext(profile, {
     `--load-extension=${dist}`,
     "--no-first-run",
     // youtube.com hosts resolve to the local fake site, so YouTube rules can be exercised without a network.
-    "--host-resolver-rules=MAP youtube.com 127.0.0.1, MAP *.youtube.com 127.0.0.1, MAP blocked.test 127.0.0.1",
+    "--host-resolver-rules=MAP youtube.com 127.0.0.1, MAP *.youtube.com 127.0.0.1, MAP blocked.test 127.0.0.1, MAP visit.test 127.0.0.1, MAP other.test 127.0.0.1",
   ],
   ...(browserHome && {
     env: {
@@ -323,7 +358,7 @@ try {
   await test("the options page shows one section at a time, picked from the side", async () => {
     const page = await context.newPage();
     await page.goto(`${EXT}/options.html`);
-    for (const view of ["sites", "study", "friction", "risk", "data"]) {
+    for (const view of ["sites", "study", "friction", "risk", "data", "fx"]) {
       await page.locator(`[data-nav=${view}]`).click();
       await page.locator(`.view[data-view=${view}]`).waitFor({ state: "visible" });
       assert.equal(await page.locator(".view:visible").count(), 1);
@@ -406,6 +441,295 @@ try {
     await page.goto(`http://127.0.0.1:${PORT}/blocked-again`).catch(() => undefined);
     await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 5000 });
     await page.close();
+  });
+
+  // ---- The running visit -----------------------------------------------------------------------------------
+  const VISIT = `http://visit.test:${PORT}`;
+  const SHOTS_DIR = process.env.DOPADAM_E2E_SHOTS ?? "";
+  if (SHOTS_DIR) mkdirSync(SHOTS_DIR, { recursive: true });
+  const shot = async (page, name) => {
+    if (!SHOTS_DIR) return;
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(SHOTS_DIR, `${name}.png`) });
+  };
+  const worker = () => context.serviceWorkers()[0];
+  const setRemaining = (ms) => worker().evaluate((left) => globalThis.__dopadamTest.setRemaining("visit.test", left), ms);
+  const setFx = async (fx) => {
+    const page = await context.newPage();
+    await page.goto(`${EXT}/popup.html`);
+    await page.evaluate((value) => chrome.storage.local.set({ fx: value }), { pill: true, milestones: true, motion: true, ...fx });
+    await page.close();
+  };
+  const warnings = async () => (await send({ type: "popup:get" })).warningsToday;
+
+  /** Reads the closed shadow root through the DevTools protocol; the page itself cannot. */
+  async function overlay(page) {
+    const cdp = await context.newCDPSession(page);
+    try {
+      const { root: doc } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+      const find = (node, test) =>
+        test(node) ? node : [...(node.children ?? []), ...(node.shadowRoots ?? [])].reduce((hit, n) => hit ?? find(n, test), null);
+      const host = find(doc, (n) => n.localName === "dopadam-visit");
+      if (!host) return { html: "", box: async () => null };
+      const classed = (name) => (n) => {
+        const at = n.attributes?.indexOf("class") ?? -1;
+        return at >= 0 && n.attributes[at + 1].split(" ").includes(name);
+      };
+      const layer = find(host, classed("layer"));
+      const { outerHTML } = await cdp.send("DOM.getOuterHTML", { nodeId: layer.nodeId });
+      const box = async (name) => {
+        const node = find(layer, classed(name));
+        if (!node) return null;
+        const c = await context.newCDPSession(page);
+        const d = await c.send("DOM.getDocument", { depth: -1, pierce: true });
+        const again = find(d.root, (n) => n.backendNodeId === node.backendNodeId);
+        const model = await c.send("DOM.getBoxModel", { nodeId: again.nodeId }).catch(() => null);
+        await c.detach();
+        if (!model) return null;
+        const [x, y, , , x2, y2] = model.model.border;
+        return { x, y, width: x2 - x, height: y2 - y };
+      };
+      return { html: outerHTML, box };
+    } finally {
+      await cdp.detach().catch(() => undefined);
+    }
+  }
+  async function untilOverlay(page, predicate, what, timeout = 8000) {
+    const end = Date.now() + timeout;
+    let last = "";
+    while (Date.now() < end) {
+      const view = await overlay(page).catch(() => null);
+      if (view && predicate(view.html)) return view;
+      last = view?.html ?? last;
+      await page.waitForTimeout(150);
+    }
+    throw new Error(`overlay: ${what} not seen; last: ${last.slice(0, 400)}`);
+  }
+  const hasPill = (html) => html.includes('class="pill');
+  const center = (b) => [b.x + b.width / 2, b.y + b.height / 2];
+
+  /** A new visit of `minutes` on visit.test, through the warning page. */
+  async function openVisit(path, minutes = 15) {
+    await setFx({});
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await page.goto(`${VISIT}${path}`).catch(() => undefined);
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
+    await page.waitForFunction(() => !document.querySelector("#enter").disabled, null, { timeout: 5000 });
+    await page.locator("#enter").click();
+    const options = page.locator("#allow-buttons button");
+    await options.first().waitFor();
+    const wanted = page.locator("#allow-buttons").getByRole("button", { name: `${minutes} phút`, exact: true });
+    await ((await wanted.count()) ? wanted : options.last()).click();
+    await page.waitForURL(`${VISIT}${path}`, { timeout: 5000 });
+    return page;
+  }
+  const endAll = async () => {
+    for (const v of (await send({ type: "popup:get" })).visits) await send({ type: "visit:close", object: v.object });
+  };
+
+  await test("visit: the warning speaks in Hải Ly's lines", async () => {
+    assert.deepEqual(await send({ type: "options:setDomainRule", pattern: "visit.test", tag: "entertainment", confirmed: false }), { ok: true });
+    assert.deepEqual(await send({ type: "options:setFriction", lockSeconds: [1, 1, 1, 1], budgetMinutes: 90, confirmed: true }), { ok: true });
+    const page = await context.newPage();
+    await page.goto(`${VISIT}/page-line`).catch(() => undefined);
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
+    const line = await page.locator("#guard-line").textContent();
+    assert.ok(line.length > 10 && !line.includes("Dành vài giây"), line);
+    await page.waitForTimeout(800);
+    await shot(page, "warning");
+    await page.reload();
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#guard-line").textContent(), line, "the same line after a reload");
+    await page.close();
+  });
+
+  await test("visit: the pill appears on the opened site only, not on other pages or study links", async () => {
+    assert.deepEqual(await send({ type: "options:addAllowUrl", text: "visit.test/page-study", confirmed: true }), { ok: true });
+    const page = await openVisit("/page-light");
+    const view = await untilOverlay(page, hasPill, "pill");
+    assert.match(view.html, /class="time">1?\d:\d\d</);
+    await shot(page, "pill-light");
+    const other = await context.newPage();
+    await other.goto(`http://other.test:${PORT}/page-other`);
+    await other.waitForTimeout(800);
+    assert.equal(await other.locator("dopadam-visit").count(), 0);
+    await other.goto(`${VISIT}/page-study`);
+    await other.waitForTimeout(800);
+    assert.equal(await other.locator("dopadam-visit").count(), 0, "allowed study link");
+    await other.goto(`${VISIT}/page-dark`);
+    await untilOverlay(other, hasPill, "pill on another page of the site");
+    await shot(other, "pill-dark");
+    // In-page navigation to the study link and back.
+    await other.evaluate(() => history.pushState({}, "", "/page-study"));
+    await untilOverlay(other, (h) => !hasPill(h), "pill gone on the study link");
+    await other.evaluate(() => history.pushState({}, "", "/page-dark"));
+    await untilOverlay(other, hasPill, "pill back");
+    await other.close();
+    // The host page: no layout, no focus, no keys.
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
+    assert.deepEqual(await page.locator("dopadam-visit").evaluate((n) => [n.offsetWidth, n.offsetHeight, n.shadowRoot]), [0, 0, null]);
+    await page.close();
+  });
+
+  await test("visit: the pill follows a drag, settles against an edge and keeps its place", async () => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await page.goto(`${VISIT}/page-light`);
+    const start = await (await untilOverlay(page, hasPill, "pill")).box("pill");
+    await page.waitForTimeout(400);
+    await page.mouse.move(...center(start));
+    await page.mouse.down();
+    await page.mouse.move(120, 400, { steps: 8 });
+    const held = await (await overlay(page)).box("pill");
+    assert.ok(Math.abs(held.x + held.width / 2 - 120) < 3 && Math.abs(held.y + held.height / 2 - 400) < 3, JSON.stringify(held));
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const settled = await (await overlay(page)).box("pill");
+    assert.ok(Math.abs(settled.x - 8) < 2, `settled at ${settled.x}`);
+    await page.reload();
+    await untilOverlay(page, hasPill, "pill");
+    await page.waitForTimeout(500);
+    const again = await (await overlay(page)).box("pill");
+    assert.ok(Math.abs(again.x - 8) < 2 && Math.abs(again.y - settled.y) < 3, JSON.stringify(again));
+    await page.close();
+  });
+
+  await test("visit: a banner at the milestone, the dam in the last seconds, then time-up with no new event", async () => {
+    await endAll();
+    const page = await openVisit("/page-light");
+    await untilOverlay(page, hasPill, "pill");
+    await setRemaining(61_500);
+    await untilOverlay(page, (h) => h.includes("Còn 1 phút"), "1-minute banner");
+    await shot(page, "banner-light");
+    await untilOverlay(page, (h) => h.includes('class="pill urgent') && !h.includes('class="banner'), "banner gone, red pill", 10_000);
+    await shot(page, "pill-urgent");
+    await setRemaining(7500);
+    const view = await untilOverlay(page, (h) => h.includes('class="final'), "last seconds");
+    assert.match(view.html, /class="num pulse\d">\d</);
+    assert.ok(!hasPill(view.html));
+    await shot(page, "final-light");
+    assert.equal(await page.evaluate(() => document.elementFromPoint(500, 690)?.tagName !== "DOPADAM-VISIT"), true, "clicks pass through");
+    const before = await warnings();
+    await page.waitForURL((u) => u.href === `${EXT}/timeup.html#${VISIT}/page-light`, { timeout: 15_000 });
+    assert.match(await page.locator("h1").textContent(), /Vỡ đập!\s+Hết giờ visit\.test/);
+    await page.waitForFunction(() => /phút|lên bờ|Đập/.test(document.querySelector("#line").textContent));
+    await page.waitForTimeout(900);
+    await shot(page, "timeup");
+    assert.equal(await warnings(), before, "time-up records nothing");
+    await page.reload();
+    assert.match(page.url(), /timeup\.html/);
+    // Back meets the wall again.
+    await page.goBack().catch(() => undefined);
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
+    assert.equal(await warnings(), before + 1);
+    await page.close();
+  });
+
+  await test("visit: on the time-up page Enter leaves, and Tập trung 25 phút starts study first", async () => {
+    await endAll();
+    const page = await openVisit("/page-dark");
+    await setRemaining(1500);
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/timeup.html`), { timeout: 10_000 });
+    let closed = page.waitForEvent("close", { timeout: 5000 });
+    // The tab may be gone before the key comes up again.
+    await page.keyboard.press("Escape").catch(() => undefined);
+    await closed;
+    const second = await openVisit("/page-dark");
+    await setRemaining(1500);
+    await second.waitForURL((u) => u.href.startsWith(`${EXT}/timeup.html`), { timeout: 10_000 });
+    closed = second.waitForEvent("close", { timeout: 5000 });
+    await second.locator("#study").click();
+    await closed;
+    assert.equal((await send({ type: "popup:get" })).study.active, true);
+    assert.deepEqual(await send({ type: "study:stop", confirmed: true }), { ok: true });
+  });
+
+  await test("visit: Đóng đập ends it now, and so does Đóng in the popup", async () => {
+    await endAll();
+    const page = await openVisit("/page-light");
+    let view = await untilOverlay(page, hasPill, "pill");
+    await page.waitForTimeout(400);
+    await page.mouse.click(...center(await view.box("pill")));
+    view = await untilOverlay(page, (h) => h.includes("pill open") || /class="pill[^"]* open/.test(h), "open pill");
+    await page.waitForTimeout(300);
+    await shot(page, "pill-open");
+    const closed = page.waitForEvent("close", { timeout: 5000 });
+    await page.mouse.click(...center(await view.box("close")));
+    await closed;
+    assert.deepEqual((await send({ type: "popup:get" })).visits, []);
+
+    const second = await openVisit("/page-light");
+    const popup = await context.newPage();
+    await popup.setViewportSize({ width: 340, height: 600 });
+    await popup.goto(`${EXT}/popup.html`);
+    const row = popup.locator("#visit-list li", { hasText: "visit.test" });
+    await row.waitFor();
+    assert.match(await row.locator("b").textContent(), /^1?\d:\d\d$/);
+    assert.match(await popup.locator("#energy").textContent(), /^\d+ kWh$/);
+    assert.match(await popup.locator("#streak").textContent(), /^\d+ ngày$/);
+    await shot(popup, "popup");
+    const gone = second.waitForEvent("close", { timeout: 5000 });
+    await row.locator("button").click();
+    await gone;
+    await popup.locator("#visits").waitFor({ state: "hidden" });
+    await popup.close();
+  });
+
+  await test("visit: the overlay goes into full screen and back", async () => {
+    await endAll();
+    const page = await openVisit("/page-dark");
+    await untilOverlay(page, hasPill, "pill");
+    await page.locator("#fs").click();
+    await page.waitForFunction(() => document.querySelector("#player > dopadam-visit") !== null, null, { timeout: 5000 });
+    await untilOverlay(page, hasPill, "pill in full screen");
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => document.querySelector("html > dopadam-visit") !== null, null, { timeout: 5000 });
+    await page.locator("#fsv").click();
+    await page.waitForFunction(() => document.querySelector("dopadam-visit")?.matches(":popover-open"), null, { timeout: 5000 });
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => !document.querySelector("dopadam-visit").hasAttribute("popover"), null, { timeout: 5000 });
+    await page.close();
+  });
+
+  await test("visit: switched off in the settings, the pill and the banner stay away at once", async () => {
+    await endAll();
+    const page = await openVisit("/page-light");
+    await untilOverlay(page, hasPill, "pill");
+    const options = await context.newPage();
+    await options.goto(`${EXT}/options.html#fx`);
+    await options.locator('.view[data-view=fx]').waitFor({ state: "visible" });
+    await shot(options, "options-fx");
+    await options.locator("[data-fx=pill]").uncheck();
+    await options.locator("[data-fx=milestones]").uncheck();
+    await untilOverlay(page, (h) => !hasPill(h), "pill off");
+    await setRemaining(61_000);
+    await page.waitForTimeout(2000);
+    assert.ok(!(await overlay(page)).html.includes('class="banner'));
+    await options.locator("[data-fx=pill]").check();
+    await untilOverlay(page, hasPill, "pill on again");
+    await options.locator("[data-fx=motion]").uncheck();
+    await untilOverlay(page, (h) => h.includes('class="layer still"'), "still");
+    await options.close();
+    await page.close();
+  });
+
+  await test("visit: the page's CSS does not reach the overlay, and a script that throws it out is not fought forever", async () => {
+    await endAll();
+    const page = await openVisit("/page-hostile");
+    const view = await untilOverlay(page, hasPill, "pill on a hostile page");
+    await page.waitForTimeout(400);
+    const box = await view.box("pill");
+    assert.ok(box && box.width > 60 && box.height > 25, JSON.stringify(box));
+    await page.goto(`${VISIT}/page-remover`);
+    await page.waitForTimeout(3000);
+    const removed = await page.evaluate(() => window.removed);
+    assert.ok(removed >= 2 && removed <= 6, `removed ${removed} times`);
+    await page.close();
+    await endAll();
+    await setFx({});
   });
 
   // ---- Risk hours ----------------------------------------------------------------------------------
@@ -573,6 +897,7 @@ try {
   await context.close();
   server.close();
   rmSync(profile, { recursive: true, force: true });
+  rmSync(dist, { recursive: true, force: true });
   if (browserHome) rmSync(browserHome, { recursive: true, force: true });
 }
 

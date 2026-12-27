@@ -175,7 +175,7 @@ export function applyDecision(
     if (minutes === undefined || !allowOptionsFor(draft, event.level).includes(minutes)) {
       return { ok: false, error: "invalid" };
     }
-    window = { object: event.object, expiresAt: now + minutes * 60_000, headsUpSent: false };
+    window = { object: event.object, expiresAt: now + minutes * 60_000, headsUpSent: false, totalMs: minutes * 60_000 };
     draft.allowWindows = draft.allowWindows.filter((w) => w.object !== event.object);
     draft.allowWindows.push(window);
     event.allowMinutes = minutes;
@@ -237,9 +237,9 @@ export function addUsage(draft: State, day: string, tag: string, seconds: number
   bucket[tag] = (bucket[tag] ?? 0) + seconds;
 }
 
-/** Removes expired allow windows and returns their objects. */
-export function takeExpiredWindows(draft: State, now: number): string[] {
-  const expired = draft.allowWindows.filter((w) => w.expiresAt <= now).map((w) => w.object);
+/** Removes expired allow windows and returns them. */
+export function takeExpiredWindows(draft: State, now: number): AllowWindow[] {
+  const expired = draft.allowWindows.filter((w) => w.expiresAt <= now);
   if (expired.length) draft.allowWindows = draft.allowWindows.filter((w) => w.expiresAt > now);
   return expired;
 }
@@ -252,6 +252,11 @@ export function prune(draft: State, now: number, tz: number): void {
     if (day < cutoffDay) delete draft.usage[day];
   }
   draft.study.manual = draft.study.manual.filter((s) => s.end >= cutoff);
+}
+
+/** "Đóng đập": the visit ends now. */
+export function closeVisit(draft: State, object: string): void {
+  draft.allowWindows = draft.allowWindows.filter((w) => w.object !== object);
 }
 
 // ---- Options ---------------------------------------------------------------

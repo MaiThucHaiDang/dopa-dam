@@ -342,3 +342,19 @@
   margin: 0;
   flex: 1 1 260px;
 }
+
+.toggle {
+  display: flex;
+  gap: var(--dd-space-md);
+  align-items: flex-start;
+  padding: var(--dd-space-sm) 0;
+  border-bottom: 1px solid var(--dd-border);
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 2px 0 0;
+}
