@@ -2,7 +2,8 @@
 import { CONFIRM_PHRASE, CONFIRM_WAIT_SECONDS, isConfirmPhrase } from "../core";
 import { el } from "./dom";
 
-export function confirmWeakening(action: string, waitSeconds = CONFIRM_WAIT_SECONDS): Promise<boolean> {
+/** `signal`: the screen that asked is gone, so the answer is no. */
+export function confirmWeakening(action: string, waitSeconds = CONFIRM_WAIT_SECONDS, signal?: AbortSignal): Promise<boolean> {
   return new Promise((resolve) => {
     let remaining = waitSeconds;
     const countdown = el("p", { class: "muted", "aria-live": "polite" });
@@ -55,6 +56,7 @@ export function confirmWeakening(action: string, waitSeconds = CONFIRM_WAIT_SECO
       if (remaining <= 0 && isConfirmPhrase(input.value)) close(true);
     });
     cancel.addEventListener("click", () => close(false));
+    signal?.addEventListener("abort", () => close(false), { once: true });
     backdrop.addEventListener("keydown", (e) => {
       if (e.key === "Escape") close(false);
     });

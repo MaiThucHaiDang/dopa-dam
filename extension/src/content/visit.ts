@@ -23,8 +23,6 @@ const HOST_STYLE = [
   ["opacity", "1"],
   ["z-index", "2147483647"],
 ] as const;
-/** Elements that cannot show children: the overlay goes into the top layer instead. */
-const NO_CHILDREN = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT|INPUT|TEXTAREA)$/;
 
 type Position = { x: number; y: number };
 
@@ -53,6 +51,9 @@ function start(): () => void {
   const root = host.attachShadow({ mode: "closed" });
   const styleHost = () => {
     for (const [name, value] of HOST_STYLE) host.style.setProperty(name, value, "important");
+    // A page may zoom its root element; the pill's place is counted in window pixels.
+    const zoom = (document.documentElement as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+    host.style.setProperty("zoom", String(1 / zoom), "important");
   };
   const layer = make("div", "layer");
 
@@ -97,21 +98,32 @@ function start(): () => void {
   });
 
   function place(): void {
-    const full = document.fullscreenElement;
-    const inside = full && full !== document.documentElement && !NO_CHILDREN.test(full.tagName) ? full : null;
-    const parent = inside ?? document.documentElement;
     styleHost();
-    if (host.parentNode !== parent) parent.append(host);
-    // A fullscreen video has no room for children: a popover joins the top layer above it.
-    if (full && !inside && full !== document.documentElement) {
-      host.popover = "manual";
-      if (!host.matches(":popover-open")) host.showPopover();
-    } else if (host.hasAttribute("popover")) {
-      host.removeAttribute("popover");
-    }
+    if (host.parentNode !== document.documentElement) document.documentElement.append(host);
+    raise();
     observer.disconnect();
     observer.observe(document.documentElement, { childList: true });
-    if (inside) observer.observe(inside, { childList: true });
+  }
+
+  /**
+   * The top layer shows above fullscreen media and modal dialogs and is fixed to the window whatever the page does
+   * to its root element. The newest one in it lies on top, so the overlay enters again when something else did.
+   */
+  function raise(): void {
+    try {
+      host.popover = "manual";
+      if (host.matches(":popover-open")) host.hidePopover();
+      host.showPopover();
+    } catch {
+      // Not connected (thrown out by the page) or an old browser: plain fixed positioning is left.
+    }
+  }
+
+  let cover: Element | undefined;
+  function stayOnTop(): void {
+    const newest = [...document.querySelectorAll("dialog:modal, :popover-open")].filter((e) => e !== host).at(-1);
+    if (newest && newest !== cover) raise();
+    cover = newest;
   }
 
   function remove(): void {
@@ -195,6 +207,7 @@ function start(): () => void {
     // The background ends the window; asked again each second until it has.
     if (left <= 0) post({ type: "expired" });
     styleHost();
+    stayOnTop();
     clock = setTimeout(tick, left > 0 ? (left % 1000 || 1000) + 10 : 1000);
   }
 

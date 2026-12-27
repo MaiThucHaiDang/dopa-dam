@@ -59,9 +59,15 @@ function renderVisits(visits: PopupView["visits"]): void {
   byId("visit-list").replaceChildren(...rows.map((r) => r.row));
   show(byId("visits"), rows.length > 0);
   if (!rows.length) return;
-  const tick = () => rows.forEach((r) => (r.left.textContent = countdownText(r.until - Date.now())));
-  tick();
+  const tick = () => {
+    rows.forEach((r) => (r.left.textContent = countdownText(r.until - Date.now())));
+    if (!rows.some((r) => r.until <= Date.now())) return;
+    // The background needs a moment to end it.
+    clearInterval(visitClock);
+    setTimeout(() => void main(), 1500);
+  };
   visitClock = setInterval(tick, 500);
+  tick();
 }
 
 const pct = (r: number | null) => (r === null ? "–" : `${Math.round(r * 100)}%`);

@@ -35,6 +35,7 @@ export const VISIT_CSS = `
 .pulse0{animation:pulse0 260ms var(--ease)}
 .pulse1{animation:pulse1 260ms var(--ease)}
 .caption{color:#A9C3CD;white-space:nowrap}
+@media print{.layer{display:none}}
 @starting-style{
 .pill{opacity:0;scale:.96}
 .open .close{opacity:0}

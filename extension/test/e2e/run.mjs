@@ -682,15 +682,35 @@ try {
     await endAll();
     const page = await openVisit("/page-dark");
     await untilOverlay(page, hasPill, "pill");
+    // Seen, not only present: the picture changes when it is made transparent.
+    const seen = async (what) => {
+      await page.waitForTimeout(1300);
+      const withIt = await page.screenshot({ animations: "disabled" });
+      await page.evaluate(() => document.querySelector("dopadam-visit").style.setProperty("opacity", "0", "important"));
+      const without = await page.screenshot({ animations: "disabled" });
+      assert.ok(!withIt.equals(without), `the overlay is not visible ${what}`);
+    };
     await page.locator("#fs").click();
-    await page.waitForFunction(() => document.querySelector("#player > dopadam-visit") !== null, null, { timeout: 5000 });
-    await untilOverlay(page, hasPill, "pill in full screen");
+    await page.waitForFunction(() => document.fullscreenElement !== null);
+    await seen("over a full-screen player");
     await page.evaluate(() => document.exitFullscreen());
-    await page.waitForFunction(() => document.querySelector("html > dopadam-visit") !== null, null, { timeout: 5000 });
     await page.locator("#fsv").click();
-    await page.waitForFunction(() => document.querySelector("dopadam-visit")?.matches(":popover-open"), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.fullscreenElement !== null);
+    await seen("over a full-screen video");
     await page.evaluate(() => document.exitFullscreen());
-    await page.waitForFunction(() => !document.querySelector("dopadam-visit").hasAttribute("popover"), null, { timeout: 5000 });
+    await page.evaluate(() => {
+      const dialog = document.body.appendChild(document.createElement("dialog"));
+      dialog.style.cssText = "width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0";
+      dialog.showModal();
+    });
+    await seen("over a modal dialog of the page");
+    await page.evaluate(() => {
+      document.querySelector("dialog").close();
+      document.documentElement.style.transform = "translateZ(0)";
+      document.documentElement.style.zoom = "1.5";
+      window.scrollTo(0, 400);
+    });
+    await seen("on a zoomed and transformed page");
     await page.close();
   });
 

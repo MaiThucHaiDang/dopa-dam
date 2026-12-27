@@ -215,8 +215,9 @@ async function tick(): Promise<void> {
     L.prune(d, now, tz);
     if (!url || last === null || now <= last) return null;
     const seconds = Math.min(now - last, 120_000) / 1000;
-    if (viaAgent) return { seconds };
     const tag = usageTag(d, url);
+    // The agent would ignore a page without a tag; its address stays in the browser.
+    if (viaAgent) return tag ? { seconds } : null;
     if (tag) L.addUsage(d, dayKey(now, tz), tag, seconds);
     return null;
   });
@@ -645,6 +646,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 async function setup(): Promise<void> {
   await applyRules();
   for (const window of (await readState()).allowWindows) scheduleWindowAlarms(window);
+  // An updated or reloaded extension leaves its old overlay dead in the open pages.
+  for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) if (tab.id !== undefined) void syncTab(tab.id);
   if (!(await chrome.alarms.get(TICK_ALARM))) chrome.alarms.create(TICK_ALARM, { periodInMinutes: 1 });
   await ensureAgent();
 }
