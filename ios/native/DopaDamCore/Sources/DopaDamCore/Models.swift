@@ -201,6 +201,8 @@ public struct AppState: Codable, Equatable, Sendable {
     public var ledger: EnergyLedger?
     public var firstUsedDay: String?
     public var bestStreak = 0
+    /// The first day of the streak, kept because the minutes per day only go back 30 days.
+    public var streakStart: String?
     public var prefs = DamPrefs()
     /// The introduction has been seen.
     public var onboarded = false
@@ -222,7 +224,7 @@ public struct AppState: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case schema, settings, riskWindows, events, allowWindows, manualStudy, studyRules, grantedMinutes
-        case visits, ledger, firstUsedDay, bestStreak, prefs, onboarded
+        case visits, ledger, firstUsedDay, bestStreak, streakStart, prefs, onboarded
     }
 
     /// Tolerant: a missing or malformed part becomes its default and malformed list elements are dropped, so a
@@ -243,6 +245,7 @@ public struct AppState: Codable, Equatable, Sendable {
         ledger = c.tolerant(EnergyLedger.self, .ledger)
         firstUsedDay = c.tolerant(String.self, .firstUsedDay).flatMap { isDateString($0) ? $0 : nil }
         bestStreak = max(0, c.tolerant(Int.self, .bestStreak) ?? 0)
+        streakStart = c.tolerant(String.self, .streakStart).flatMap { isDateString($0) ? $0 : nil }
         prefs = c.tolerant(DamPrefs.self, .prefs) ?? DamPrefs()
         // Someone who already has a history does not need the introduction.
         onboarded = c.tolerant(Bool.self, .onboarded) ?? !events.isEmpty

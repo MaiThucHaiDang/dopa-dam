@@ -76,6 +76,8 @@ struct FocusView: View {
                 }
                 Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0) }), in: 5...dialMinutes, step: 5)
                     .accessibilityIdentifier("study.slider")
+                    .accessibilityLabel("Thời lượng học")
+                    .accessibilityValue("\(minutes) phút")
                 TextField("Học gì? (không bắt buộc)", text: $label)
                     .modifier(DamField())
                 Button("Chạy tuabin") {

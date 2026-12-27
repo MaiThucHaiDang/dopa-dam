@@ -120,7 +120,9 @@ extension AppState {
         let first = earliestDay(now: now, tz: tz)
         let used = grantedMinutes[today] ?? 0
         let budget = settings.budgetMinutes
-        let streak = damStreak(used: grantedMinutes, today: today, firstDay: first, budgetMinutes: budget)
+        let streak = damStreak(
+            used: grantedMinutes, today: today, firstDay: first, budgetMinutes: budget,
+            keptFrom: daysBefore(today, AppState.retentionDays - 1), savedStart: streakStart)
         let cutoff = now - 28 * Ms.day
         let recent = events.filter { $0.shownAt >= cutoff }
         let study = studyMinutesByDay(now: now, tz: tz)
@@ -151,6 +153,7 @@ extension AppState {
         let summary = damSummary(now: now, tz: tz)
         firstUsedDay = summary.firstDay
         bestStreak = summary.bestStreak
+        streakStart = summary.streak > 0 ? daysBefore(today, summary.streak - 1) : nil
         ledger = closeDays(ledger, days: energyByDay(now: now, tz: tz).map { (day: $0.key, energy: $0.value) }, today: today)
     }
 

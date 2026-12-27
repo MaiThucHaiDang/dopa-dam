@@ -79,16 +79,20 @@ final class AppModel {
         }
         let resumed: WarningContext? = result ?? nil
         if flow == nil, let context = resumed {
+            cancelPendingChange()
             flow = WarningFlow(context: context)
         }
+        LiveVisit.tidy()
         checkTimeUp()
         Task { self.permission = await Notifier.permission() }
     }
 
     /// Called when the app goes to the background: a question nobody answered counts as Thoát, and the warning
-    /// screen is put away so the tabs show next time.
+    /// screen is put away so the tabs show next time. A running activity stays: the phone locks while the user is
+    /// doing push-ups.
     func sceneDidEnterBackground() {
         guard let current = flow else { return }
+        if case .activity = current.phase { return }
         if current.isUndecided {
             let t = now
             mutate { $0.autoExit(eventId: current.context.eventId, now: t) }
@@ -107,6 +111,7 @@ final class AppModel {
         mutate { $0.markEndedVisitsSeen(now: t) }
         LiveVisit.tidy()
         replayIntro = false
+        cancelPendingChange()
         SystemActions.dismissKeyboard()
         timeUp = visit
     }
@@ -154,6 +159,8 @@ final class AppModel {
         }
         // Asking again replaces an earlier "time is up" that nobody looked at.
         mutate { $0.markEndedVisitsSeen(now: t) }
+        LiveVisit.tidy()
+        cancelPendingChange()
         timeUp = nil
         replayIntro = false
         opening = nil
@@ -360,7 +367,12 @@ final class AppModel {
 
     // MARK: Notifications
 
+    /// iOS asks only once; after a refusal the switch is in the system settings.
     func requestNotificationPermission() {
+        if permission == .denied {
+            SystemActions.open(urlString: UIApplication.openNotificationSettingsURLString)
+            return
+        }
         Task { self.permission = await Notifier.requestPermission() }
     }
 }

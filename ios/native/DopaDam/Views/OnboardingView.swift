@@ -74,11 +74,13 @@ struct OnboardingView: View {
                     .frame(width: 180)
                     .frame(maxWidth: .infinity)
                 Muted(model.permission.text)
-                Button(Guide.requestButton) {
-                    model.requestNotificationPermission()
+                if let title = Guide.requestButton(model.permission) {
+                    Button(title) {
+                        model.requestNotificationPermission()
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier("onboarding.notify")
                 }
-                .buttonStyle(SecondaryButtonStyle())
-                .accessibilityIdentifier("onboarding.notify")
             }
         }
     }

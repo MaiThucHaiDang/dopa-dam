@@ -143,5 +143,8 @@ struct HeatmapView: View {
             .onTapGesture {
                 selected = cell.label
             }
+            .accessibilityElement()
+            .accessibilityLabel(cell.label)
+            .accessibilityAddTraits(.isButton)
     }
 }

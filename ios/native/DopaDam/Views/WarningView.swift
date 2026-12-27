@@ -33,11 +33,9 @@ struct WarningView: View {
 
     private func wallScreen(motion: Bool) -> some View {
         ZStack {
-            TimelineView(.periodic(from: Date(), by: 1)) { timeline in
-                WallStage(opening: model.opening, openedAt: model.openedAt,
-                          breath: flow.context.lockSecondsLeft(now: nowMs(of: timeline.date)) > 0,
-                          motion: motion, haptics: model.state.prefs.haptics)
-            }
+            WallStage(opening: model.opening, openedAt: model.openedAt,
+                      breathUntil: Date(timeIntervalSince1970: Double(flow.context.shownAt) / 1000 + Double(flow.context.lockSeconds)),
+                      motion: motion, haptics: model.state.prefs.haptics)
             GeometryReader { geometry in
                 VStack(spacing: 12) {
                     status
@@ -190,6 +188,7 @@ struct WarningView: View {
         Button(sign, action: action)
             .buttonStyle(SecondaryButtonStyle())
             .frame(width: 72)
+            .accessibilityLabel(sign == "+" ? "Thêm một phút" : "Bớt một phút")
             .accessibilityIdentifier(id)
     }
 

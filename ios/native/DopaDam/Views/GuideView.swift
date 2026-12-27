@@ -10,10 +10,12 @@ struct GuideView: View {
             Card("Thông báo") {
                 BodyText(Guide.notificationNote)
                 Muted(model.permission.text)
-                Button(Guide.requestButton) {
-                    model.requestNotificationPermission()
+                if let title = Guide.requestButton(model.permission) {
+                    Button(title) {
+                        model.requestNotificationPermission()
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                 }
-                .buttonStyle(PrimaryButtonStyle())
             }
             Card("Lệnh tự động") {
                 BodyText(Guide.intro)

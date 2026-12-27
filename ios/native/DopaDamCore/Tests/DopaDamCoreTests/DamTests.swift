@@ -37,6 +37,31 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(damStreak(used: ["2026-12-27": 91], today: "2026-12-27", firstDay: "2026-12-20", budgetMinutes: 90), 0)
     }
 
+    func testTheStreakDoesNotCountDaysTheLogNoLongerKnows() {
+        let clean = { (start: String?) in
+            damStreak(used: [:], today: "2026-12-27", firstDay: "2026-01-01", budgetMinutes: 90, keptFrom: "2026-11-28", savedStart: start)
+        }
+        XCTAssertEqual(clean(nil), 30)
+        XCTAssertEqual(clean("2026-11-20"), 38)
+        XCTAssertEqual(clean("2025-12-01"), damStreak(used: [:], today: "2026-12-27", firstDay: "2026-01-01", budgetMinutes: 90))
+        XCTAssertEqual(damStreak(used: ["2026-12-20": 200], today: "2026-12-27", firstDay: "2026-01-01", budgetMinutes: 90,
+                                 keptFrom: "2026-11-28", savedStart: "2026-11-20"), 7)
+    }
+
+    func testClearingTheLogKeepsTheStreakAndTheOpenGate() {
+        let now: Int64 = 1_798_340_400_000
+        var s = AppState()
+        s.settings.budgetMinutes = 90
+        s.firstUsedDay = "2026-12-01"
+        s.grantedMinutes = [daysBefore(dayKey(now, tzOffsetMinutes: 420), 2): 200]
+        s.visits = [Visit(app: "A", minutes: 2, startedAt: now - 60_000, endsAt: now + 60_000)]
+        let before = s.damSummary(now: now, tz: 420).streak
+        XCTAssertEqual(before, 2)
+        guard case .success = s.clearLog(confirmed: true, now: now, tz: 420) else { return XCTFail("refused") }
+        XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, before)
+        XCTAssertEqual(s.runningVisits(now: now).count, 1)
+    }
+
     func testDayNumbersRoundTrip() {
         for date in ["1970-01-01", "2000-02-29", "2026-12-31", "2027-01-01", "2027-03-01"] {
             XCTAssertEqual(formatLocalDate(localMs: dayNumber(date)! * Ms.day), date)

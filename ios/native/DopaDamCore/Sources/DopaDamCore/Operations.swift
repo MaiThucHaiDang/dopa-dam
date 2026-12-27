@@ -32,7 +32,8 @@ extension AppState {
     /// app is running; true otherwise (also for an empty name). Removes expired windows and closes warnings
     /// nobody decided for 12 hours.
     public mutating func shouldAsk(app: String, now: Int64) -> Bool {
-        allowWindows.removeAll { $0.expiresAt <= now }
+        // No visit is this long: the clock was set back meanwhile.
+        allowWindows.removeAll { $0.expiresAt <= now || $0.expiresAt - now > 2 * Ms.hour }
         _ = closeAbandoned(now: now)
         guard let key = AppName.key(app) else { return true }
         return !allowWindows.contains { AppName.key($0.app) == key }
@@ -297,9 +298,14 @@ extension AppState {
     public mutating func clearLog(confirmed: Bool, now: Int64, tz: Int) -> Result<Void, CoreError> {
         if studyIsLocked(now: now, tz: tz) { return .failure(.studyLocked) }
         if !confirmed { return .failure(.needsConfirm) }
+        // The days in a row stay what they are; the days wiped here do not become clean ones.
+        let streak = damSummary(now: now, tz: tz).streak
+        firstUsedDay = daysBefore(dayKey(now, tzOffsetMinutes: tz), max(0, streak - 1))
+        streakStart = nil
         events = []
         grantedMinutes = [:]
-        visits = []
+        // A gate that is open stays in sight, so it can still be closed.
+        visits.removeAll { $0.endsAt <= now }
         return .success(())
     }
 

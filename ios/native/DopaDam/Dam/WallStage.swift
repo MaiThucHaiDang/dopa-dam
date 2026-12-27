@@ -11,11 +11,11 @@ private let courseFall = 0.23
 let wallCrest = 0.2
 
 /// The wall that drops in front of an app. Full screen and opaque from the first frame; `opening` starts the way
-/// out, during which it becomes transparent. `breath` moves the lake slowly while the user waits.
+/// out, during which it becomes transparent. The lake moves slowly until `breathUntil`, then settles.
 struct WallStage: View {
     var opening: Opening?
     var openedAt: Date?
-    var breath: Bool
+    var breathUntil: Date
     var motion: Bool
     var haptics: Bool
     @Environment(\.displayScale) private var displayScale
@@ -35,7 +35,7 @@ struct WallStage: View {
                     } else {
                         open = clamp01(date.timeIntervalSince(openedAt ?? date) / openingSeconds)
                     }
-                    draw(context, size: size, art: art, t: t, fall: motion ? t : stillTime, open: open)
+                    draw(context, size: size, art: art, t: t, breath: clamp01(breathUntil.timeIntervalSince(date)), fall: motion ? t : stillTime, open: open)
                 }
             }
         }
@@ -52,7 +52,7 @@ struct WallStage: View {
         .accessibilityHidden(true)
     }
 
-    private func draw(_ context: GraphicsContext, size: CGSize, art: WallArt, t: Double, fall: Double, open: Double) {
+    private func draw(_ context: GraphicsContext, size: CGSize, art: WallArt, t: Double, breath: Double, fall: Double, open: Double) {
         let w = Double(size.width)
         let h = Double(size.height)
         let crest = h * wallCrest
@@ -67,7 +67,7 @@ struct WallStage: View {
             .init(color: Color(hex: 0x08202C), location: 1),
         ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
         if opening == nil || open < 0.5 {
-            let swell = breath ? sin(t * .pi / 4 - .pi / 2) * 9 : 0
+            let swell = sin(t * .pi / 4 - .pi / 2) * 9 * breath
             drawWater(context, left: 0, right: w, top: crest - 26 - swell, bottom: h, t: t)
         }
         if opening == .gate {

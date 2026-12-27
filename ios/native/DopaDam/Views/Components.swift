@@ -293,7 +293,7 @@ struct StepperRow: View {
         HStack(spacing: Theme.Space.sm) {
             BodyText(label)
             Spacer(minLength: Theme.Space.xs)
-            button("−", "\(id).minus", enabled: value > range.lowerBound) { onChange(max(range.lowerBound, value - step)) }
+            button("−", "Giảm \(label)", "\(id).minus", enabled: value > range.lowerBound) { onChange(max(range.lowerBound, value - step)) }
             Text("\(value)")
                 .font(Theme.font(Theme.FontSize.large, .semibold))
                 .foregroundColor(Theme.text)
@@ -302,11 +302,11 @@ struct StepperRow: View {
                 .frame(minWidth: 44)
                 .animation(.damSnappy, value: value)
                 .accessibilityIdentifier(id)
-            button("+", "\(id).plus", enabled: value < range.upperBound) { onChange(min(range.upperBound, value + step)) }
+            button("+", "Tăng \(label)", "\(id).plus", enabled: value < range.upperBound) { onChange(min(range.upperBound, value + step)) }
         }
     }
 
-    private func button(_ sign: String, _ id: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func button(_ sign: String, _ spoken: String, _ id: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(sign)
                 .font(Theme.fixedFont(22, .semibold))
@@ -315,6 +315,7 @@ struct StepperRow: View {
                 .background(Theme.surfaceRaised)
                 .clipShape(Circle())
         }
+        .accessibilityLabel(spoken)
         .buttonStyle(PressStyle())
         .disabled(!enabled)
         .accessibilityIdentifier(id)

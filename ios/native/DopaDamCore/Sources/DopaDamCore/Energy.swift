@@ -76,14 +76,28 @@ public func closeDays(_ ledger: EnergyLedger?, days: [(day: String, energy: Int)
 
 /// Days in a row, up to and including `today`, on which entertainment stayed within the budget. `used` maps a day
 /// key to minutes. Only days since `firstDay` count; without a budget there is nothing to keep, so the answer is 0.
-public func damStreak(used: [String: Int], today: String, firstDay: String, budgetMinutes: Int) -> Int {
-    guard budgetMinutes > 0, var day = dayNumber(today), let first = dayNumber(firstDay) else { return 0 }
+/// `keptFrom` is the oldest day `used` knows: before it, a missing day is not a clean day. A streak that reaches it
+/// goes on back to `savedStart`, where it was known to begin.
+public func damStreak(used: [String: Int], today: String, firstDay: String, budgetMinutes: Int,
+                      keptFrom: String? = nil, savedStart: String? = nil) -> Int {
+    guard budgetMinutes > 0, var day = dayNumber(today), let begin = dayNumber(firstDay) else { return 0 }
+    let kept = keptFrom.flatMap(dayNumber) ?? begin
+    let first = max(begin, kept)
     var streak = 0
     while day >= first && (used[formatLocalDate(localMs: day * Ms.day)] ?? 0) <= budgetMinutes {
         streak += 1
         day -= 1
     }
+    if day < first, kept > begin, let start = savedStart.flatMap(dayNumber), start < kept {
+        streak += Int(kept - max(start, begin))
+    }
     return streak
+}
+
+/// The day key `count` days before `day`.
+func daysBefore(_ day: String, _ count: Int) -> String {
+    guard let number = dayNumber(day) else { return day }
+    return formatLocalDate(localMs: (number - Int64(count)) * Ms.day)
 }
 
 /// Days since 1970-01-01 of "YYYY-MM-DD"; nil when malformed.

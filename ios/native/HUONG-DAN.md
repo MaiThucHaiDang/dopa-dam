@@ -32,7 +32,7 @@ Apple ID nhập vào Sideloadly là của bạn của bạn: hãy để chính n
 
 ## Bước 3: Tạo tự động hóa cho từng app muốn canh (trên iPhone)
 
-Mở DopaDam một lần trước để hai hành động của nó xuất hiện trong Phím tắt. Tab **Hướng dẫn** trong app cũng có các bước này.
+Mở DopaDam một lần trước để hai hành động của nó xuất hiện trong Phím tắt. Trang **Tôi → Cài đặt và hướng dẫn** trong app cũng có các bước này.
 
 1. Ứng dụng **Phím tắt** → tab **Tự động hóa** → dấu **+** → **Ứng dụng**.
 2. Chọn app (ví dụ TikTok), đánh dấu **Được mở**, chọn **Chạy ngay**, tắt **Thông báo khi chạy**. Bấm **Tiếp** → **Tự động hóa trống mới**.
@@ -50,9 +50,9 @@ Tên gõ ở bước 3 và 5 phải giống nhau. Với các app DopaDam biết 
 3. Mở lại app → cảnh báo ghi "Lần thứ 2 trong 60 phút qua", khóa 10 giây.
 4. Chờ hết đếm ngược, bấm **Vào**, chọn **5 phút** → app giải trí mở ra (hoặc DopaDam báo "Đã cho vào 5 phút. Mở lại …").
 5. Thoát app giải trí rồi mở lại ngay → vào thẳng, không hỏi.
-6. Sau 4 phút có thông báo "Còn 1 phút"; hết 5 phút có thông báo hết thời gian. Mở lại app sau đó → cảnh báo hiện lại.
-7. Trong DopaDam, tab **Học**: bật 25 phút rồi mở app giải trí → khóa 30 giây, chỉ còn lựa chọn 5 hoặc 10 phút.
-8. Tab **Cài đặt**: giảm một thời gian khóa → phải chờ 60 giây và gõ "tôi chọn giảm bảo vệ".
+6. Sau 4 phút có thông báo "Còn 1 phút" (lần vào dài hơn còn báo ở mốc 10 và 5 phút); hết 5 phút có thông báo hết thời gian. Mở lại app sau đó → cảnh báo hiện lại.
+7. Trong DopaDam, tab **Tập trung**: bật 25 phút rồi mở app giải trí → khóa 30 giây, chỉ còn lựa chọn 5 hoặc 10 phút.
+8. **Tôi → Mức cản trở**: giảm một thời gian khóa → phải chờ 60 giây và gõ "tôi chọn giảm bảo vệ".
 
 Nếu ở bước 4 của phần tạo tự động hóa không chọn được điều kiện "là đúng": báo lại, hành động thứ nhất sẽ được đổi sang trả về chữ thay vì giá trị đúng/sai.
 
