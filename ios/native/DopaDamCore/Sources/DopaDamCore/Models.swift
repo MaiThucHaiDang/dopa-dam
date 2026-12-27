@@ -195,6 +195,15 @@ public struct AppState: Codable, Equatable, Sendable {
     public var studyRules: [StudyRule]
     /// Day key ("YYYY-MM-DD", 04:00 boundary) -> minutes granted through "Vào" that day.
     public var grantedMinutes: [String: Int]
+    /// "Vào" visits not yet closed by the "Vỡ đập!" screen.
+    public var visits: [Visit] = []
+    /// Energy of the finished days, the first day of use and the best streak ever (see `closeBooks`).
+    public var ledger: EnergyLedger?
+    public var firstUsedDay: String?
+    public var bestStreak = 0
+    public var prefs = DamPrefs()
+    /// The introduction has been seen.
+    public var onboarded = false
 
     public init(
         settings: Settings = Settings(), riskWindows: [RiskWindow] = [], events: [WarningEvent] = [],
@@ -213,6 +222,7 @@ public struct AppState: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case schema, settings, riskWindows, events, allowWindows, manualStudy, studyRules, grantedMinutes
+        case visits, ledger, firstUsedDay, bestStreak, prefs, onboarded
     }
 
     /// Tolerant: a missing or malformed part becomes its default and malformed list elements are dropped, so a
@@ -229,6 +239,13 @@ public struct AppState: Codable, Equatable, Sendable {
         if let g = c.tolerant([String: Int].self, .grantedMinutes) {
             grantedMinutes = g.filter { isDateString($0.key) && $0.value >= 0 }
         }
+        visits = c.lossyArray(Visit.self, .visits)
+        ledger = c.tolerant(EnergyLedger.self, .ledger)
+        firstUsedDay = c.tolerant(String.self, .firstUsedDay).flatMap { isDateString($0) ? $0 : nil }
+        bestStreak = max(0, c.tolerant(Int.self, .bestStreak) ?? 0)
+        prefs = c.tolerant(DamPrefs.self, .prefs) ?? DamPrefs()
+        // Someone who already has a history does not need the introduction.
+        onboarded = c.tolerant(Bool.self, .onboarded) ?? !events.isEmpty
     }
 
     /// Decodes stored JSON; throws when it is not an object.
