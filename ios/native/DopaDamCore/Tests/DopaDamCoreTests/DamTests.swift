@@ -5,6 +5,7 @@ final class EnergyTests: XCTestCase {
     func testExitsPayUpToTheCapStudyPaysPerFullBlock() {
         XCTAssertEqual(energyOf(exits: 0, alternatives: 0, studyMinutes: 0), 0)
         XCTAssertEqual(energyOf(exits: 40, alternatives: 0, studyMinutes: 0), 12)
+        XCTAssertEqual(energyOf(exits: 0, alternatives: 50, studyMinutes: 0), 12)
         XCTAssertEqual(energyOf(exits: 3, alternatives: 2, studyMinutes: 49.9), 3 + 2 * 2 + 3)
         XCTAssertEqual(energyOf(exits: 0, alternatives: 0, studyMinutes: 50), 6)
     }

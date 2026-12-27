@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 /// Exits beyond this many a day earn nothing, so opening a program only to leave it does not pay.
 const EXITS_COUNTED: i64 = 12;
+const ALTERNATIVES_COUNTED: i64 = 6;
 const KWH_EXIT: i64 = 1;
 const KWH_ALTERNATIVE: i64 = 2;
 const KWH_STUDY: i64 = 3;
@@ -17,7 +18,7 @@ const DAY_MS: i64 = 86_400_000;
 
 pub fn energy_of(exits: i64, alternatives: i64, study_minutes: f64) -> i64 {
     exits.min(EXITS_COUNTED) * KWH_EXIT
-        + alternatives * KWH_ALTERNATIVE
+        + alternatives.min(ALTERNATIVES_COUNTED) * KWH_ALTERNATIVE
         + (study_minutes / STUDY_BLOCK_MINUTES) as i64 * KWH_STUDY
 }
 
@@ -256,6 +257,7 @@ mod tests {
     fn exits_pay_up_to_the_cap_and_study_per_full_block() {
         assert_eq!(energy_of(0, 0, 0.0), 0);
         assert_eq!(energy_of(40, 0, 0.0), 12);
+        assert_eq!(energy_of(0, 50, 0.0), 12);
         assert_eq!(energy_of(3, 2, 49.9), 3 + 4 + 3);
         assert_eq!(energy_of(0, 0, 50.0), 6);
     }

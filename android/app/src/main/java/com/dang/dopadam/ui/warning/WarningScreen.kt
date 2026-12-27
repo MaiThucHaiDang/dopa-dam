@@ -1,5 +1,8 @@
 package com.dang.dopadam.ui.warning
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.heightIn
 import com.dang.dopadam.ui.pressScale
 import com.dang.dopadam.ui.EaseOut
 import androidx.compose.material3.ripple
@@ -263,7 +266,7 @@ private fun Block(
     val shown by animateFloatAsState(fill, tween(900, easing = LinearEasing), label = "gate")
     Box(
         modifier
-            .height(54.dp)
+            .heightIn(min = 54.dp)
             .pressScale(source)
             .clip(shape)
             .background(color)
@@ -272,7 +275,7 @@ private fun Block(
             .clickable(source, ripple(), enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) textColor else Tokens.TextFaint, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
+        Text(text, color = if (enabled) textColor else Tokens.TextFaint, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
     }
 }
 
@@ -324,9 +327,9 @@ private fun Alternative(state: WarningUiState, actions: WarningActions, go: (Ste
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Block("−", Modifier.weight(1f)) { if (minutes > 2) minutes-- }
+        Block("−", Modifier.weight(1f).semantics { contentDescription = "Bớt một phút" }) { if (minutes > 2) minutes-- }
         Text("$minutes phút", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1.4f))
-        Block("+", Modifier.weight(1f)) { if (minutes < 10) minutes++ }
+        Block("+", Modifier.weight(1f).semantics { contentDescription = "Thêm một phút" }) { if (minutes < 10) minutes++ }
     }
     Block("Bắt đầu · thưởng 2 kWh", Modifier.fillMaxWidth(), color = Tokens.Power, textColor = Tokens.AccentText) { actions.alternative(activity, minutes) }
 }

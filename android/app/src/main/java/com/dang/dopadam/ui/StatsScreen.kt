@@ -1,6 +1,8 @@
 // FR08 on the phone: the same three charts as the agent, per day (14) or week (4), all devices merged.
 package com.dang.dopadam.ui
 
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -89,13 +91,20 @@ fun StatsScreen(vm: MainViewModel) {
     var budget by remember { mutableIntStateOf(0) }
     var weeks by remember { mutableStateOf(false) }
     var most by remember { mutableStateOf<List<OpenedMost>>(emptyList()) }
-    LaunchedEffect(Unit) {
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
+    LaunchedEffect(resumes) {
         val now = System.currentTimeMillis()
         stats = app.repository.stats(now, 28)
         budget = app.repository.settings().budgetMinutes
         most = app.repository.openedMost(now)
     }
-    val all = stats ?: return
+    var view by rememberSaveable { mutableIntStateOf(0) }
+    val all = stats
+    if (all == null) {
+        TabPage("Thống kê") { Segments(listOf("Tổng quan", "Biểu đồ"), view) { view = it } }
+        return
+    }
     val buckets = if (weeks) {
         all.chunked(7).map { Bucket("${shortDay(it.first().day)}–${shortDay(it.last().day)}", it) }
     } else {
@@ -105,7 +114,6 @@ fun StatsScreen(vm: MainViewModel) {
     fun sum(b: Bucket, f: (DayStat) -> Double) = b.days.sumOf(f)
 
     val dam by vm.dam.collectAsStateWithLifecycle()
-    var view by rememberSaveable { mutableIntStateOf(0) }
     TabPage("Thống kê") {
         Segments(listOf("Tổng quan", "Biểu đồ"), view) { view = it }
         SegmentContent(view) { shown -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

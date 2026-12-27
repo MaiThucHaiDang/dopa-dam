@@ -2,6 +2,7 @@
 import { dayKey } from "../../core";
 
 export const MAX_COUNTED_EXITS = 12;
+export const MAX_COUNTED_ALTERNATIVES = 6;
 export const KWH_ALTERNATIVE = 2;
 export const KWH_STUDY = 3;
 export const STUDY_BLOCK_MINUTES = 25;
@@ -13,7 +14,7 @@ export interface DayCounts {
 }
 
 export function dayEnergy({ exits, alternatives, studyMinutes }: DayCounts): number {
-  return Math.min(exits, MAX_COUNTED_EXITS) + alternatives * KWH_ALTERNATIVE + Math.floor(studyMinutes / STUDY_BLOCK_MINUTES) * KWH_STUDY;
+  return Math.min(exits, MAX_COUNTED_EXITS) + Math.min(alternatives, MAX_COUNTED_ALTERNATIVES) * KWH_ALTERNATIVE + Math.floor(studyMinutes / STUDY_BLOCK_MINUTES) * KWH_STUDY;
 }
 
 export interface EnergyEvent {

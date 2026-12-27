@@ -1,6 +1,11 @@
 // First start: what the dam is, what it guards, how much water a day, and the permissions it needs.
 package com.dang.dopadam.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.animation.core.tween
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -79,14 +84,16 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
             step,
             transitionSpec = {
                 val dir = if (targetState > initialState) 1 else -1
-                (slideInHorizontally { it / 4 * dir } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 * dir } + fadeOut())
+                (slideInHorizontally(tween(300, easing = EaseOut)) { it / 8 * dir } + fadeIn(tween(200, delayMillis = 40))) togetherWith (slideOutHorizontally(tween(300, easing = EaseOut)) { -it / 8 * dir } + fadeOut(tween(120)))
             },
             label = "step",
         ) { s ->
             when (s) {
                 0 -> Column(Modifier.fillMaxSize()) {
-                    DamScene(0.55f, 0.7f, true, Mood.STERN, Modifier.fillMaxWidth().weight(1f))
-                    Column(Modifier.padding(horizontal = 24.dp).padding(top = 20.dp, bottom = 196.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // With large text the words need the room more than the picture.
+                    val large = LocalDensity.current.fontScale > 1.3f
+                    DamScene(0.55f, 0.7f, true, Mood.STERN, Modifier.fillMaxWidth().then(if (large) Modifier.height(150.dp) else Modifier.weight(1f)))
+                    Column((if (large) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 24.dp).padding(top = 20.dp, bottom = 196.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Xây đập chắn dòng dopamine", style = MaterialTheme.typography.displaySmall)
                         Text(
                             "Mỗi lần bạn mở một app giải trí, một bức tường đá rơi xuống và Hải Ly hỏi: để làm gì? Quay đầu thì được điện. Vẫn vào thì đập mở đúng số phút bạn chọn.",
@@ -152,10 +159,13 @@ private fun AppPicker(vm: MainViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         items(sorted, key = { it.pkg }) { app ->
             val on = Tag.fromId(rules[app.pkg]?.tag)?.blocked == true
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Checkbox) { vm.pickFirst(app, it) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 AppIcon(app.pkg)
                 Text(app.label, modifier = Modifier.weight(1f))
-                Checkbox(checked = on, onCheckedChange = { vm.pickFirst(app, it) })
+                Checkbox(checked = on, onCheckedChange = null)
             }
         }
     }

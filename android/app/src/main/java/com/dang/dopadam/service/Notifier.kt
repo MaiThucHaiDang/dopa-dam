@@ -55,10 +55,10 @@ object Notifier {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    private fun post(context: Context, id: Int, notification: Notification) {
+    private fun post(context: Context, id: Int, notification: Notification, tag: String? = null) {
         if (!canPost(context)) return
         try {
-            NotificationManagerCompat.from(context).notify(id, notification)
+            NotificationManagerCompat.from(context).notify(tag, id, notification)
         } catch (e: SecurityException) {
             // Permission revoked between the check and the call; nothing else to do.
         }
@@ -75,9 +75,10 @@ object Notifier {
             .build()
 
     /** While a gate is open: counts down by itself, with a button to close it early. */
-    fun gateOpen(context: Context, appLabel: String, endsAt: Long) {
+    fun gateOpen(context: Context, obj: String, appLabel: String, endsAt: Long) {
         val close = PendingIntent.getBroadcast(
-            context, 2, Intent(context, CloseGateReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            context, obj.hashCode(), Intent(context, CloseGateReceiver::class.java).putExtra(CloseGateReceiver.EXTRA_OBJECT, obj),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         post(
             context,
@@ -97,10 +98,11 @@ object Notifier {
                 .setContentIntent(openApp(context))
                 .addAction(0, "Đóng đập ngay", close)
                 .build(),
+            tag = obj,
         )
     }
 
-    fun cancelGate(context: Context) = NotificationManagerCompat.from(context).cancel(ID_GATE)
+    fun cancelGate(context: Context, obj: String) = NotificationManagerCompat.from(context).cancel(obj, ID_GATE)
 
     fun timerRunning(context: Context, activity: String, endsAt: Long) = post(
         context,

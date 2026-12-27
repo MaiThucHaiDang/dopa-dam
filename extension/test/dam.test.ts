@@ -67,6 +67,7 @@ describe("energy", () => {
   it("counts at most 12 exits, 2 per other activity and 3 per 25 minutes of study", () => {
     expect(dayEnergy({ exits: 3, alternatives: 0, studyMinutes: 0 })).toBe(3);
     expect(dayEnergy({ exits: 40, alternatives: 2, studyMinutes: 0 })).toBe(16);
+    expect(dayEnergy({ exits: 0, alternatives: 50, studyMinutes: 0 })).toBe(12);
     expect(dayEnergy({ exits: 0, alternatives: 0, studyMinutes: 24 })).toBe(0);
     expect(dayEnergy({ exits: 0, alternatives: 0, studyMinutes: 50 })).toBe(6);
   });

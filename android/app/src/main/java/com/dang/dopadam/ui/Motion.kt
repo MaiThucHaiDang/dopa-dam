@@ -71,11 +71,16 @@ private const val POP_MS = 320
 val PopExit: ExitTransition = scaleOut(tween(POP_MS, easing = LinearEasing), targetScale = 0.78f) + fadeOut(tween(POP_MS, easing = LinearEasing))
 val PopEnter: EnterTransition = scaleIn(tween(POP_MS, easing = EaseOut), initialScale = 0.96f) + fadeIn(tween(POP_MS, easing = EaseOut), initialAlpha = 0.5f)
 
+/** Whether the page that leaves now goes back: only then it blurs and shows its edge. Read while drawing. */
+internal object PageMotion {
+    var back = false
+}
+
 /** A page of the navigation: an opaque card, so what is behind it shows only when it leaves. */
 @Composable
 fun AnimatedContentScope.PageCard(underStatusBar: Boolean = false, content: @Composable () -> Unit) {
     /** 0 at rest, 1 when gone. */
-    val leaving by transition.animateFloat({ tween(POP_MS, easing = LinearEasing) }, label = "leaving") { if (it == EnterExitState.PostExit) 1f else 0f }
+    val leaving by transition.animateFloat({ tween(if (PageMotion.back) POP_MS else 0, easing = LinearEasing) }, label = "leaving") { if (it == EnterExitState.PostExit && PageMotion.back) 1f else 0f }
     Box(
         Modifier
             .fillMaxSize()

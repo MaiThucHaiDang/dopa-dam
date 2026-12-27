@@ -1,6 +1,7 @@
 package com.dang.dopadam.service
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -75,6 +76,10 @@ class GuardService : AccessibilityService() {
     private var segmentStart = 0L
     private var lastFlush = 0L
     private var screenOn = true
+    /** The screen is on but still locked: what is in front is not being used. */
+    private var locked = false
+    /** The app just left reported itself again during the grace: opened anew, or only a last word? */
+    private var returned: String? = null
 
     private var overlay: WarningOverlay? = null
     private var overlayObj: String? = null
@@ -96,8 +101,13 @@ class GuardService : AccessibilityService() {
                 Intent.ACTION_SCREEN_ON -> {
                     screenOn = true
                     segmentStart = now
+                    locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
                 }
-                Intent.ACTION_USER_PRESENT -> evaluate(now)
+                Intent.ACTION_USER_PRESENT -> {
+                    locked = false
+                    segmentStart = now
+                    evaluate(now)
+                }
                 Intent.ACTION_PACKAGE_ADDED -> onPackageAdded(intent)
             }
         }
@@ -180,10 +190,31 @@ class GuardService : AccessibilityService() {
         // Our overlay window also produces events (when it appears and when it goes away): only
         // DopaDam's own screen counts as switching to DopaDam.
         if (pkg == packageName && event.className?.toString()?.endsWith(".MainActivity") != true) return
+        // Sign-in sheets and the like of Google's services lie over an app; the app behind the wall is still there.
+        if (overlay != null && pkg == PLAY_SERVICES) return
         val now = System.currentTimeMillis()
-        // Right after Thoát the blocked app may still report itself while the home screen opens.
-        if (pkg == justExited && now < justExitedUntil) return
+        // Right after Thoát the blocked app may still report itself while the home screen opens. If nothing else
+        // reports after it, it was opened again: looked at when the grace is over.
+        if (pkg == justExited && now < justExitedUntil) {
+            returned = pkg
+            handler.removeCallbacks(checkReturned)
+            handler.postDelayed(checkReturned, justExitedUntil - now + 50)
+            return
+        }
+        returned = null
         onForeground(pkg, now)
+    }
+
+    private val checkReturned = Runnable {
+        val pkg = returned ?: return@Runnable
+        returned = null
+        if (screenOn) onForeground(pkg, System.currentTimeMillis())
+    }
+
+    /** Asks the system again only while the screen was locked when it went on. */
+    private fun isLocked(): Boolean {
+        if (locked) locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        return locked
     }
 
     override fun onInterrupt() = Unit
@@ -193,7 +224,7 @@ class GuardService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
         dismissOverlay()
         session.hide()
-        Notifier.cancelGate(this)
+        for (obj in windows.keys) Notifier.cancelGate(this, obj)
         runCatching { unregisterReceiver(receiver) }
         scope.cancel()
         instance = null
@@ -243,12 +274,14 @@ class GuardService : AccessibilityService() {
 
     /** Shows the warning for what is in front if it is blocked, not allowed right now, and its delay is over. */
     private fun evaluate(now: Long) {
-        if (!screenOn || overlay != null || !repo.prefs.protectionEnabled) return
+        if (!screenOn || overlay != null || !repo.prefs.protectionEnabled || isLocked()) return
         val target = current ?: return
         val rule = target.rule?.takeIf(::isBlocked) ?: return
         val window = windows[target.obj]
         if (window != null) {
-            if (window.expiresAt > now) return
+            // A window much longer than it was given: the clock was set back meanwhile.
+            val length = windowLength[target.obj] ?: LONGEST_VISIT_MS
+            if (window.expiresAt > now && window.expiresAt - now <= length + 60_000) return
             // It ran out in front of the user: the dam bursts instead of the wall dropping again.
             if (session.obj == target.obj) return timeUp(target, now)
             closeWindow(target.obj)
@@ -289,26 +322,26 @@ class GuardService : AccessibilityService() {
         windows.remove(obj)
         windowLength.remove(obj)
         scope.launch { repo.removeAllowWindow(obj) }
-        if (windows.isEmpty()) Notifier.cancelGate(this)
+        Notifier.cancelGate(this, obj)
     }
 
     /** Once a second: the floating timer, its banners and the countdown, for the app in front only. */
     private fun onSession(now: Long) {
         val target = current
         val window = target?.let { windows[it.obj] }
-        if (!screenOn || overlay != null || target == null || window == null || !isBlocked(target.rule)) {
+        if (!screenOn || overlay != null || target == null || window == null || !isBlocked(target.rule) || isLocked()) {
             session.hide()
             return
         }
         val left = window.expiresAt - now
-        if (left <= 0) return evaluate(now)
+        if (left <= 0 || left > (windowLength[target.obj] ?: LONGEST_VISIT_MS) + 60_000) return evaluate(now)
         session.show(target.obj, left, windowLength.getOrPut(target.obj) { left })
     }
 
     /** "Đóng đập": the user ends the visit before the time is over. */
-    private fun closeGate() {
+    private fun closeGate(which: String? = null) {
         val now = System.currentTimeMillis()
-        val obj = session.obj ?: windows.keys.firstOrNull() ?: return
+        val obj = which ?: session.obj ?: return
         val target = current?.takeIf { it.obj == obj }
         session.hide()
         closeWindow(obj)
@@ -362,7 +395,7 @@ class GuardService : AccessibilityService() {
         val target = current
         val start = segmentStart
         segmentStart = now
-        if (target == null || !screenOn || overlay != null || now <= start) return
+        if (target == null || !screenOn || overlay != null || now <= start || isLocked()) return
         val tag = target.rule?.tag ?: return
         if (tag == Tag.IGNORE.id) return
         val seconds = (now - start) / 1000.0
@@ -422,7 +455,7 @@ class GuardService : AccessibilityService() {
                     windowLength[obj] = length
                     segmentStart = System.currentTimeMillis()
                     dismissOverlay(Opening.GATE)
-                    Notifier.gateOpen(this@GuardService, InstalledApps.label(this@GuardService, obj), now + length)
+                    Notifier.gateOpen(this@GuardService, obj, InstalledApps.label(this@GuardService, obj), now + length)
                 } else {
                     overlay?.let { ov -> ov.current()?.let { ov.update(it.copy(error = error.message)) } }
                 }
@@ -524,6 +557,9 @@ class GuardService : AccessibilityService() {
 
     companion object {
         private const val TICK_MS = 2000L
+        private const val PLAY_SERVICES = "com.google.android.gms"
+        /** For windows whose length was lost with the process. */
+        private const val LONGEST_VISIT_MS = 30 * 60_000L
         private const val EXIT_GRACE_MS = 1500L
 
         @Volatile
@@ -545,9 +581,9 @@ class GuardService : AccessibilityService() {
         /** Closes one gate from DopaDam's own screen; false when the service is not there to do it. Main thread only. */
         fun closeGateOf(obj: String): Boolean = instance?.get()?.run { closeWindow(obj); true } ?: false
 
-        /** The "Đóng đập" button of the notification. Main thread only. */
-        fun closeOpenGate() {
-            instance?.get()?.closeGate()
+        /** The "Đóng đập" button of the notification of [obj]. Main thread only. */
+        fun closeOpenGate(obj: String?) {
+            instance?.get()?.closeGate(obj)
         }
 
         /** Nobody watches the address bars any more, so what was known about them is stale. Main thread only. */

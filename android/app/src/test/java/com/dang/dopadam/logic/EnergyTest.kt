@@ -11,6 +11,7 @@ class EnergyTest {
     fun `exits pay up to the cap, study pays per full block`() {
         assertEquals(0, energyOf(0, 0, 0.0))
         assertEquals(12, energyOf(40, 0, 0.0))
+        assertEquals(12, energyOf(0, 50, 0.0))
         assertEquals(3 + 2 * 2 + 3, energyOf(3, 2, 49.9))
         assertEquals(6, energyOf(0, 0, 50.0))
     }
@@ -42,6 +43,10 @@ class EnergyTest {
     fun `the streak stops at an overflow and at the first day of use`() {
         val stats = listOf(day("2026-12-24", 200.0), day("2026-12-25", 90.0), day("2026-12-26", 0.0), day("2026-12-27", 10.0))
         assertEquals(3, damStreak(stats, "2026-12-27", "2026-12-01", 90))
+        // All kept days are clean: back to where the streak began, not to the first day of use.
+        val clean = listOf(day("2026-12-25", 90.0), day("2026-12-26", 0.0), day("2026-12-27", 10.0))
+        assertEquals(3, damStreak(clean, "2026-12-27", "2026-01-01", 90))
+        assertEquals(8, damStreak(clean, "2026-12-27", "2026-01-01", 90, "2026-12-20"))
         assertEquals(2, damStreak(stats, "2026-12-27", "2026-12-26", 90))
         assertEquals(0, damStreak(stats, "2026-12-27", "2026-12-26", 0))
         assertEquals(0, damStreak(listOf(day("2026-12-27", 91.0)), "2026-12-27", "2026-12-20", 90))

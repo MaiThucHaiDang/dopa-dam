@@ -1,5 +1,9 @@
 package com.dang.dopadam.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -67,11 +71,15 @@ private fun ManualStep(key: String, title: String, detail: String, open: (() -> 
     val prefs = (LocalContext.current.applicationContext as DopaDamApp).repository.prefs
     var done by remember { mutableStateOf(prefs.manualStepDone(key)) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Tokens.SpaceXs)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = done, onCheckedChange = {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(done, role = Role.Checkbox) {
                 done = it
                 prefs.setManualStepDone(key, it)
-            })
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.SpaceSm),
+        ) {
+            Checkbox(checked = done, onCheckedChange = null)
             Text(title, modifier = Modifier.weight(1f))
         }
         Muted(detail)

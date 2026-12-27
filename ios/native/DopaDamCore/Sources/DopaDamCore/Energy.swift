@@ -4,13 +4,14 @@ import Foundation
 
 /// Exits beyond this many a day earn nothing, so opening an app only to leave it does not pay.
 public let exitsCounted = 12
+public let alternativesCounted = 6
 public let kwhExit = 1
 public let kwhAlternative = 2
 public let kwhStudy = 3
 public let studyBlockMinutes = 25
 
 public func energyOf(exits: Int, alternatives: Int, studyMinutes: Double) -> Int {
-    min(exits, exitsCounted) * kwhExit + alternatives * kwhAlternative + Int(studyMinutes / Double(studyBlockMinutes)) * kwhStudy
+    min(exits, exitsCounted) * kwhExit + min(alternatives, alternativesCounted) * kwhAlternative + Int(studyMinutes / Double(studyBlockMinutes)) * kwhStudy
 }
 
 public enum DamRank: Int, CaseIterable, Sendable {

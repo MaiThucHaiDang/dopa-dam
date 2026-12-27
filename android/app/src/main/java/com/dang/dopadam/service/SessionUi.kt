@@ -82,13 +82,20 @@ class SessionUi(private val service: AccessibilityService, private val prefs: Pr
             y = (prefs.pillY * metrics.heightPixels).toInt()
         }
         lateinit var window: ComposeOverlay
+        fun keepInside() {
+            val x = params.x.coerceIn(0, (metrics.widthPixels - window.view.width).coerceAtLeast(0))
+            val y = params.y.coerceIn(0, (metrics.heightPixels - window.view.height).coerceAtLeast(0))
+            params.x = x
+            params.y = y
+            window.update()
+        }
         window = ComposeOverlay(service, params) {
             TimerPill(
                 remaining.longValue, total.longValue,
                 onDrag = { dx, dy ->
-                    params.x = (params.x + dx.toInt()).coerceIn(0, metrics.widthPixels - window.view.width)
-                    params.y = (params.y + dy.toInt()).coerceIn(0, metrics.heightPixels - window.view.height)
-                    window.update()
+                    params.x += dx.toInt()
+                    params.y += dy.toInt()
+                    keepInside()
                 },
                 onDrop = {
                     prefs.pillX = params.x.toFloat() / metrics.widthPixels
@@ -98,6 +105,10 @@ class SessionUi(private val service: AccessibilityService, private val prefs: Pr
             )
         }
         window.show()
+        // Opened by a tap it is wider: "Đóng đập" must not end up outside the screen.
+        window.view.addOnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) view.post { keepInside() }
+        }
         pill = window
     }
 

@@ -1,5 +1,6 @@
 package com.dang.dopadam.data
 
+import java.time.LocalDate
 import com.dang.dopadam.core.DAY_MS
 import com.dang.dopadam.core.MINUTE_MS
 import com.dang.dopadam.core.STUDY_LABEL_MAX
@@ -268,19 +269,21 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         val ledger = closeDays(saved, energy, today)
         if (ledger != saved) prefs.putString("energyLedger", "${ledger.total}|${ledger.lastDay}")
         val budget = budgetView(now)
-        val streak = damStreak(days, today, firstDay, budget.budgetMinutes)
+        val streak = damStreak(days, today, firstDay, budget.budgetMinutes, prefs.getString("streakStart")?.takeIf { it.isNotEmpty() })
+        prefs.putString("streakStart", if (streak > 0) LocalDate.parse(today).minusDays(streak - 1L).toString() else "")
         val best = maxOf(streak, prefs.getLong("bestStreak").toInt()).also { prefs.putLong("bestStreak", it.toLong()) }
         val energyToday = energy.last().second
         DamState(
             usedMinutes = budget.usedMinutes,
             budgetMinutes = budget.budgetMinutes,
             energyToday = energyToday,
-            totalEnergy = ledger.total + energyToday,
+            // After the clock went forward and back, today may already be in the ledger.
+            totalEnergy = ledger.total + if (ledger.lastDay < today) energyToday else 0,
             streak = streak,
             bestStreak = best,
             exits28 = days.takeLast(28).sumOf { it.exit },
             alternatives28 = days.takeLast(28).sumOf { it.alternative },
-            studyMinutes28 = study.values.sum().toInt(),
+            studyMinutes28 = days.takeLast(28).sumOf { study[it.day] ?: 0.0 }.toInt(),
             week = days.takeLast(7).map { d -> d.day to ((d.minutes["entertainment"] ?: 0.0) + (d.minutes["game"] ?: 0.0)) },
             firstDay = firstDay,
             studyStartedAt = db.study().sessionsEndingAfter(now).filter { it.source == "manual" && it.start <= now }.minOfOrNull { it.start },
@@ -431,6 +434,10 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
     suspend fun clearLog(confirmed: Boolean, now: Long): ErrorCode? {
         if (studyStatus(now).active) return ErrorCode.STUDY_LOCKED
         if (!confirmed) return ErrorCode.NEEDS_CONFIRM
+        // The days in a row stay what they are; the days wiped do not become clean ones.
+        val streak = damState(now).streak
+        prefs.putString("firstDay", LocalDate.parse(dayKey(now, localTzOffsetMinutes(now))).minusDays((streak - 1L).coerceAtLeast(0)).toString())
+        prefs.putString("streakStart", "")
         wipeLog()
         return null
     }

@@ -5,13 +5,14 @@ import com.dang.dopadam.data.DayStat
 
 /** Exits beyond this many a day earn nothing, so opening an app only to leave it does not pay. */
 const val EXITS_COUNTED = 12
+const val ALTERNATIVES_COUNTED = 6
 const val KWH_EXIT = 1
 const val KWH_ALTERNATIVE = 2
 const val KWH_STUDY = 3
 const val STUDY_BLOCK_MINUTES = 25
 
 fun energyOf(exits: Int, alternatives: Int, studyMinutes: Double): Int =
-    exits.coerceAtMost(EXITS_COUNTED) * KWH_EXIT + alternatives * KWH_ALTERNATIVE + (studyMinutes / STUDY_BLOCK_MINUTES).toInt() * KWH_STUDY
+    exits.coerceAtMost(EXITS_COUNTED) * KWH_EXIT + alternatives.coerceAtMost(ALTERNATIVES_COUNTED) * KWH_ALTERNATIVE + (studyMinutes / STUDY_BLOCK_MINUTES).toInt() * KWH_STUDY
 
 enum class DamRank(val title: String, val from: Int) {
     EARTH("Đập đất", 0),
@@ -47,17 +48,24 @@ fun closeDays(ledger: EnergyLedger?, days: List<Pair<String, Int>>, today: Strin
 
 /**
  * Days in a row, up to and including today, on which entertainment stayed within the budget. Only days since the app
- * was first used count; without a budget there is nothing to keep, so the answer is 0.
+ * was first used count; without a budget there is nothing to keep, so the answer is 0. [stats] has a row for every day
+ * the log still knows; a streak that fills all of them goes on back to [savedStart], where it was known to begin.
  */
-fun damStreak(stats: List<DayStat>, today: String, firstDay: String, budgetMinutes: Int): Int {
+fun damStreak(stats: List<DayStat>, today: String, firstDay: String, budgetMinutes: Int, savedStart: String? = null): Int {
     if (budgetMinutes <= 0) return 0
     val used = stats.associate { it.day to ((it.minutes["entertainment"] ?: 0.0) + (it.minutes["game"] ?: 0.0)) }
     var streak = 0
     var day = java.time.LocalDate.parse(today)
-    val first = java.time.LocalDate.parse(firstDay)
+    val begin = java.time.LocalDate.parse(firstDay)
+    val kept = stats.minOfOrNull { it.day }?.let(java.time.LocalDate::parse) ?: begin
+    val first = maxOf(begin, kept)
     while (!day.isBefore(first) && (used[day.toString()] ?: 0.0) <= budgetMinutes) {
         streak++
         day = day.minusDays(1)
+    }
+    if (day.isBefore(first) && kept.isAfter(begin) && savedStart != null) {
+        val start = maxOf(java.time.LocalDate.parse(savedStart), begin)
+        if (start.isBefore(kept)) streak += java.time.temporal.ChronoUnit.DAYS.between(start, kept).toInt()
     }
     return streak
 }

@@ -1,5 +1,6 @@
 package com.dang.dopadam.ui
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.core.spring
@@ -118,8 +119,10 @@ fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.
 @Composable
 fun Segments(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val shape = RoundedCornerShape(16.dp)
-    BoxWithConstraints(modifier.fillMaxWidth().height(46.dp).clip(shape).background(Tokens.Surface).border(1.dp, Tokens.Border.copy(alpha = 0.7f), shape).padding(4.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(48.dp).clip(shape).background(Tokens.Surface).border(1.dp, Tokens.Border.copy(alpha = 0.7f), shape).padding(4.dp)) {
         val cell = maxWidth / options.size
+        // The segments share the width: their text grows with the phone's text size only a little.
+        val fontSize = with(LocalDensity.current) { (14.dp * fontScale.coerceAtMost(1.15f)).toSp() }
         val x by animateDpAsState(cell * selected, spring(dampingRatio = 0.9f, stiffness = 520f), label = "segment")
         Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(cell).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Tokens.AccentSoft))
         Row(Modifier.fillMaxSize()) {
@@ -129,7 +132,7 @@ fun Segments(options: List<String>, selected: Int, modifier: Modifier = Modifier
                         .selectable(selected = i == selected, role = Role.Tab, onClick = { onSelect(i) }),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(text, color = if (i == selected) Tokens.Accent else Tokens.TextMuted, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(text, color = if (i == selected) Tokens.Accent else Tokens.TextMuted, style = MaterialTheme.typography.labelLarge, fontSize = fontSize, maxLines = 1)
                 }
             }
         }
@@ -208,7 +211,7 @@ fun ConfirmWeakeningDialog(action: String, onConfirm: () -> Unit, onCancel: () -
         onDismissRequest = onCancel,
         title = { Text("Thay đổi này làm yếu bảo vệ") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
                 Text(action)
                 Muted(if (remaining > 0) "Chờ $remaining giây rồi mới gõ được câu xác nhận." else "Bây giờ có thể gõ câu xác nhận.")
                 Muted("Gõ chính xác: $CONFIRM_PHRASE")

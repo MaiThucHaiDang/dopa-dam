@@ -1,5 +1,8 @@
 package com.dang.dopadam.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -197,11 +200,12 @@ private fun TagDialog(
         onDismissRequest = onDismiss,
         title = { Text(app.label) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (tag in Tag.entries) {
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .selectable(selected = selected == tag, role = Role.RadioButton) { selected = tag },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

@@ -6,7 +6,7 @@ Tài liệu cho người phát triển: vì sao giao diện như vậy, và làm
 
 - **Nước** là cơn muốn lướt. Mực nước hồ = phút giải trí hôm nay / ngân sách. Đầy tới đỉnh là hết ngân sách, vượt thì tràn đập.
 - **Con đập** là bạn. Tường đá rơi xuống khi mở app giải trí và đứng đó cho tới khi có quyết định.
-- **Điện (kWh)** là phần thưởng: mỗi lần Thoát 1 kWh (tính tối đa 12 lần mỗi ngày, để không ai mở app chỉ để ghi điểm), mỗi lần làm việc khác 2 kWh, mỗi 25 phút học 3 kWh.
+- **Điện (kWh)** là phần thưởng: mỗi lần Thoát 1 kWh (tính tối đa 12 lần mỗi ngày, để không ai mở app chỉ để ghi điểm), mỗi lần làm việc khác 2 kWh (tính tối đa 6 lần mỗi ngày), mỗi 25 phút học 3 kWh.
 - **Cấp đập** theo tổng điện: Đập đất, Đập đá, Đập bê tông, Đập vòm, Nhà máy thủy điện.
 - **Ngày giữ đập** (chuỗi ngày): số ngày liên tiếp không vượt ngân sách.
 

@@ -1,5 +1,7 @@
 package com.dang.dopadam.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
@@ -57,8 +59,8 @@ fun FrictionScreen(vm: MainViewModel, onBack: () -> Unit) {
 private fun Stepper(label: String, value: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        FilledTonalIconButton(onClick = { onChange((value - step).coerceIn(range)) }, enabled = value > range.first) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        FilledTonalIconButton(onClick = { onChange((value - step).coerceIn(range)) }, modifier = Modifier.semantics { contentDescription = "Giảm $label" }, enabled = value > range.first) { Text("−", style = MaterialTheme.typography.titleLarge) }
         Text("$value", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 52.dp))
-        FilledTonalIconButton(onClick = { onChange((value + step).coerceIn(range)) }, enabled = value < range.last) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        FilledTonalIconButton(onClick = { onChange((value + step).coerceIn(range)) }, modifier = Modifier.semantics { contentDescription = "Tăng $label" }, enabled = value < range.last) { Text("+", style = MaterialTheme.typography.titleLarge) }
     }
 }
