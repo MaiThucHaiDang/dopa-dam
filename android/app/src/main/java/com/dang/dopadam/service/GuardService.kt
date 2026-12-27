@@ -334,13 +334,18 @@ class GuardService : AccessibilityService() {
         session.burst("Hết giờ $label")
         val site = target.rule?.kind == KIND_DOMAIN
         val browser = foreground
+        // From this moment it is not the app in front any more: a tick or an event of its own during the flood
+        // would meet a closed window and drop the wall as if it had been opened again.
+        justExited = target.obj
+        justExitedUntil = now + BURST_COVERED_MS + EXIT_GRACE_MS
+        tracker.leave(target.obj, now)
+        if (site && browser != null) pages[browser] = null
+        current = null
+        foreground = null
         handler.postDelayed({
             if (site && browser != null) leaveSite(target.obj, browser, System.currentTimeMillis())
             justExited = target.obj
             justExitedUntil = System.currentTimeMillis() + EXIT_GRACE_MS
-            current?.let { tracker.leave(it.obj, System.currentTimeMillis()) }
-            current = null
-            foreground = null
             val open = MainActivity.timeUp(this, label, minutes)
             handler.postDelayed({ runCatching { startActivity(open) } }, if (site) 250 else 0)
         }, BURST_COVERED_MS)
