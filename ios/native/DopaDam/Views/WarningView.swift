@@ -1,237 +1,393 @@
 import SwiftUI
 import DopaDamCore
 
-/// The full-screen question "Bạn mở … để làm gì?" and everything that follows from the choice.
+/// The wall in front of an app and everything that follows from the choice. Thoát is big and works from the
+/// first frame, before the stones have landed; Vào is small and locked for a while.
 struct WarningView: View {
     @Environment(AppModel.self) private var model
     let flow: WarningFlow
+    @State private var plaqueShown = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.md) {
-                phaseContent
+        let motion = model.motionAllowed
+        ZStack {
+            if onWall {
+                wallScreen(motion: motion)
+                    .transition(.opacity)
+            } else {
+                resultScreen(motion: motion)
+                    .transition(.opacity)
             }
-            .padding(Theme.Space.lg)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .animation(.damSmooth, value: onWall)
+    }
+
+    private var onWall: Bool {
+        switch flow.phase {
+        case .question, .chooseMinutes, .chooseActivity: return true
+        default: return false
+        }
+    }
+
+    // MARK: The wall
+
+    private func wallScreen(motion: Bool) -> some View {
+        ZStack {
+            TimelineView(.periodic(from: Date(), by: 1)) { timeline in
+                WallStage(opening: model.opening, openedAt: model.openedAt,
+                          breath: flow.context.lockSecondsLeft(now: nowMs(of: timeline.date)) > 0,
+                          motion: motion, haptics: model.state.prefs.haptics)
+            }
+            GeometryReader { geometry in
+                VStack(spacing: 12) {
+                    status
+                    // The crest and the guard are up here.
+                    Color.clear.frame(height: max(0, geometry.size.height * 0.2 - 62))
+                    ScrollView {
+                        plaque
+                            .opacity(plaqueShown || !motion ? 1 : 0)
+                            .offset(y: plaqueShown || !motion ? 0 : -14)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    buttons
+                }
+                .padding(.horizontal, Theme.Space.md + 2)
+                .padding(.vertical, Theme.Space.sm)
+            }
+            // Fades as the wall leaves.
+            .opacity(model.opening == nil ? 1 : 0)
+            .animation(.easeOut(duration: 0.12), value: model.opening)
+            .allowsHitTesting(model.opening == nil)
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.28).delay(0.38)) { plaqueShown = true }
+        }
+    }
+
+    private var status: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(flow.context.metaLine)
+                .font(Theme.font(Theme.FontSize.small, .semibold))
+                .foregroundColor(Theme.text)
+                .accessibilityIdentifier("warning.meta")
+            Text(flow.context.budgetLine)
+                .font(Theme.font(Theme.FontSize.caption))
+                .foregroundColor(Theme.textMuted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .shadow(color: Theme.slab, radius: 4)
+    }
+
+    private var plaque: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            switch flow.phase {
+            case .chooseMinutes: minutesChoice
+            case .chooseActivity: activityChoice
+            default: question
+            }
+        }
+        .modifier(SlabStyle())
+        .animation(.damSmooth, value: flow.phase)
     }
 
     @ViewBuilder
-    private var phaseContent: some View {
-        switch flow.phase {
-        case .question:
-            questionView
-        case .chooseMinutes:
-            minutesView
-        case .chooseActivity:
-            activityPickerView
-        case .allowed:
-            allowedView
-        case .exited:
-            exitedView
-        case .activity(let name, _, _):
-            activityTimerView(name: name)
+    private var question: some View {
+        let context = flow.context
+        (Text("Bạn mở ") + Text(context.app).foregroundColor(Theme.accent) + Text(" để làm gì?"))
+            .font(Theme.font(Theme.FontSize.title, .bold))
+            .foregroundColor(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("warning.headline")
+        Text(warningLine(count: context.countThisHour, studying: context.studyActive, overBudget: context.budget.over,
+                         seed: stableSeed(context.eventId)))
+            .font(Theme.font(Theme.FontSize.base))
+            .foregroundColor(Theme.textMuted)
+            .fixedSize(horizontal: false, vertical: true)
+        if let study = context.studyLine {
+            Text(study)
+                .font(Theme.font(Theme.FontSize.small))
+                .foregroundColor(Theme.text)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Theme.accentSoft)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        if let risk = context.riskLine {
+            Text(risk)
+                .font(Theme.font(Theme.FontSize.small))
+                .foregroundColor(Theme.power)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        TimelineView(.periodic(from: Date(), by: 1)) { timeline in
+            ZStack {
+                if context.lockSecondsLeft(now: nowMs(of: timeline.date)) > 0 {
+                    Breath(motion: model.motionAllowed)
+                        .transition(.opacity)
+                }
+            }
         }
     }
 
-    // MARK: Question
+    @ViewBuilder
+    private var minutesChoice: some View {
+        SectionTitle(Wording.allowQuestion)
+        Muted("Hết giờ là đập vỡ, không gia hạn.")
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+            ForEach(flow.context.allowOptions, id: \.self) { minutes in
+                Button(formatMinutes(minutes)) {
+                    model.enter(minutes: minutes)
+                }
+                .buttonStyle(SecondaryButtonStyle(fill: Theme.accentSoft))
+                .accessibilityIdentifier("warning.minutes.\(minutes)")
+            }
+        }
+    }
 
-    private var questionView: some View {
-        let context = flow.context
-        return VStack(alignment: .leading, spacing: Theme.Space.md) {
-            Text(context.headline)
-                .font(.system(size: Theme.FontSize.hero, weight: .bold))
+    @ViewBuilder
+    private var activityChoice: some View {
+        SectionTitle(Wording.alternativeHeadline)
+        ForEach(flow.context.activities, id: \.self) { name in
+            let on = name == flow.activity
+            Button {
+                withAnimation(.damSnappy) { model.selectActivity(name) }
+            } label: {
+                HStack {
+                    Text(name)
+                        .foregroundColor(on ? Theme.accent : Theme.text)
+                    Spacer()
+                    Image(systemName: "checkmark")
+                        .foregroundColor(Theme.accent)
+                        .opacity(on ? 1 : 0)
+                }
+                .padding(.horizontal, Theme.Space.sm)
+            }
+            .buttonStyle(SecondaryButtonStyle(fill: on ? Theme.accentSoft : Theme.surfaceRaised))
+            .accessibilityIdentifier("warning.activity.\(name)")
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+        HStack(spacing: 10) {
+            stepButton("−", "warning.less") { model.setActivityMinutes(flow.activityMinutes - 1) }
+            Text(flow.activityMinutesText)
+                .font(Theme.font(Theme.FontSize.base, .semibold))
                 .foregroundColor(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, Theme.Space.xl)
-                .accessibilityIdentifier("warning.headline")
-            Text(context.subtitle)
-                .font(.system(size: Theme.FontSize.large))
-                .foregroundColor(Theme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            Muted(context.metaLine)
-                .accessibilityIdentifier("warning.meta")
-            if let risk = context.riskLine {
-                Muted(risk)
-            }
-            Muted(context.budgetLine)
-            if let study = context.studyLine {
-                Muted(study)
-            }
+                .contentTransition(.numericText())
+                .animation(.damSnappy, value: flow.activityMinutes)
+                .frame(maxWidth: .infinity)
+            stepButton("+", "warning.more") { model.setActivityMinutes(flow.activityMinutes + 1) }
+        }
+        Button("\(Wording.startActivityButton) · thưởng \(kwhAlternative) kWh") {
+            model.startActivity()
+        }
+        .buttonStyle(PrimaryButtonStyle(color: Theme.power))
+        .accessibilityIdentifier("warning.start-activity")
+    }
+
+    private func stepButton(_ sign: String, _ id: String, action: @escaping () -> Void) -> some View {
+        Button(sign, action: action)
+            .buttonStyle(SecondaryButtonStyle())
+            .frame(width: 72)
+            .accessibilityIdentifier(id)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 10) {
             Button {
                 model.exitWarning()
             } label: {
                 Text(Wording.exitButton)
-                    .font(.system(size: Theme.FontSize.title, weight: .bold))
-                    .padding(.vertical, Theme.Space.md)
+                    .font(Theme.font(24, .bold))
+                    .frame(minHeight: 64)
             }
             .buttonStyle(PrimaryButtonStyle())
-            .padding(.top, Theme.Space.lg)
             .accessibilityIdentifier("warning.exit")
-            Button {
-                model.openAlternative()
-            } label: {
-                Text(Wording.alternativeLink)
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .accessibilityIdentifier("warning.alternative")
-            TimelineView(.periodic(from: Date(), by: 0.5)) { timeline in
-                let now = nowMs(of: timeline.date)
-                Button {
-                    model.openEnterChoices()
-                } label: {
-                    Text(flow.enterButtonTitle(now: now))
+            HStack(spacing: 10) {
+                if flow.phase == .question {
+                    Button(Wording.alternativeLink) {
+                        withAnimation(.damSmooth) { model.openAlternative() }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier("warning.alternative")
+                } else {
+                    Button(Wording.backButton) {
+                        withAnimation(.damSmooth) { model.backInWarning() }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier("warning.back")
                 }
-                .buttonStyle(SecondaryButtonStyle())
-                .disabled(!flow.canEnter(now: now))
-                .accessibilityIdentifier("warning.enter")
+                gate
+                    .frame(maxWidth: 130)
             }
         }
+        .modifier(SlabStyle())
     }
 
-    // MARK: Minutes
-
-    private var minutesView: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.md) {
-            Text(Wording.allowQuestion)
-                .font(.system(size: Theme.FontSize.title, weight: .bold))
-                .foregroundColor(Theme.text)
-                .padding(.top, Theme.Space.xl)
-            Muted(flow.context.budgetLine)
-            ForEach(flow.context.allowOptions, id: \.self) { minutes in
-                Button {
-                    model.enter(minutes: minutes)
-                } label: {
-                    Text(formatMinutes(minutes))
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .accessibilityIdentifier("warning.minutes.\(minutes)")
-            }
+    /// "Vào": the gate fills while the wait runs.
+    private var gate: some View {
+        TimelineView(.periodic(from: Date(), by: 0.5)) { timeline in
+            let now = nowMs(of: timeline.date)
+            let lock = Double(flow.context.lockSeconds)
+            let filled = lock > 0 ? 1 - Double(flow.context.lockRemainingMs(now: now)) / 1000 / lock : 1
+            let open = flow.canEnter(now: now)
             Button {
-                model.backInWarning()
+                withAnimation(.damSmooth) { model.openEnterChoices() }
             } label: {
-                Text(Wording.backButton)
-            }
-            .buttonStyle(SecondaryButtonStyle())
-        }
-    }
-
-    // MARK: Activity picker
-
-    private var activityPickerView: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.md) {
-            Text(Wording.alternativeHeadline)
-                .font(.system(size: Theme.FontSize.title, weight: .bold))
-                .foregroundColor(Theme.text)
-                .padding(.top, Theme.Space.xl)
-            ForEach(flow.context.activities, id: \.self) { name in
-                Button {
-                    model.selectActivity(name)
-                } label: {
-                    HStack {
-                        Text(name)
-                        Spacer()
-                        if name == flow.activity {
-                            Image(systemName: "checkmark")
+                Text(flow.enterButtonTitle(now: now))
+                    .font(Theme.font(Theme.FontSize.base, .semibold))
+                    .foregroundColor(open ? Theme.text : Theme.textFaint)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(alignment: .bottom) {
+                        ZStack(alignment: .bottom) {
+                            Theme.surfaceRaised
+                            Color(hex: 0x14607F)
+                                .scaleEffect(x: 1, y: max(0.001, min(1, filled)), anchor: .bottom)
+                                .animation(.linear(duration: 0.5), value: filled)
                         }
                     }
-                    .padding(.horizontal, Theme.Space.md)
-                }
-                .buttonStyle(SecondaryButtonStyle())
-                .accessibilityIdentifier("warning.activity.\(name)")
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.stoneLight.opacity(0.35), lineWidth: 1))
             }
-            Stepper(
-                flow.activityMinutesText,
-                value: Binding(
-                    get: { flow.activityMinutes },
-                    set: { model.setActivityMinutes($0) }),
-                in: flow.context.activityMinutesRange)
-                .font(.system(size: Theme.FontSize.base))
-                .foregroundColor(Theme.text)
-            Button {
-                model.startActivity()
-            } label: {
-                Text(Wording.startActivityButton)
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .accessibilityIdentifier("warning.start-activity")
-            Button {
-                model.backInWarning()
-            } label: {
-                Text(Wording.backButton)
-            }
-            .buttonStyle(SecondaryButtonStyle())
+            .buttonStyle(PressStyle())
+            .disabled(!open)
+            .accessibilityIdentifier("warning.enter")
         }
     }
 
     // MARK: Results
 
-    private var allowedView: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.md) {
-            Text(flow.allowedLine ?? "")
-                .font(.system(size: Theme.FontSize.title, weight: .bold))
-                .foregroundColor(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, Theme.Space.xl)
-                .accessibilityIdentifier("warning.allowed")
-            Button {
-                model.finishWarning(goHome: true)
-            } label: {
-                Text(AppWording.homeButton)
+    private func resultScreen(motion: Bool) -> some View {
+        VStack(spacing: 0) {
+            if case .activity = flow.phase {
+                Color.clear.frame(height: 0)
+            } else {
+                DamScene(level: sceneLevel, power: 0.6, spinning: false, mood: .happy, motion: motion)
+                    .ignoresSafeArea(edges: .top)
             }
-            .buttonStyle(PrimaryButtonStyle())
+            ScrollView {
+                VStack(spacing: Theme.Space.md) {
+                    switch flow.phase {
+                    case .allowed: allowed
+                    case .activity(let name, let minutes, _): activityTimer(name: name, minutes: minutes, motion: motion)
+                    default: exited
+                    }
+                }
+                .padding(Theme.Space.lg)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .fixedSize(horizontal: false, vertical: !isActivity)
         }
+        .background(Theme.bg.ignoresSafeArea())
     }
 
-    private var exitedView: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.md) {
-            Text(Wording.exitedTitle)
-                .font(.system(size: Theme.FontSize.hero, weight: .bold))
-                .foregroundColor(Theme.text)
-                .padding(.top, Theme.Space.xl)
-            Text(Wording.exitedBody)
-                .font(.system(size: Theme.FontSize.large))
-                .foregroundColor(Theme.textMuted)
-            Button {
-                model.finishWarning(goHome: true)
-            } label: {
-                Text(AppWording.homeButton)
-            }
-            .buttonStyle(PrimaryButtonStyle())
-        }
+    private var isActivity: Bool {
+        if case .activity = flow.phase { return true }
+        return false
     }
 
-    private func activityTimerView(name: String) -> some View {
+    private var sceneLevel: Double {
+        let budget = flow.context.budget
+        return budget.budgetMinutes > 0 ? budget.usedMinutes / Double(budget.budgetMinutes) : 0.4
+    }
+
+    private func bigText(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.font(Theme.FontSize.title, .bold))
+            .foregroundColor(Theme.text)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private var allowed: some View {
+        bigText(flow.allowedLine ?? "")
+            .accessibilityIdentifier("warning.allowed")
+        Muted("Đồng hồ đang chạy. Hết giờ là đập vỡ.")
+        Button(AppWording.homeButton) {
+            model.finishWarning(goHome: true)
+        }
+        .buttonStyle(PrimaryButtonStyle())
+    }
+
+    @ViewBuilder
+    private var exited: some View {
+        bigText(Wording.exitedTitle)
+        BodyText(Wording.exitedBody)
+        Button(AppWording.homeButton) {
+            model.finishWarning(goHome: true)
+        }
+        .buttonStyle(PrimaryButtonStyle())
+    }
+
+    private func activityTimer(name: String, minutes: Int, motion: Bool) -> some View {
         TimelineView(.periodic(from: Date(), by: 0.5)) { timeline in
             let now = nowMs(of: timeline.date)
             let finished = flow.activityFinished(now: now)
-            VStack(alignment: .leading, spacing: Theme.Space.md) {
-                Text(finished ? Wording.activityDoneTitle : Wording.restTitle)
-                    .font(.system(size: Theme.FontSize.title, weight: .bold))
-                    .foregroundColor(Theme.text)
-                    .padding(.top, Theme.Space.xl)
-                Text(name)
-                    .font(.system(size: Theme.FontSize.large))
-                    .foregroundColor(Theme.textMuted)
+            var progress = 1.0
+            if case .activity(_, let total, let endsAt) = flow.phase, total > 0 {
+                progress = 1 - Double(max(0, endsAt - now)) / Double(total * 60_000)
+            }
+            return VStack(spacing: Theme.Space.md) {
+                bigText(finished ? Wording.activityDoneTitle : Wording.restTitle)
+                BodyText(name)
+                TurbineDial(progress: progress, spin: finished ? 0.08 : 0.5, motion: motion)
+                    .animation(.linear(duration: 0.5), value: progress)
+                    .frame(maxWidth: 230)
                 if finished {
-                    Text(Wording.activityDoneBody)
-                        .font(.system(size: Theme.FontSize.large))
-                        .foregroundColor(Theme.text)
+                    BodyText(Wording.activityDoneBody)
                 } else {
                     Text(flow.activityClock(now: now) ?? "")
-                        .font(.system(size: 72, weight: .bold, design: .rounded))
+                        .font(Theme.font(56, .bold))
                         .foregroundColor(Theme.accent)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: true))
+                        .animation(.damSnappy, value: now / 1000)
                         .accessibilityIdentifier("warning.clock")
                     Muted(Wording.activityTimerNote)
                 }
-                Button {
+                Button(AppWording.doneButton) {
                     model.finishWarning(goHome: false)
-                } label: {
-                    Text(AppWording.doneButton)
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("warning.done")
+            }
+        }
+    }
+}
+
+/// A smooth slab set into the wall: dark enough that text on it never fights with the stones.
+struct SlabStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.slab.opacity(0.95))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.stoneLight.opacity(0.4), lineWidth: 1.5))
+    }
+}
+
+/// Four seconds in, four seconds out, with the lake behind the wall.
+private struct Breath: View {
+    var motion: Bool
+
+    var body: some View {
+        DamTimeline(motion: motion) { t, _ in
+            let phase = motion ? t.truncatingRemainder(dividingBy: 8) : 0
+            let grow = 0.25 + 0.75 * (1 - cos(phase * .pi / 4)) / 2
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(Theme.accent.opacity(0.18))
+                    Circle().fill(Theme.accent).scaleEffect(grow)
+                }
+                .frame(width: 32, height: 32)
+                Text(phase < 4 ? "Hít vào…" : "Thở ra…")
+                    .font(Theme.font(Theme.FontSize.base))
+                    .foregroundColor(Theme.textMuted)
             }
         }
     }

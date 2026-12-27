@@ -26,8 +26,11 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: DopaDam
+      - path: Shared
     dependencies:
       - package: DopaDamCore
+      # The Live Activity, embedded in the app. No App Group, nothing a free Apple ID cannot sign.
+      - target: DopaDamWidgets
     info:
       # Merged with the INFOPLIST_KEY_* settings below into the generated Info.plist. Vietnamese is the only
       # localisation, so the system's own strings (alerts, keyboard keys, edit menu) come in Vietnamese too.
@@ -35,12 +38,14 @@ targets:
       properties:
         CFBundleDevelopmentRegion: vi
         CFBundleLocalizations: [vi]
+        NSSupportsLiveActivities: true
+        UIAppFonts: [BeVietnamPro-Regular.ttf, BeVietnamPro-SemiBold.ttf, BeVietnamPro-Bold.ttf]
     settings:
       base:
         PRODUCT_NAME: DopaDam
         PRODUCT_BUNDLE_IDENTIFIER: com.dang.dopadam
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
@@ -56,6 +61,32 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+
+  DopaDamWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: DopaDamWidgets
+      - path: Shared
+      - path: DopaDam/Fonts
+    info:
+      path: Generated/DopaDamWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: DopaDam
+        CFBundleDevelopmentRegion: vi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [BeVietnamPro-Regular.ttf, BeVietnamPro-SemiBold.ttf, BeVietnamPro-Bold.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dang.dopadam.widgets
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 
   # Unit tests that run inside the app process: the two App Intents, on a temporary state file.
   DopaDamTests:

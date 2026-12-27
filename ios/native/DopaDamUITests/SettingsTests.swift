@@ -7,16 +7,16 @@ final class SettingsTests: UITestCase {
 
     func testLoweringALockTimeNeedsTheWaitAndThePhraseThenIsSaved() {
         launch(["-dopadam-reset"])
-        openTab("Cài đặt")
+        openSetting("me.friction")
 
-        let level0 = app.textFields["settings.lock.0"]
+        let level0 = text("settings.lock.0")
         XCTAssertTrue(level0.waitForExistence(timeout: 5))
-        XCTAssertEqual(level0.value as? String, "5")
-        shot("settings, defaults")
+        XCTAssertEqual(level0.label, "5")
+        shot("friction, defaults")
 
-        replaceText(of: level0, with: "3")
-        XCTAssertEqual(level0.value as? String, "3")
-        shot("settings, level 0 lowered to 3 s")
+        button("settings.lock.0.minus").tap()
+        XCTAssertEqual(level0.label, "0")
+        shot("friction, level 0 lowered to 0 s")
         tapScrolling(button("settings.save"))
 
         // The confirmation sheet.
@@ -45,44 +45,42 @@ final class SettingsTests: UITestCase {
         expectGone(text("Thay đổi này làm yếu bảo vệ"))
         XCTAssertFalse(app.alerts.firstMatch.exists)
         XCTAssertFalse(text("error.message").exists)
-        shot("settings after the confirmed change")
+        shot("friction after the confirmed change")
 
-        // Saved: a fresh launch shows 3.
+        // Saved: a fresh launch shows 0.
         launch([])
-        openTab("Cài đặt")
-        let again = app.textFields["settings.lock.0"]
+        openSetting("me.friction")
+        let again = text("settings.lock.0")
         XCTAssertTrue(again.waitForExistence(timeout: 5))
-        XCTAssertEqual(again.value as? String, "3")
+        XCTAssertEqual(again.label, "0")
     }
 
     func testRaisingALockTimeSavesWithoutConfirmation() {
         launch(["-dopadam-reset"])
-        openTab("Cài đặt")
-        let level0 = app.textFields["settings.lock.0"]
-        XCTAssertTrue(level0.waitForExistence(timeout: 5))
-        replaceText(of: level0, with: "8")
+        openSetting("me.friction")
+        XCTAssertTrue(text("settings.lock.0").waitForExistence(timeout: 5))
+        button("settings.lock.0.plus").tap()
         tapScrolling(button("settings.save"))
         XCTAssertFalse(text("Thay đổi này làm yếu bảo vệ").waitForExistence(timeout: 3), "raising protection needs no confirmation")
         XCTAssertFalse(text("error.message").exists)
 
         launch([])
-        openTab("Cài đặt")
-        let again = app.textFields["settings.lock.0"]
+        openSetting("me.friction")
+        let again = text("settings.lock.0")
         XCTAssertTrue(again.waitForExistence(timeout: 5))
-        XCTAssertEqual(again.value as? String, "8")
+        XCTAssertEqual(again.label, "10")
     }
 
     func testWeakeningWhileStudyingIsRefusedWithAVisibleMessage() {
         launch(["-dopadam-reset"])
-        openTab("Học")
-        let start = button("study.start.25")
+        openTab("Tập trung")
+        let start = button("study.go")
         XCTAssertTrue(start.waitForExistence(timeout: 5))
-        start.tap()
+        tapScrolling(start)
 
-        openTab("Cài đặt")
-        let level0 = app.textFields["settings.lock.0"]
-        XCTAssertTrue(level0.waitForExistence(timeout: 5))
-        replaceText(of: level0, with: "3")
+        openSetting("me.friction")
+        XCTAssertTrue(text("settings.lock.0").waitForExistence(timeout: 5))
+        button("settings.lock.0.minus").tap()
         tapScrolling(button("settings.save"))
 
         let message = text("error.message")

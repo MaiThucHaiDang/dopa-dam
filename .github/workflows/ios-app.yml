@@ -141,7 +141,7 @@ jobs:
             only: ""
           # The narrowest iPhone (an SE, when the image has one): the layout-heavy tests, to see clipping.
           - kind: small
-            only: "-only-testing:DopaDamUITests/TabsTests -only-testing:DopaDamUITests/StatsTests"
+            only: "-only-testing:DopaDamUITests/TabsTests -only-testing:DopaDamUITests/StatsTests -only-testing:DopaDamUITests/ScreensTests"
     defaults:
       run:
         working-directory: ios/native

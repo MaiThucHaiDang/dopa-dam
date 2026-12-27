@@ -1,133 +1,119 @@
 import SwiftUI
 import DopaDamCore
 
+/// Tab "Thống kê": the week at a glance, or the charts.
 struct StatsView: View {
     @Environment(AppModel.self) private var model
+    @State private var view = 0
 
     var body: some View {
+        let state = model.state
         let now = nowMs()
         let tz = deviceTzOffset(at: now)
-        let progress = model.state.weeklyProgressCard(now: now, tz: tz)
-        let risk = model.state.riskCard(now: now, tz: tz)
-        let days = model.state.dayStats(days: 14, now: now, tz: tz)
+        let dam = state.damSummary(now: now, tz: tz)
         return TabPage(title: "Thống kê") {
-            progressCard(progress)
-            riskCardView(risk)
-            chartCard(days)
+            Segments(options: ["Tổng quan", "Biểu đồ"], selection: $view)
+            ZStack(alignment: .top) {
+                if view == 0 {
+                    VStack(alignment: .leading, spacing: Theme.Space.md - 2) {
+                        weekCard(dam)
+                        progressCard(state.weeklyProgressCard(now: now, tz: tz))
+                        openedCard(state.openedMostApps(now: now))
+                    }
+                    .transition(.opacity)
+                } else {
+                    let days = state.dayStats(days: 14, now: now, tz: tz)
+                    VStack(alignment: .leading, spacing: Theme.Space.md - 2) {
+                        Card(ChartText.title) {
+                            StackedBarsView(days: days)
+                        }
+                        Card("Phút giải trí đã cho vào") {
+                            MinuteBarsView(days: days, budget: dam.budgetMinutes)
+                        }
+                    }
+                    .transition(.opacity)
+                }
+            }
         }
     }
 
-    // MARK: Weekly progress
+    private func weekCard(_ dam: DamSummary) -> some View {
+        Card("Bảy ngày qua") {
+            HStack(spacing: 0) {
+                ForEach(dam.week) { day in
+                    let before = day.day < dam.firstDay
+                    let level = dam.budgetMinutes > 0 ? Double(day.minutes) / Double(dam.budgetMinutes) : 0
+                    VStack(spacing: 6) {
+                        Tank(level: before ? 0 : max(0.04, min(1, level)), over: level > 1)
+                            .frame(width: 30, height: 74)
+                        Text(day.name)
+                            .font(Theme.fixedFont(12, .semibold))
+                            .foregroundColor(before ? Theme.textFaint : Theme.textMuted)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(dam.week.map { "\($0.name): \($0.minutes) phút" }.joined(separator: ", "))
+            BodyText(dam.budgetMinutes <= 0 ? "Đặt ngân sách mỗi ngày trong Tôi, Mức cản trở để giữ chuỗi ngày."
+                : dam.streak == 0 ? "Hôm nay tràn đập rồi. Mai xây lại."
+                : "Giữ đập \(dam.streak) ngày liền. Dài nhất: \(dam.bestStreak) ngày.")
+        }
+    }
 
     private func progressCard(_ card: ProgressCard) -> some View {
-        Card {
-            SectionTitle(card.title)
+        Card(card.title) {
             Muted(card.subtitle)
             ForEach(card.rows.indices, id: \.self) { index in
                 let row = card.rows[index]
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     BodyText(row.label)
                     Text(row.text)
-                        .font(.system(size: Theme.FontSize.base, weight: .semibold))
+                        .font(Theme.font(Theme.FontSize.base, .semibold))
                         .foregroundColor(Theme.accent)
+                        .fixedSize(horizontal: false, vertical: true)
                     Muted(row.comparison)
                 }
             }
         }
     }
 
-    // MARK: Risk hours
-
-    private func riskCardView(_ card: RiskCard) -> some View {
-        Card {
-            SectionTitle("Giờ nguy cơ")
-            Muted(card.subtitle)
-            HeatmapView(card: card)
-            BodyText(card.suggestionText)
-                .accessibilityIdentifier("stats.risk.suggestion")
-            if let suggestion = card.suggestion, card.canAddWindow {
-                Button {
-                    model.request(.addRiskWindow(suggestion.asWindow()))
-                } label: {
-                    Text("Tăng cản trở trong khung này")
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .accessibilityIdentifier("stats.risk.add")
-            }
-            if card.windows.isEmpty {
-                Muted(OverviewText.noWindows)
-            } else {
-                ForEach(card.windows) { row in
+    private func openedCard(_ most: [OpenedMost]) -> some View {
+        Card("Hay gõ cửa nhất") {
+            if most.isEmpty { Muted("Chưa có lần nào. Đập đang buồn ngủ.") }
+            let top = max(1, most.map { $0.opens }.max() ?? 1)
+            ForEach(most) { item in
+                VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        BodyText(row.line)
-                            .accessibilityIdentifier("stats.risk.window")
-                        Spacer()
-                        Button {
-                            model.request(.removeRiskWindow(id: row.id))
-                        } label: {
-                            Text("Gỡ")
-                                .foregroundColor(Theme.accent)
-                        }
-                        .accessibilityIdentifier("stats.risk.remove")
+                        BodyText(item.object)
+                        Spacer(minLength: Theme.Space.sm)
+                        Muted("\(item.opens) lần · quay đầu \(Int(item.exitRate * 100))%")
                     }
+                    LevelBar(level: Double(item.opens) / Double(top))
                 }
             }
-        }
-    }
-
-    // MARK: 14-day chart
-
-    private func chartCard(_ days: [DayStat]) -> some View {
-        Card {
-            SectionTitle(ChartText.title)
-            StackedBarsView(days: days)
         }
     }
 }
 
-/// 7 rows (Monday first) of 24 hours, one square per hour; the shade is `intensity`.
-struct HeatmapView: View {
-    let card: RiskCard
-    @State private var selected: String = ""
+/// One day of the week as a water tank.
+private struct Tank: View {
+    var level: Double
+    var over: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 0) {
-                Text("")
-                    .frame(width: 24)
-                ForEach([0, 6, 12, 18], id: \.self) { hour in
-                    Text("\(hour)")
-                        .font(.system(size: 10))
-                        .foregroundColor(Theme.textFaint)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(Theme.surfaceRaised)
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    Rectangle().fill(Theme.foam.opacity(0.8)).frame(height: 2)
+                    Rectangle().fill(over ? Theme.danger : Theme.accent)
                 }
+                .scaleEffect(x: 1, y: max(0.001, level), anchor: .bottom)
+                .opacity(level > 0 ? 1 : 0)
             }
-            ForEach(card.cells.indices, id: \.self) { row in
-                HStack(spacing: 2) {
-                    Text(card.rowLabels[row])
-                        .font(.system(size: 10))
-                        .foregroundColor(Theme.textFaint)
-                        .frame(width: 22, alignment: .leading)
-                    ForEach(card.cells[row].indices, id: \.self) { hour in
-                        cell(card.cells[row][hour])
-                    }
-                }
-            }
-            if !selected.isEmpty {
-                Muted(selected)
-                    .padding(.top, Theme.Space.xs)
-            }
-        }
-    }
-
-    private func cell(_ cell: RiskCellView) -> some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(cell.intensity > 0 ? Theme.accent.opacity(cell.intensity) : Theme.surfaceRaised)
-            .frame(maxWidth: .infinity)
-            .aspectRatio(1, contentMode: .fit)
-            .onTapGesture {
-                selected = cell.label
-            }
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .animation(.damLevel, value: level)
     }
 }
 
@@ -135,6 +121,7 @@ struct HeatmapView: View {
 struct StackedBarsView: View {
     let days: [DayStat]
     private let chartHeight: CGFloat = 140
+    @State private var grown = false
 
     var body: some View {
         let top = chartMax(days)
@@ -143,28 +130,21 @@ struct StackedBarsView: View {
                 ForEach(days) { day in
                     VStack(spacing: 0) {
                         segment(day.undecided, top: top, color: Theme.textFaint)
-                        segment(day.alternative, top: top, color: Theme.textMuted)
-                        segment(day.enter, top: top, color: Theme.text)
+                        segment(day.alternative, top: top, color: Theme.power)
+                        segment(day.enter, top: top, color: Theme.danger)
                         segment(day.exit, top: top, color: Theme.accent)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: chartHeight, alignment: .bottom)
                 }
             }
-            HStack(spacing: 3) {
-                ForEach(days) { day in
-                    Text(day.label)
-                        .font(.system(size: 8))
-                        .foregroundColor(Theme.textFaint)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            HStack(spacing: Theme.Space.md) {
+            .scaleEffect(x: 1, y: grown ? 1 : 0.02, anchor: .bottom)
+            .onAppear { withAnimation(.damLevel) { grown = true } }
+            DayLabels(days: days)
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], spacing: 4) {
                 legend(ChartText.exit, Theme.accent)
-                legend(ChartText.enter, Theme.text)
-                legend(ChartText.alternative, Theme.textMuted)
+                legend(ChartText.enter, Theme.danger)
+                legend(ChartText.alternative, Theme.power)
                 legend(ChartText.undecided, Theme.textFaint)
             }
         }
@@ -177,13 +157,68 @@ struct StackedBarsView: View {
     }
 
     private func legend(_ text: String, _ color: Color) -> some View {
-        HStack(spacing: Theme.Space.xs) {
-            Rectangle()
+        HStack(spacing: Theme.Space.xs + 2) {
+            RoundedRectangle(cornerRadius: 3)
                 .fill(color)
-                .frame(width: 10, height: 10)
+                .frame(width: 11, height: 11)
             Text(text)
-                .font(.system(size: 11))
+                .font(Theme.font(Theme.FontSize.caption))
                 .foregroundColor(Theme.textMuted)
+        }
+    }
+}
+
+/// Every other day, so the dates never shrink to nothing.
+private struct DayLabels: View {
+    let days: [DayStat]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 14)
+                    .overlay {
+                        if (days.count - 1 - index) % 3 == 0 {
+                            Text(day.label)
+                                .font(Theme.fixedFont(10, .regular))
+                                .foregroundColor(Theme.textFaint)
+                                .fixedSize()
+                        }
+                    }
+            }
+        }
+    }
+}
+
+/// Minutes let through per day, with the budget line.
+private struct MinuteBarsView: View {
+    let days: [DayStat]
+    let budget: Int
+    private let chartHeight: CGFloat = 110
+
+    var body: some View {
+        let top = max(1, budget, days.map { $0.grantedMinutes }.max() ?? 0)
+        return VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            ZStack(alignment: .bottom) {
+                HStack(alignment: .bottom, spacing: 3) {
+                    ForEach(days) { day in
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(budget > 0 && day.grantedMinutes > budget ? Theme.danger : Theme.accent)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: max(2, CGFloat(day.grantedMinutes) / CGFloat(top) * chartHeight))
+                    }
+                }
+                if budget > 0 {
+                    Rectangle()
+                        .fill(Theme.power)
+                        .frame(height: 1.5)
+                        .offset(y: -CGFloat(budget) / CGFloat(top) * chartHeight)
+                }
+            }
+            .frame(height: chartHeight + 4, alignment: .bottom)
+            DayLabels(days: days)
+            if budget > 0 { Muted("Vạch vàng là ngân sách \(budget) phút.") }
         }
     }
 }

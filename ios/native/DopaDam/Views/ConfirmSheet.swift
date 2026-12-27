@@ -11,7 +11,7 @@ struct ConfirmSheet: View {
             Theme.bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: Theme.Space.md) {
                 Text(Wording.confirmTitle)
-                    .font(.system(size: Theme.FontSize.title, weight: .bold))
+                    .font(Theme.font(Theme.FontSize.title, .bold))
                     .foregroundColor(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                 TimelineView(.periodic(from: Date(), by: 0.5)) { timeline in
@@ -37,7 +37,7 @@ struct ConfirmSheet: View {
             Muted(Wording.confirmTypeLabel)
             Muted(ConfirmGate.hint)
             TextField(confirmPhrase, text: $typed)
-                .textFieldStyle(.roundedBorder)
+                .modifier(DamField())
                 .autocorrectionDisabled(true)
                 .textInputAutocapitalization(.never)
                 .disabled(!gate.canType(now: now))

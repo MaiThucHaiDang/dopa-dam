@@ -5,13 +5,15 @@ final class StatsTests: UITestCase {
     func testRiskCardSuggestsAWindowThatCanBeAddedAndRemovedOnlyAfterConfirmation() {
         launch(["-dopadam-reset", "-dopadam-seed", "stats"])
         openTab("Thống kê")
+        XCTAssertTrue(app.staticTexts["Tiến bộ tuần này"].waitForExistence(timeout: 10))
+        XCTAssertFalse(staticText(beginningWith: "Cần ít nhất").exists, "four weeks of history is enough to compare")
+        shot("statistics, top: the week")
+        openTab("Canh giữ")
+        button("Giờ nguy cơ").tap()
 
         let suggestion = text("stats.risk.suggestion")
         XCTAssertTrue(suggestion.waitForExistence(timeout: 10))
         XCTAssertTrue(suggestion.label.hasPrefix("Hay mở nhất: 22:00–24:00, thứ 2 đến thứ 6"), "suggestion reads \"\(suggestion.label)\"")
-        XCTAssertTrue(app.staticTexts["Tiến bộ tuần này"].exists)
-        XCTAssertFalse(staticText(beginningWith: "Cần ít nhất").exists, "four weeks of history is enough to compare")
-        shot("statistics, top: progress")
 
         // Bring the risk card into view.
         app.swipeUp()
@@ -41,16 +43,17 @@ final class StatsTests: UITestCase {
     func testChartAndProgressCardsHaveData() {
         launch(["-dopadam-reset", "-dopadam-seed", "stats"])
         openTab("Thống kê")
-        XCTAssertTrue(text("stats.risk.suggestion").waitForExistence(timeout: 10))
-        for _ in 0..<4 where !app.staticTexts["14 ngày gần nhất"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["14 ngày gần nhất"].exists)
+        XCTAssertTrue(app.staticTexts["Bảy ngày qua"].waitForExistence(timeout: 10))
+        button("Biểu đồ").tap()
+        XCTAssertTrue(app.staticTexts["14 ngày gần nhất"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Làm việc khác"].exists, "the chart legend")
         shot("14-day chart")
+        app.swipeUp()
+        shot("minutes per day")
 
-        // The overview of the same history.
-        openTab("Tổng quan")
-        XCTAssertTrue(app.staticTexts["App đã hỏi"].waitForExistence(timeout: 5))
+        openTab("Canh giữ")
+        XCTAssertTrue(app.staticTexts["App đã gõ cửa"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["YouTube"].exists)
-        shot("overview with history")
+        shot("guarded apps with history")
     }
 }

@@ -39,10 +39,11 @@ class UITestCase: XCTestCase {
         super.tearDown()
     }
 
-    /// Starts the app from nothing with the given DEBUG arguments, in Vietnamese.
-    func launch(_ arguments: [String]) {
+    /// Starts the app from nothing with the given DEBUG arguments, in Vietnamese. Without motion by default, so
+    /// every screen is in its final state at once.
+    func launch(_ arguments: [String], still: Bool = true) {
         app.terminate()
-        app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"] + arguments
+        app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"] + (still ? ["-dopadam-still"] : []) + arguments
         app.launch()
     }
 
@@ -50,6 +51,8 @@ class UITestCase: XCTestCase {
 
     func button(_ id: String) -> XCUIElement { app.buttons[id] }
     func text(_ id: String) -> XCUIElement { app.staticTexts[id] }
+    /// Any element with the identifier (groups that VoiceOver reads as one).
+    func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
     func staticText(beginningWith prefix: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
@@ -63,6 +66,17 @@ class UITestCase: XCTestCase {
         let tab = app.tabBars.buttons[title]
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "tab \(title) is missing", file: file, line: line)
         tab.tap()
+    }
+
+    /// Opens a page of the "Tôi" tab.
+    func openSetting(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        openTab("Tôi", file: file, line: line)
+        tapScrolling(button(id), file: file, line: line)
+    }
+
+    /// The system's back button of a pushed page.
+    func goBack() {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
     // MARK: Waiting

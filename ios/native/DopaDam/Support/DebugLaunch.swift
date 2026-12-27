@@ -5,11 +5,15 @@ import DopaDamCore
 /// Launch arguments for the UI tests and for looking at the app by hand on the simulator. This whole file exists
 /// only in Debug builds; the Release build (the .ipa) has no trace of it (CI checks the binary).
 ///
-///   -dopadam-reset            start from an empty state file
+///   -dopadam-reset            start from an empty state file (with the introduction already seen)
+///   -dopadam-onboard          keep the introduction after a reset
+///   -dopadam-still            no motion: every scene shows its final state, so the UI tests can settle
+///   -dopadam-visit <minutes>  a visit to YouTube of that length, started now
+///   -dopadam-timeup           a visit that ended a second ago
 ///   -dopadam-seed stats       fill the history through the core's own operations (see `seedHistory`)
 ///   -dopadam-warn <App>       show the warning for <App>, exactly as the "mở màn hình hỏi" action does
 ///
-/// The three run in that order, before the first screen is made.
+/// They run in this order, before the first screen is made.
 enum DebugLaunch {
     private static func value(of name: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments
@@ -17,11 +21,16 @@ enum DebugLaunch {
         return arguments[index + 1]
     }
 
+    static var still: Bool { ProcessInfo.processInfo.arguments.contains("-dopadam-still") }
+
     @MainActor
     static func run() {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-dopadam-reset") {
             StateAccess.eraseStateFile()
+            if !arguments.contains("-dopadam-onboard") {
+                _ = StateAccess.update { (state: inout AppState) -> Void in state.onboarded = true }
+            }
         }
         if let scenario = value(of: "-dopadam-seed") {
             switch scenario {
@@ -29,6 +38,13 @@ enum DebugLaunch {
             default: break
             }
         }
+        if let minutes = value(of: "-dopadam-visit").flatMap({ Int($0) }) {
+            addVisit(minutes: minutes, startedAt: nowMs())
+        }
+        if arguments.contains("-dopadam-timeup") {
+            addVisit(minutes: 5, startedAt: nowMs() - 5 * 60_000 - 1000)
+        }
+        AppModel.shared.reload()
         if let app = value(of: "-dopadam-warn") {
             AppModel.shared.presentWarning(app: app)
         }
@@ -73,6 +89,15 @@ enum DebugLaunch {
             }
             // The allow windows the seed opened are long over; drop them so the real first warning stays level 0.
             state.allowWindows.removeAll()
+            state.visits.removeAll()
+            state.onboarded = true
+        }
+    }
+
+    private static func addVisit(minutes: Int, startedAt: Int64) {
+        _ = StateAccess.update { (state: inout AppState) -> Void in
+            state.visits.append(Visit(app: "YouTube", minutes: minutes, startedAt: startedAt,
+                                      endsAt: startedAt + Int64(minutes) * 60_000))
         }
     }
 
