@@ -370,8 +370,12 @@ export default class DopaDamExtension extends Extension {
             return false;
         if (above) target.make_above();
         else target.unmake_above();
-        if (activate)
+        if (activate) {
+            // The wall follows the user to the workspace they went to; it does not pull them back.
+            const here = global.workspace_manager.get_active_workspace();
+            if (target.get_workspace() !== here) target.change_workspace(here);
             this._activate(target);
+        }
         else
             this._settleNotice(target);
         return true;

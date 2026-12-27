@@ -59,6 +59,22 @@ def flow(run):
     c.check("the pill sits in the top-right corner, above", n and corner(n), str(n))
     c.check("the program keeps the keyboard", c.target()["focused"] and not n["focused"])
 
+    # "Đóng đập" on the pill: the program goes away, no wall, nothing counted. Then a new visit.
+    before = run.event_count()
+    r = n["rect"]
+    probe.call("click", x=r["x"] + r["width"] // 2, y=r["y"] + r["height"] // 2)
+    c.check("'Đóng đập' puts the program away", c.wait_for(lambda: c.target()["minimized"], 4))
+    time.sleep(2.5)
+    run.shot("closed")
+    c.check("closing the visit is not an opening and drops no wall", run.event_count() == before and c.warning() is None)
+    c.check("the timer goes with the visit", notice() is None)
+    db = sqlite3.connect(os.path.join(run.data, "dopadam.db"), timeout=5)
+    db.execute("INSERT OR REPLACE INTO allow_windows(object, expires_at) VALUES(?, ?)", (c.TARGET_EXE, int(time.time() * 1000) + 90_000))
+    db.commit()
+    db.close()
+    probe.call("activate", id=c.target()["id"])
+    c.need("the timer is back with a new visit", c.wait_for(notice, 6))
+
     # The one-minute mark, then the last seconds.
     end_in(run, 62)
     b = c.wait_for(lambda: (w := notice()) and size(w) == (380, 130) and w, 6)

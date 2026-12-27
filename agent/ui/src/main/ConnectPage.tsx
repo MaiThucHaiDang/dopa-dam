@@ -92,13 +92,13 @@ export function ConnectPage({ onBack }: { onBack: () => void }) {
         <h2>Cài extension cho Edge</h2>
         <ol className="steps">
           <li>
-            Build extension: trong thư mục <code>extension</code> chạy <code>npm install</code> rồi <code>npm run build</code>.
+            Tải <code>DopaDam-extension.zip</code> ở trang phát hành của DopaDam trên GitHub, giải nén vào một thư mục cố định.
           </li>
           <li>
             Mở <code>edge://extensions</code>, bật <strong>Chế độ nhà phát triển</strong> ở góc trái.
           </li>
           <li>
-            Bấm <strong>Load unpacked</strong> (Tải tiện ích đã giải nén) và chọn thư mục <code>extension\dist</code>.
+            Bấm <strong>Load unpacked</strong> (Tải tiện ích đã giải nén) và chọn thư mục vừa giải nén.
           </li>
           <li>
             Trong thẻ DopaDam, bật <strong>Cho phép trong InPrivate</strong> để cửa sổ InPrivate cũng được bảo vệ.
@@ -120,8 +120,8 @@ export function ConnectPage({ onBack }: { onBack: () => void }) {
           lần đầu trong giờ, 10 giây lần 2–3, 20 giây từ lần thứ 4, 30 giây khi đang học hoặc đã dùng hết ngân sách giải trí.
         </p>
         <p className="muted">
-          Chọn Vào thì được dùng trong 5, 15 hoặc 30 phút (đang học: 5 hoặc 10). Còn 1 phút có thông báo ở góc màn hình, hết
-          giờ thì hỏi lại. Game có độ trễ: cảnh báo hiện sau khi game đã mở đủ số giây cài đặt; game chạy toàn màn hình độc
+          Chọn Vào thì được dùng trong 5, 15 hoặc 30 phút (đang học: 5 hoặc 10). Một đồng hồ nhỏ đếm ở góc
+          màn hình, báo khi còn 10, 5 và 1 phút; 10 giây cuối đập nứt dần, hết giờ thì vỡ và chương trình được thu nhỏ. Game có độ trễ: cảnh báo hiện sau khi game đã mở đủ số giây cài đặt; game chạy toàn màn hình độc
           quyền sẽ được thu nhỏ để cảnh báo hiện lên được.
         </p>
         <p className="muted">
@@ -229,14 +229,14 @@ function LinuxInstall() {
         <h2>Cài extension cho trình duyệt</h2>
         <ol className="steps">
           <li>
-            Build extension: trong thư mục <code>extension</code> chạy <code>npm install</code> rồi <code>npm run build</code>.
+            Tải <code>DopaDam-extension.zip</code> ở trang phát hành của DopaDam trên GitHub, giải nén vào một thư mục cố định.
           </li>
           <li>
             Mở <code>chrome://extensions</code> (hoặc <code>edge://extensions</code>, <code>brave://extensions</code>), bật{" "}
             <strong>Chế độ nhà phát triển</strong>.
           </li>
           <li>
-            Bấm <strong>Load unpacked</strong> (Tải tiện ích đã giải nén) và chọn thư mục <code>extension/dist</code>.
+            Bấm <strong>Load unpacked</strong> (Tải tiện ích đã giải nén) và chọn thư mục vừa giải nén.
           </li>
           <li>Trong thẻ DopaDam, bật cho phép chạy ở chế độ ẩn danh để cửa sổ ẩn danh cũng được bảo vệ.</li>
           <li>Khởi động lại trình duyệt. Mục Trình duyệt ở đầu trang sẽ báo "Đã nối" khi extension tìm thấy agent.</li>

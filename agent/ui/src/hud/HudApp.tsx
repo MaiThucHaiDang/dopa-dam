@@ -18,7 +18,11 @@ export function HudApp() {
       () => undefined,
     );
     const un = onEvent<HudView>("hud:show", setView);
-    return () => void un.then((f) => f());
+    const gone = onEvent<null>("hud:hide", () => setView(null));
+    return () => {
+      void un.then((f) => f());
+      void gone.then((f) => f());
+    };
   }, []);
 
   if (!view) return null;
@@ -56,7 +60,7 @@ function Counting({ view }: { view: CountingHud }) {
   const time = countdownText(c.remainingMs);
   if (view.kind === "pill") {
     return (
-      <div className={`hud-pill${c.urgent ? " urgent" : ""}`} title={view.appName}>
+      <div className={`hud-pill${c.urgent ? " urgent" : ""}`}>
         <TinyDam level={c.level} tick={c.seconds % 60} danger={c.urgent} width={44} height={44} />
         <div className="hud-pill-text">
           <span className="hud-time">{time}</span>

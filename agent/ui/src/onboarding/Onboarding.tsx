@@ -1,6 +1,6 @@
 // The first start, four steps like the phone: what this is, which programs to guard, the budget, the
 // connections. Everything can be skipped and changed later.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isBlockedTag, type Tag } from "@core";
 import { api, isCmdError, type AppRow } from "../api";
 import { DamScene } from "../components/Dam";
@@ -19,6 +19,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [apps, setApps] = useState<AppRow[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [budget, setBudget] = useState(START_BUDGET);
+  /** Programs tagged by this introduction: going back and unticking one takes its tag away again. */
+  const given = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +50,13 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     try {
       if (step === 1) {
         for (const app of apps ?? []) {
-          if (!app.tag && picked.has(app.exe)) await api.setAppTag(app.exe, tagFor(app), false);
+          if (app.tag) continue;
+          if (picked.has(app.exe)) {
+            await api.setAppTag(app.exe, tagFor(app), false);
+            given.current.add(app.exe);
+          } else if (given.current.delete(app.exe)) {
+            await api.setAppTag(app.exe, null, true);
+          }
         }
       }
       if (step === 2) await api.setFirstBudget(budget);

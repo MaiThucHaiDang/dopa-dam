@@ -13,6 +13,12 @@ export function ConfirmDialog({ action, onConfirm, onCancel }: DialogProps) {
   const [remaining, setRemaining] = useState(CONFIRM_WAIT_SECONDS);
   const [typed, setTyped] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // A modal dialog keeps the keyboard inside and closes with Esc wherever the focus is.
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setRemaining((r) => Math.max(0, r - 1)), 1000);
@@ -24,8 +30,15 @@ export function ConfirmDialog({ action, onConfirm, onCancel }: DialogProps) {
 
   const ready = remaining === 0 && isConfirmPhrase(typed);
   return (
-    <div className="modal-backdrop" onKeyDown={(e) => e.key === "Escape" && onCancel()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <dialog
+      ref={dialog}
+      className="modal"
+      aria-labelledby="confirm-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+    >
         <h2 id="confirm-title">Thay đổi này làm yếu bảo vệ</h2>
         <p>{action}</p>
         <p className="muted" aria-live="polite">
@@ -53,8 +66,7 @@ export function ConfirmDialog({ action, onConfirm, onCancel }: DialogProps) {
             Giữ nguyên bảo vệ
           </button>
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }
 

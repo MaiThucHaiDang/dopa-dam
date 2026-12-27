@@ -31,7 +31,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, EnumChildWindows, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, IsIconic, IsWindow,
     SetForegroundWindow, ShowWindow, SystemParametersInfoW, TranslateMessage, EVENT_SYSTEM_FOREGROUND,
     EVENT_SYSTEM_MINIMIZEEND, MSG, SPI_GETWORKAREA, SW_MINIMIZE, SW_RESTORE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    WINEVENT_OUTOFCONTEXT,
 };
 
 /// A window that came to the front, identified by its owning process.
@@ -73,7 +73,8 @@ pub fn watch_foreground(tx: Sender<isize>) {
     std::thread::Builder::new()
         .name("foreground-hook".into())
         .spawn(|| unsafe {
-            let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
+            // Our own windows too: time spent in DopaDam is not time in the program behind it.
+            let flags = WINEVENT_OUTOFCONTEXT;
             let _h1 = SetWinEventHook(
                 EVENT_SYSTEM_FOREGROUND,
                 EVENT_SYSTEM_FOREGROUND,
@@ -195,7 +196,8 @@ pub fn is_minimized(raw: isize) -> bool {
 pub fn bring_to_front(raw: isize, restore: bool) {
     unsafe {
         let window = hwnd(raw);
-        if restore {
+        // Only a minimised window: restoring a maximised one would shrink it.
+        if restore && IsIconic(window).as_bool() {
             let _ = ShowWindow(window, SW_RESTORE);
         }
         if GetForegroundWindow() == window {
@@ -249,6 +251,19 @@ pub fn work_area() -> (i32, i32, i32, i32) {
         );
     }
     (r.left, r.top, r.right - r.left, r.bottom - r.top)
+}
+
+/// Work area of the monitor showing the window.
+pub fn work_area_of(raw: isize) -> (i32, i32, i32, i32) {
+    unsafe {
+        let monitor = MonitorFromWindow(hwnd(raw), MONITOR_DEFAULTTONEAREST);
+        let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return work_area();
+        }
+        let r = info.rcWork;
+        (r.left, r.top, r.right - r.left, r.bottom - r.top)
+    }
 }
 
 /// True when a game runs in exclusive full screen: an always-on-top window would not show over it.

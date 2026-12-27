@@ -40,7 +40,7 @@ function Layer({ phase, enter, children }: { phase: Phase; enter: Phase | null; 
     node.inert = phase !== "in";
   }, [phase, enter]);
   return (
-    <div ref={el} className="layer" aria-hidden={phase === "in" ? undefined : true}>
+    <div ref={el} className="layer" tabIndex={-1} aria-hidden={phase === "in" ? undefined : true}>
       {children}
     </div>
   );
@@ -59,6 +59,14 @@ export function Layers({ id, group = "", depth = 0, className, children }: { id:
   } else {
     current.current.node = children;
   }
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The control that opened this page has gone with its layer: the keyboard goes on from the new page.
+    const focused = document.activeElement;
+    if (!leaving.current.length || (focused && focused !== document.body && !focused.closest("[inert]"))) return;
+    const page = [...(box.current?.children ?? [])].find((e) => !(e as HTMLElement).inert) as HTMLElement | undefined;
+    page?.focus({ preventScroll: true });
+  }, [id]);
   useEffect(() => {
     if (!leaving.current.length) return;
     const timer = setTimeout(() => {
@@ -70,7 +78,7 @@ export function Layers({ id, group = "", depth = 0, className, children }: { id:
   // Stable order in the document, so a layer that comes back keeps its state.
   const all = [...leaving.current, current.current].sort((a, b) => a.id.localeCompare(b.id));
   return (
-    <div className={`layers ${className}`}>
+    <div ref={box} className={`layers ${className}`}>
       {all.map((e) => (
         <Layer key={e.id} phase={e === current.current ? "in" : e.leave} enter={e.enter}>
           {e.node}

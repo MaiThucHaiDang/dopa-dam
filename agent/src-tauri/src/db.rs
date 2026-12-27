@@ -909,6 +909,7 @@ impl Store {
         if !confirmed {
             return Err(ErrorCode::NeedsConfirm);
         }
+        crate::dam::keep_streak(self, now);
         self.wipe_log();
         Ok(())
     }

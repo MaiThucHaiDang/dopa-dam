@@ -389,6 +389,7 @@ pub fn time_up_done(state: State<'_, Shared>, focus_minutes: Option<i64>) -> Cmd
     if let Some(minutes) = focus_minutes {
         state.store().start_study(minutes, None, now_ms())?;
         state.changed();
+        guard::show_toast(&state, &format!("Tuabin chạy {minutes} phút"), "Trong giờ học, tường khóa lâu hơn. Học xong được 3 kWh.", None);
     }
     Ok(())
 }

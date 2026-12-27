@@ -66,16 +66,41 @@ fn entertainment(d: &DayStat) -> f64 {
 }
 
 /// Days in a row, up to and including the last of `stats`, on which entertainment stayed within the budget.
-/// `stats` has one row per day, oldest first; days before `first_day` do not count.
-pub fn streak(stats: &[DayStat], first_day: &str, budget_minutes: i64) -> i64 {
+/// `stats` has one row per day, oldest first; days before `first_day` do not count. A streak that fills all of
+/// `stats` goes on back to `saved_start`, the day it was known to begin.
+pub fn streak(stats: &[DayStat], first_day: &str, budget_minutes: i64, saved_start: Option<&str>) -> i64 {
     if budget_minutes <= 0 {
         return 0;
     }
-    stats
+    let kept = stats
         .iter()
         .rev()
         .take_while(|d| d.day.as_str() >= first_day && entertainment(d) <= budget_minutes as f64)
-        .count() as i64
+        .count();
+    let earlier = match (stats.first(), saved_start) {
+        (Some(oldest), Some(start)) if kept == stats.len() => days_between(start.max(first_day), &oldest.day).max(0),
+        _ => 0,
+    };
+    kept as i64 + earlier
+}
+
+fn days_between(from: &str, to: &str) -> i64 {
+    match (from.parse::<chrono::NaiveDate>(), to.parse::<chrono::NaiveDate>()) {
+        (Ok(a), Ok(b)) => (b - a).num_days(),
+        _ => 0,
+    }
+}
+
+fn day_before(day: &str, count: i64) -> String {
+    day.parse::<chrono::NaiveDate>().map_or_else(|_| day.to_string(), |d| (d - chrono::Duration::days(count)).to_string())
+}
+
+/// Before the log is wiped: the streak stays what it is, and the days wiped do not become clean ones.
+pub fn keep_streak(store: &Store, now: i64) {
+    let state = dam_state(store, now);
+    let today = state.week.last().map(|d| d.day.clone()).unwrap_or_default();
+    store.kv_set("firstDay", &day_before(&today, (state.streak - 1).max(0)));
+    store.kv_set("streakStart", "");
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -191,15 +216,17 @@ pub fn dam_state(store: &Store, now: i64) -> DamState {
         store.kv_set("energyLedger", &serde_json::to_string(&ledger).expect("ledger serialize"));
     }
     let budget = budget_view(store, now);
-    let current = streak(&days, &first_day, budget.budget_minutes);
+    let current = streak(&days, &first_day, budget.budget_minutes, store.kv_get("streakStart").as_deref().filter(|s| !s.is_empty()));
+    store.kv_set("streakStart", &if current > 0 { day_before(&today, current - 1) } else { String::new() });
     let best = current.max(store.kv_get("bestStreak").and_then(|v| v.parse().ok()).unwrap_or(0));
     store.kv_set("bestStreak", &best.to_string());
     let last28 = &days[days.len().saturating_sub(28)..];
     let energy_today = energy.last().map_or(0, |e| e.1);
-    let total = ledger.total + energy_today;
+    // After the clock went forward and back, today may already be in the ledger.
+    let total = ledger.total + if ledger.last_day < today { energy_today } else { 0 };
     let exits28 = last28.iter().map(|d| d.exit).sum();
     let alternatives28 = last28.iter().map(|d| d.alternative).sum();
-    let study_minutes28 = study.values().sum::<f64>() as i64;
+    let study_minutes28 = study.iter().filter(|(day, _)| last28.first().is_some_and(|d| **day >= d.day)).map(|(_, m)| m).sum::<f64>() as i64;
     DamState {
         used_minutes: budget.used_minutes,
         budget_minutes: budget.budget_minutes,
@@ -259,10 +286,13 @@ mod tests {
             ..DayStat::default()
         };
         let stats = [day("2026-12-24", 200.0), day("2026-12-25", 90.0), day("2026-12-26", 0.0), day("2026-12-27", 10.0)];
-        assert_eq!(streak(&stats, "2026-12-01", 90), 3);
-        assert_eq!(streak(&stats, "2026-12-26", 90), 2);
-        assert_eq!(streak(&stats, "2026-12-26", 0), 0);
-        assert_eq!(streak(&[day("2026-12-27", 91.0)], "2026-12-20", 90), 0);
+        assert_eq!(streak(&stats, "2026-12-01", 90, Some("2026-11-01")), 3);
+        assert_eq!(streak(&stats, "2026-12-26", 90, None), 2);
+        assert_eq!(streak(&stats, "2026-12-26", 0, None), 0);
+        assert_eq!(streak(&[day("2026-12-27", 91.0)], "2026-12-20", 90, None), 0);
+        // All kept days are clean: the streak goes back to where it began, not to the first day of use.
+        assert_eq!(streak(&stats[1..], "2026-01-01", 90, None), 3);
+        assert_eq!(streak(&stats[1..], "2026-01-01", 90, Some("2026-12-20")), 8);
     }
 
     #[test]

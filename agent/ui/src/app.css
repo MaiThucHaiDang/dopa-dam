@@ -127,6 +127,7 @@ select {
 
 /* ---- Layers: pages that cross over ---- */
 .content { min-width: 0; min-height: 0; background: radial-gradient(120% 70% at 70% 0, #0c2937, var(--dd-bg) 70%); }
+.layer:focus { outline: none; }
 .layers { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .layers > .layer {
   grid-area: 1 / 1;
@@ -334,7 +335,9 @@ code { background: var(--dd-surface-raised); padding: 1px 6px; border-radius: va
 .risk-windows { display: grid; gap: var(--dd-space-xs); }
 .risk-windows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--dd-space-sm); border-top: 1px solid var(--dd-border); padding-top: var(--dd-space-xs); }
 
-.modal-backdrop { animation: fade var(--t-small) var(--ease-out); }
+.modal { margin: auto; color: inherit; }
+.modal[open], .modal::backdrop { animation: fade var(--t-small) var(--ease-out); }
+.modal::backdrop { background: rgb(2 10 15 / 0.7); }
 
 /* ---- First start ---- */
 .onboarding { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: radial-gradient(100% 70% at 50% 0, #0c2937, var(--dd-bg) 70%); }

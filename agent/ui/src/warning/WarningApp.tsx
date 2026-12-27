@@ -34,9 +34,11 @@ export function WarningApp() {
     );
     const a = onEvent<WarningContext>("warning:show", warning);
     const b = onEvent<TimeUpContext>("timeup:show", timeUp);
+    const c = onEvent<null>("wall:hide", () => setShown(null));
     return () => {
       void a.then((f) => f());
       void b.then((f) => f());
+      void c.then((f) => f());
     };
   }, []);
 

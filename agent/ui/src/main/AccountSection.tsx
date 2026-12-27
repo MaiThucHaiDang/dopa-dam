@@ -34,8 +34,9 @@ export function AccountSection() {
     setBusy(true);
     setMessage(null);
     try {
-      await fn();
-      if (done) setMessage(done);
+      const said = await fn();
+      const text = typeof said === "string" ? said : done;
+      if (text) setMessage(text);
     } catch (e) {
       setMessage(isCmdError(e) ? e.message : String(e));
     } finally {
@@ -133,7 +134,7 @@ export function AccountSection() {
                 onClick={() =>
                   void run(async () => {
                     const r = await api.signUp(email, password);
-                    if (r === "confirm-email") throw new Error("Đã tạo tài khoản. Mở email xác nhận rồi bấm Đăng nhập.");
+                    if (r === "confirm-email") return "Đã tạo tài khoản. Mở email xác nhận rồi bấm Đăng nhập.";
                   })
                 }
               >

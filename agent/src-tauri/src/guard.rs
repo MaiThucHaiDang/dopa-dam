@@ -40,6 +40,7 @@ pub struct WarningContext {
     pub risk: bool,
 }
 
+#[derive(Clone)]
 pub struct ActiveWarning {
     pub context: WarningContext,
     pub fg: Foreground,
@@ -74,10 +75,16 @@ pub struct Guard {
     pub last_study: Option<(bool, Option<i64>)>,
     /// The visit of the program in front, while its allow window runs.
     pub visit: Option<Visit>,
+    /// The program the running visit belongs to: a click on the small window may take the focus from it.
+    pub visiting: Option<Foreground>,
     /// What the small window shows; a notice stays until its time even while a visit runs.
     pub hud: Option<HudView>,
     pub notice_until: i64,
     pub time_up: Option<TimeUp>,
+    /// The program under the wall of `time_up`.
+    time_up_over: Option<Foreground>,
+    /// When the wall was last put in front.
+    presented_at: i64,
     next_notice: u64,
 }
 
@@ -85,6 +92,13 @@ pub struct Guard {
 const NOTICE_MS: i64 = 12_000;
 /// When the flood of the "Hết giờ" page covers the screen and the program below can be put away.
 const FLOOD_MS: u64 = 900;
+/// How long after being put up the wall is looked for again: focus events need a moment to settle.
+const WALL_CHECK_MS: i64 = 2500;
+/// A program that cannot be minimised (it runs as administrator) is left alone this long after Thoát.
+#[cfg(windows)]
+const STUBBORN_MS: i64 = 60_000;
+/// A window that ends this much later than its visit was long: the clock was set back meanwhile.
+const CLOCK_SLACK_MS: i64 = 60_000;
 
 /// Name of a program or website as the user knows it.
 pub fn object_name(state: &Shared, object: &str) -> String {
@@ -119,6 +133,12 @@ pub fn on_foreground(state: &Shared, raw: isize) {
             let g = state.guard();
             g.warning.is_some() || g.time_up.is_some()
         };
+        // Without a main window on screen, the focus went to the small window: the program stays the one in use.
+        let ours = platform::describe(raw).is_some_and(|f| f.pid == std::process::id());
+        let main_open = || state.app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(false));
+        if ours && !busy && !main_open() {
+            return;
+        }
         if !busy {
             flush_usage(state, now);
             clear_foreground(&mut state.guard(), now);
@@ -334,6 +354,8 @@ fn wall_up(state: &Shared) -> bool {
 /// Covers the program's monitor with the "warning" window and hands it `payload` as `event`.
 fn present_wall<P: Serialize + Clone>(state: &Shared, fg: &Foreground, event: &str, payload: P) {
     let Some(window) = state.app.get_webview_window("warning") else { return };
+    state.guard().presented_at = now_ms();
+    let _ = window.unminimize();
     #[cfg(windows)]
     {
         let (x, y, w, h) = platform::monitor_rect(fg.hwnd);
@@ -379,8 +401,48 @@ fn present_wall<P: Serialize + Clone>(state: &Shared, fg: &Foreground, event: &s
 
 pub fn hide_warning(state: &Shared) {
     state.guard().warning = None;
+    hide_wall(state);
+}
+
+fn hide_wall(state: &Shared) {
     if let Some(window) = state.app.get_webview_window("warning") {
         let _ = window.hide();
+        // An empty page, so the next wall never starts with the old one's words.
+        let _ = window.emit_to("warning", "wall:hide", ());
+    }
+}
+
+/// The wall is up but the user got around it (minimised it, went to another desktop or monitor): puts it back when
+/// a blocked program, or anything else on the wall's own monitor, is in front of it or has the keyboard.
+fn keep_wall(state: &Shared, now: i64) {
+    let (warning, time_up) = {
+        let g = state.guard();
+        if now - g.presented_at < WALL_CHECK_MS {
+            return;
+        }
+        (g.warning.clone(), g.time_up.clone().zip(g.time_up_over.clone()))
+    };
+    if warning.is_none() && time_up.is_none() {
+        return;
+    }
+    let front = platform::foreground_window();
+    if platform::is_minimized(front) {
+        return;
+    }
+    let Some(fg) = platform::describe(front).filter(|fg| !is_no_program(front, fg.pid, std::process::id())) else { return };
+    let blocked = {
+        let store = state.store();
+        store.rule(KIND_EXE, &fg.exe).is_some_and(|r| is_blocked_tag(Some(&r.tag)))
+            && !store.allow_windows().iter().any(|w| w.object == fg.exe && w.expires_at > now)
+    };
+    let under = warning.as_ref().map(|w| w.fg.hwnd).or_else(|| time_up.as_ref().map(|(_, f)| f.hwnd));
+    if !blocked && under.is_some_and(|raw| platform::monitor_rect(raw) != platform::monitor_rect(front)) {
+        return;
+    }
+    if let Some(w) = warning {
+        present_warning(state, &fg, &w.context);
+    } else if let Some((context, _)) = time_up {
+        present_wall(state, &fg, "timeup:show", context);
     }
 }
 
@@ -403,6 +465,7 @@ fn time_up(state: &Shared, fg: Foreground, visit: &Visit, now: i64) {
     {
         let mut g = state.guard();
         g.time_up = Some(context.clone());
+        g.time_up_over = Some(fg.clone());
         // "Lên bờ" may be pressed before the flood is over: the program must not be judged again until it is away.
         g.just_exited = Some((fg.pid, now + FLOOD_MS as i64 + EXIT_GRACE_MS));
     }
@@ -432,9 +495,7 @@ pub fn time_up_done(state: &Shared) {
     if state.guard().time_up.take().is_none() {
         return;
     }
-    if let Some(window) = state.app.get_webview_window("warning") {
-        let _ = window.hide();
-    }
+    hide_wall(state);
 }
 
 /// "Đóng đập": ends a visit before its time (the one in front without `object`).
@@ -442,11 +503,13 @@ pub fn close_visit(state: &Shared, object: Option<&str>) {
     let now = now_ms();
     let (object, fg) = {
         let mut g = state.guard();
-        let Some(object) = object.map(String::from).or_else(|| g.visit.as_ref().map(|v| v.object.clone())) else { return };
+        let running = g.visit.as_ref().map(|v| v.object.clone()).or_else(|| g.visiting.as_ref().map(|f| f.exe.clone()));
+        let Some(object) = object.map(String::from).or(running) else { return };
         if g.visit.as_ref().is_some_and(|v| v.object == object) {
             g.visit = None;
         }
-        let fg = g.foreground.clone().filter(|f| f.exe == object);
+        let fg = g.foreground.clone().or_else(|| g.visiting.clone()).filter(|f| f.exe == object);
+        g.visiting = None;
         (object, fg)
     };
     flush_usage(state, now);
@@ -469,6 +532,10 @@ fn update_visit(state: &Shared, now: i64) {
         let blocked = store.rule(KIND_EXE, &fg.exe).is_some_and(|r| is_blocked_tag(Some(&r.tag)));
         let window = store.allow_windows().into_iter().find(|w| w.object == fg.exe && w.expires_at > now)?;
         let total = store.visit_length(&fg.exe).unwrap_or(window.expires_at - now);
+        if window.expires_at - now > total + CLOCK_SLACK_MS {
+            store.remove_allow_window(&fg.exe);
+            return None;
+        }
         (blocked && store.protection_enabled()).then_some((window, total))
     });
     let same = {
@@ -481,7 +548,11 @@ fn update_visit(state: &Shared, now: i64) {
     };
     if !same {
         let next = open.map(|(w, total)| Visit::new(&w.object, &object_name(state, &w.object), w.expires_at, total, now));
-        state.guard().visit = next;
+        let mut g = state.guard();
+        if next.is_some() {
+            g.visiting = fg;
+        }
+        g.visit = next;
     }
     update_hud(state, now);
 }
@@ -492,8 +563,8 @@ fn update_hud(state: &Shared, now: i64) {
         let mut g = state.guard();
         let view = g.visit.as_mut().and_then(|v| v.view(now, look));
         let notice = matches!(g.hud, Some(HudView::Notice { .. })) && now < g.notice_until;
-        // Only the last seconds push a notice aside.
-        if notice && !matches!(view, Some(HudView::Final { .. })) {
+        // Only a milestone and the last seconds push a notice aside.
+        if notice && !matches!(view, Some(HudView::Final { .. } | HudView::Banner { .. })) {
             return;
         }
         if g.hud == view {
@@ -537,6 +608,8 @@ pub fn decide(
                     clear_foreground_of(&mut g, fg.pid, now);
                 }
                 platform::minimize(fg.hwnd);
+                #[cfg(windows)]
+                watch_stubborn(state, fg.clone());
             }
             hide_warning(state);
             if decision == Decision::Alternative {
@@ -551,6 +624,25 @@ pub fn decide(
     }
     state.changed();
     Ok(())
+}
+
+/// Windows does not let us minimise a program that runs as administrator. Asking again every two seconds would
+/// record a new opening each time; instead the user is told, and asked again a minute later.
+#[cfg(windows)]
+fn watch_stubborn(state: &Shared, fg: Foreground) {
+    let state = state.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(700));
+        if !platform::process_alive(fg.pid) || !platform::window_exists(fg.hwnd) || platform::is_minimized(fg.hwnd) {
+            return;
+        }
+        if platform::foreground_window() != fg.hwnd {
+            return;
+        }
+        state.guard().just_exited = Some((fg.pid, now_ms() + STUBBORN_MS));
+        let name = object_name(&state, &fg.exe);
+        show_toast(&state, &format!("Hãy tự đóng {name}"), "Chương trình này chạy quyền quản trị nên DopaDam không thu nhỏ được.", None);
+    });
 }
 
 fn schedule_alternative_end(state: &Shared, activity: String, minutes: i64, study_label: Option<String>) {
@@ -593,6 +685,15 @@ pub fn flush_usage(state: &Shared, now: i64) {
 
 pub fn tick(state: &Shared) {
     let now = now_ms();
+    {
+        // After the clock was set back, times "in the future" would stop the loop until it catches up.
+        let mut g = state.guard();
+        g.last_flush = g.last_flush.min(now);
+        g.last_slow_tick = g.last_slow_tick.min(now);
+        g.last_prune = g.last_prune.min(now);
+        g.presented_at = g.presented_at.min(now);
+        g.notice_until = g.notice_until.min(now + NOTICE_MS);
+    }
     // The warned program was closed: nothing left to decide.
     let gone = drop_dead_warning(&mut state.guard(), now, platform::process_alive);
     if let Some(id) = gone {
@@ -628,6 +729,7 @@ pub fn tick(state: &Shared) {
     }
     update_visit(state, now);
     evaluate(state, now);
+    keep_wall(state, now);
 
     let (flush_due, slow_due, prune_due) = {
         let g = state.guard();
@@ -721,11 +823,16 @@ pub fn show_toast(state: &Shared, title: &str, body: &str, action: Option<&str>)
 /// Shows the small window in its corner, at the size of what it shows, without taking the keyboard focus.
 fn present_hud(state: &Shared, view: &HudView) {
     let Some(window) = state.app.get_webview_window("toast") else { return };
-    let scale = window.scale_factor().unwrap_or(1.0);
+    // A visit is announced on the monitor of its program, everything else on the main one.
+    let over = if matches!(view, HudView::Notice { .. }) { None } else { state.guard().visiting.as_ref().map(|f| f.hwnd) };
+    let (ax, ay, aw, ah) = over.map_or_else(platform::work_area, platform::work_area_of);
+    let scale = match state.app.monitor_from_point((ax + aw / 2) as f64, (ay + ah / 2) as f64) {
+        Ok(Some(monitor)) if cfg!(windows) => monitor.scale_factor(),
+        _ => window.scale_factor().unwrap_or(1.0),
+    };
     let (w, h) = view.size();
     let (w, h) = ((w * scale) as i32, (h * scale) as i32);
     let margin = (16.0 * scale) as i32;
-    let (ax, ay, aw, ah) = platform::work_area();
     let x = ax + aw - w - margin;
     // Messages rise from the tray; what belongs to a visit hangs from the top.
     let y = if matches!(view, HudView::Notice { .. }) { ay + ah - h - margin } else { ay + margin };
@@ -733,7 +840,10 @@ fn present_hud(state: &Shared, view: &HudView) {
     let _ = window.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
     #[cfg(target_os = "linux")]
     platform::fit_window(&window, view.size());
+    // First to the monitor, then the size: crossing to one with another scale resizes the window by itself.
     let _ = window.set_position(PhysicalPosition::new(x, y));
+    #[cfg(not(target_os = "linux"))]
+    let _ = window.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
     let _ = window.emit_to("toast", "hud:show", view);
     #[cfg(windows)]
     {
@@ -751,6 +861,7 @@ fn present_hud(state: &Shared, view: &HudView) {
 fn hide_hud(state: &Shared) {
     if let Some(window) = state.app.get_webview_window("toast") {
         let _ = window.hide();
+        let _ = window.emit_to("toast", "hud:hide", ());
     }
 }
 

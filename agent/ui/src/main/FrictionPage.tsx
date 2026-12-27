@@ -1,5 +1,5 @@
 // "Mức cản trở": how long Vào stays locked, the daily budget and the game delay. Loosening waits for FR14.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Overview, type Settings } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
 import { PageHead } from "../components/ui";
@@ -12,9 +12,16 @@ export function FrictionPage({ onBack }: { onBack: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [draft, setDraft] = useState<{ locks: string[]; budget: string; game: string; ent: string } | null>(null);
+  // What is being typed survives the regular refresh; a save or a cancelled change starts over.
+  const editing = useRef(false);
+  const edit = (next: NonNullable<typeof draft>) => {
+    editing.current = true;
+    setDraft(next);
+  };
   const reload = useCallback(() => {
     void api.settings().then((s) => {
       setSettings(s);
+      if (editing.current) return;
       setDraft({
         locks: s.lockSeconds.map(String),
         budget: String(s.budgetMinutes),
@@ -24,7 +31,12 @@ export function FrictionPage({ onBack }: { onBack: () => void }) {
     });
     void api.overview().then(setOverview);
   }, []);
-  const { submit, error, dialog } = useSubmit(reload);
+  const { submit, error, dialog } = useSubmit(
+    useCallback(() => {
+      editing.current = false;
+      reload();
+    }, [reload]),
+  );
 
   useEffect(reload, [tick, reload]);
 
@@ -70,21 +82,21 @@ export function FrictionPage({ onBack }: { onBack: () => void }) {
                 max={300}
                 disabled={locked}
                 value={draft.locks[i]}
-                onChange={(e) => setDraft({ ...draft, locks: draft.locks.map((v, j) => (j === i ? e.target.value : v)) })}
+                onChange={(e) => edit({ ...draft, locks: draft.locks.map((v, j) => (j === i ? e.target.value : v)) })}
               />
             </label>
           ))}
           <label>
             Ngân sách giải trí mỗi ngày (phút, 0 = tắt)
-            <input type="number" min={0} max={1440} disabled={locked} value={draft.budget} onChange={(e) => setDraft({ ...draft, budget: e.target.value })} />
+            <input type="number" min={0} max={1440} disabled={locked} value={draft.budget} onChange={(e) => edit({ ...draft, budget: e.target.value })} />
           </label>
           <label>
             Độ trễ cảnh báo cho Game (giây, tối đa 120)
-            <input type="number" min={0} max={120} disabled={locked} value={draft.game} onChange={(e) => setDraft({ ...draft, game: e.target.value })} />
+            <input type="number" min={0} max={120} disabled={locked} value={draft.game} onChange={(e) => edit({ ...draft, game: e.target.value })} />
           </label>
           <label>
             Độ trễ cảnh báo cho Giải trí (giây)
-            <input type="number" min={0} max={120} disabled={locked} value={draft.ent} onChange={(e) => setDraft({ ...draft, ent: e.target.value })} />
+            <input type="number" min={0} max={120} disabled={locked} value={draft.ent} onChange={(e) => edit({ ...draft, ent: e.target.value })} />
           </label>
           <div>
             <button className="btn-primary big" type="submit" disabled={locked}>

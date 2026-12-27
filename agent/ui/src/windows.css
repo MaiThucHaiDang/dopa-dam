@@ -17,9 +17,9 @@
 /* Anchored at the top, so nothing that appears later moves Thoát. */
 .warning-inner { position: relative; min-height: 100%; max-width: 680px; margin: 0 auto; padding: calc(14vh + 22px) 16px 24px; }
 .warning-inner .plaque { padding: clamp(16px, 3vh, 32px) 40px; animation: fade var(--t-page) var(--ease-out); }
-.warning-inner .plaque > section { animation: fade var(--t-small) var(--ease-out); }
+.warning-inner .plaque > section { grid-template-columns: minmax(0, 1fr); animation: fade var(--t-small) var(--ease-out); }
 .question { font-size: clamp(24px, 4.4vh, 34px); letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.app-name { color: var(--dd-accent); }
+.app-name { color: var(--dd-accent); overflow-wrap: anywhere; }
 .primary-actions { display: grid; justify-items: start; gap: 8px; }
 .enter-area { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .enter-area > p.faint, .enter-area > .row { width: 100%; }

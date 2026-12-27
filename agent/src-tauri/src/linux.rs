@@ -467,6 +467,11 @@ pub fn work_area() -> Rect {
     m.current().and_then(|f| f.monitor).unwrap_or((0, 0, 1280, 800))
 }
 
+/// Like [`work_area`], for the monitor of one window.
+pub fn work_area_of(raw: isize) -> Rect {
+    monitor_of(raw).unwrap_or_else(work_area)
+}
+
 /// True while the program in front runs full screen. An always-on-top window may not show over
 /// it, so the guard minimizes the program before showing the warning.
 pub fn exclusive_fullscreen() -> bool {

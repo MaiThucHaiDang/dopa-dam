@@ -11,7 +11,14 @@ export function AppsPage() {
   const [query, setQuery] = useState("");
   const [scanning, setScanning] = useState(false);
   const reload = useCallback(() => void api.listApps().then(setApps), []);
-  const { submit, error, dialog } = useSubmit(reload);
+  /** Raised after every answer: the delay boxes then show what is stored, not what was typed. */
+  const [revision, setRevision] = useState(0);
+  const { submit, error, setError, dialog } = useSubmit(
+    useCallback(() => {
+      reload();
+      setRevision((n) => n + 1);
+    }, [reload]),
+  );
 
   useEffect(reload, [tick, reload]);
 
@@ -31,7 +38,11 @@ export function AppsPage() {
 
   function setDelay(app: AppRow, value: string) {
     const delay = value.trim() === "" ? null : Number(value);
-    if (delay !== null && (!Number.isInteger(delay) || delay < 0 || delay > 120)) return;
+    if (delay !== null && (!Number.isInteger(delay) || delay < 0 || delay > 120)) {
+      setError("Độ trễ là số giây từ 0 đến 120.");
+      setRevision((n) => n + 1);
+      return;
+    }
     if (delay === app.delaySeconds) return;
     void submit(`Tăng độ trễ cảnh báo của ${app.name}.`, (confirmed) => api.setAppDelay(app.exe, delay, confirmed));
   }
@@ -47,6 +58,7 @@ export function AppsPage() {
         <label className="delay faint" title="Độ trễ riêng (giây). Để trống = theo tag.">
           trễ
           <input
+            key={revision}
             className="delay-input"
             type="number"
             min={0}

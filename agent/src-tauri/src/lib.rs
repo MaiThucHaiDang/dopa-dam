@@ -73,10 +73,12 @@ pub fn build_main_window(app: &tauri::AppHandle, visible: bool, route: Option<&s
         .additional_browser_args(&webview_args())
         .title(platform::MAIN_TITLE)
         .inner_size(1040.0, 740.0)
-        .min_inner_size(760.0, 560.0)
+        .min_inner_size(760.0, 480.0)
         .visible(visible)
         .focused(visible)
         .build()?;
+    #[cfg(windows)]
+    fit_to_screen(&main);
     if !MAIN_WINDOW_ON_DEMAND {
         // Closing the main window only hides it: the agent keeps guarding from the tray.
         let main_handle = main.clone();
@@ -88,6 +90,22 @@ pub fn build_main_window(app: &tauri::AppHandle, visible: bool, route: Option<&s
         });
     }
     Ok(())
+}
+
+/// Small or scaled screens have less room than the window asks for.
+#[cfg(windows)]
+fn fit_to_screen(window: &tauri::WebviewWindow) {
+    let (Ok(Some(monitor)), Ok(outer), Ok(inner)) = (window.current_monitor(), window.outer_size(), window.inner_size()) else {
+        return;
+    };
+    let area = monitor.work_area();
+    if outer.width <= area.size.width && outer.height <= area.size.height {
+        return;
+    }
+    let width = inner.width.min(area.size.width.saturating_sub(outer.width - inner.width));
+    let height = inner.height.min(area.size.height.saturating_sub(outer.height - inner.height));
+    let _ = window.set_size(tauri::PhysicalSize::new(width, height));
+    let _ = window.set_position(tauri::PhysicalPosition::new(area.position.x, area.position.y));
 }
 
 fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()> {
@@ -103,6 +121,10 @@ fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()
         .always_on_top(true)
         .skip_taskbar(true)
         .resizable(false)
+        // No way around it by minimising; the shadow's invisible frame would leave a strip of the screen uncovered.
+        .minimizable(false)
+        .maximizable(false)
+        .shadow(false)
         // Created hidden: with focus it would take the keyboard from the user's app (WebView2 MoveFocus on creation).
         .focused(false)
         .visible(false)
@@ -120,7 +142,7 @@ fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()
         }
     });
 
-    WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("index.html#/toast".into()))
+    let toast = WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("index.html#/toast".into()))
         .additional_browser_args(&args)
         .title(platform::NOTICE_TITLE)
         .decorations(false)
@@ -128,9 +150,18 @@ fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()
         .skip_taskbar(true)
         .resizable(false)
         .focused(false)
+        // A click on the timer must not take the keyboard from a game.
+        .focusable(false)
+        .shadow(false)
         .inner_size(190.0, 58.0)
         .visible(false)
         .build()?;
+    // Alt+F4 meant for the program: closed once, the timer would be gone until the next start.
+    toast.on_window_event(|event| {
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+        }
+    });
     Ok(())
 }
 
