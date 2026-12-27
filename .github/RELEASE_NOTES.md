@@ -8,7 +8,7 @@ Bản thử nghiệm (pre-release) của DopaDam. Mỗi lần bạn mở một �
 | Máy tính Linux (Ubuntu, Debian) | `DopaDam_…_amd64.deb` | `sudo apt install ./DopaDam_…_amd64.deb`. Trên GNOME: mở DopaDam, bấm **Cài tiện ích GNOME**, rồi đăng xuất và đăng nhập lại. |
 | Máy tính Linux khác | `DopaDam_…_amd64.AppImage` | `chmod +x` rồi chạy file. |
 | Trình duyệt (Edge, Chrome, Brave) | `DopaDam-extension.zip` | Giải nén vào một thư mục cố định. Mở `edge://extensions` (hoặc `chrome://extensions`), bật **Chế độ nhà phát triển**, bấm **Load unpacked** và chọn thư mục đó. |
-| Điện thoại Android | `DopaDam-android-debug.apk` | Chép sang điện thoại, mở file, cho phép cài từ nguồn này. Sau đó mở DopaDam → **Hướng dẫn và kiểm tra quyền** và làm hết các bước. |
+| Điện thoại Android | `DopaDam-android.apk` | Chép sang điện thoại, mở file, cho phép cài từ nguồn này. Sau đó mở DopaDam → **Hướng dẫn và kiểm tra quyền** và làm hết các bước. |
 | iPhone | `DopaDam-unsigned.ipa` | Phải ký và cài bằng Sideloadly từ máy tính. Các bước nằm trong [ios/native/HUONG-DAN.md](https://github.com/MaiThucHaiDang/dopa-dam/blob/main/ios/native/HUONG-DAN.md). |
 
 Trên máy tính, hãy cài cả chương trình DopaDam và extension trình duyệt. Hai phần tự nối với nhau: chương trình canh các phần mềm, extension canh các trang web.
@@ -17,7 +17,7 @@ Trên máy tính, hãy cài cả chương trình DopaDam và extension trình du
 
 - **Đồng bộ giữa các máy chưa bật** trong bản này. Mỗi thiết bị có dữ liệu riêng.
 - **iPhone:** khi ký bằng Apple ID miễn phí, app hết hạn sau 7 ngày và phải cài lại bằng Sideloadly; dữ liệu vẫn còn nếu cài đè. iPhone không cho app tự kéo bạn ra khỏi ứng dụng khác, nên DopaDam hỏi qua một tự động hóa trong ứng dụng Phím tắt.
-- **Android:** đây là bản debug. Cài một bản mới hơn sau này có thể phải gỡ bản cũ trước, và gỡ thì mất dữ liệu.
+- **Android:** nếu đang có bản 0.1.0 trên điện thoại thì phải gỡ nó trước, vì bản đó ký bằng khóa khác, và gỡ thì mất dữ liệu. Từ bản 0.2.0 trở đi, bản mới cài đè lên được.
 - DopaDam tạo một khoảng dừng để bạn kịp nghĩ lại, không phải một ổ khóa. Ai muốn tắt thì vẫn tắt được.
 
 ## Thử nhanh sau khi cài

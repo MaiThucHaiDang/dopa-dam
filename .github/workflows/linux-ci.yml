@@ -56,7 +56,7 @@ jobs:
         run: npm run check 2>&1 | tee "$RUNNER_TEMP/logs/02-check.log"
       - name: Install Playwright's Chromium (the version playwright-core in package.json wants)
         working-directory: extension
-        run: npx playwright-core install --with-deps chromium 2>&1 | tee "$RUNNER_TEMP/logs/03-playwright-install.log"
+        run: bash ../.github/scripts/install-chromium.sh 2>&1 | tee "$RUNNER_TEMP/logs/03-playwright-install.log"
       - name: Browser e2e (npm run e2e)
         working-directory: extension
         run: npm run e2e 2>&1 | tee "$RUNNER_TEMP/logs/04-e2e.log"
@@ -251,7 +251,7 @@ jobs:
         run: ../extension/node_modules/.bin/vitest run --config vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/logs/04-vitest.log"
       - name: Install Playwright's Chromium
         working-directory: extension
-        run: npx playwright-core install --with-deps chromium 2>&1 | tee "$RUNNER_TEMP/logs/05-playwright-install.log"
+        run: bash ../.github/scripts/install-chromium.sh 2>&1 | tee "$RUNNER_TEMP/logs/05-playwright-install.log"
       - name: Browser e2e (390x844 touch viewport)
         working-directory: ios
         run: node test/e2e.mjs 2>&1 | tee "$RUNNER_TEMP/logs/06-e2e.log"
@@ -296,7 +296,7 @@ jobs:
       - name: Build the extension and install Chromium
         working-directory: extension
         run: |
-          npm ci && npm run build && npx playwright-core install --with-deps chromium
+          npm ci && npm run build && bash ../.github/scripts/install-chromium.sh
         # (output in the job log)
       - name: Extension + real agent (with-agent.mjs under Xvfb)
         working-directory: extension
@@ -304,6 +304,14 @@ jobs:
           DOPADAM_E2E_NO_SESSION: "1"
           DOPADAM_AGENT_BIN: ${{ github.workspace }}/agent/src-tauri/target/debug/dopadam
         run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- node test/e2e/with-agent.mjs 2>&1 | tee "$RUNNER_TEMP/logs/03-with-agent.log"
+      # Browsers installed as snaps cannot start the native messaging host: the same run over the agent's local port.
+      - name: The same over the WebSocket bridge (snap browsers)
+        working-directory: extension
+        env:
+          DOPADAM_E2E_NO_SESSION: "1"
+          DOPADAM_E2E_BRIDGE: ws
+          DOPADAM_AGENT_BIN: ${{ github.workspace }}/agent/src-tauri/target/debug/dopadam
+        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- node test/e2e/with-agent.mjs 2>&1 | tee "$RUNNER_TEMP/logs/04-with-agent-ws.log"
       - name: Publish the logs on the ci-logs-linux branch
         if: always() && github.event_name != 'pull_request'
         env:
@@ -312,7 +320,8 @@ jobs:
         run: |
           L="$RUNNER_TEMP/logs"
           bash .github/scripts/finish-job.sh extension-agent "$JOB_STATUS" \
-            "with-agent: $(grep -c '^  ok ' $L/03-with-agent.log 2>/dev/null) ok, $(grep -c '^  FAIL ' $L/03-with-agent.log 2>/dev/null) FAIL"
+            "with-agent: $(grep -c '^  ok ' $L/03-with-agent.log 2>/dev/null) ok, $(grep -c '^  FAIL ' $L/03-with-agent.log 2>/dev/null) FAIL" \
+            "with-agent (ws): $(grep -c '^  ok ' $L/04-with-agent-ws.log 2>/dev/null) ok, $(grep -c '^  FAIL ' $L/04-with-agent-ws.log 2>/dev/null) FAIL"
 
   summary:
     needs: [extension, agent, android, supabase, gnome, iphone, extension-agent]

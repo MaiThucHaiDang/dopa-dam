@@ -56,8 +56,11 @@ jobs:
           path: out/*
           if-no-files-found: error
 
+  # Checked here but not published: a runner signs with a throw-away key, so each APK would refuse to install over
+  # the previous one. The published DopaDam-android.apk is built and signed on the developer's machine (assembleRelease)
+  # and added with: gh release upload <tag> DopaDam-android.apk
   android:
-    name: Android (APK)
+    name: Android (check only)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,17 +71,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build
         working-directory: android
-        run: bash ./gradlew --console=plain testDebugUnitTest assembleDebug
-      - name: Collect
-        run: |
-          mkdir -p out
-          cp android/app/build/outputs/apk/debug/*.apk out/DopaDam-android-debug.apk
-          ls -l out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-android
-          path: out/*
-          if-no-files-found: error
+        run: bash ./gradlew --console=plain testDebugUnitTest assembleRelease
 
   extension:
     name: Browser extension (zip)
