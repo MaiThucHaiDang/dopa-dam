@@ -2,6 +2,7 @@
 // and everything can be interrupted. Only position, scale and opacity change, so no frame needs a new layout.
 package com.dang.dopadam.ui
 
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterExitState
@@ -11,7 +12,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
@@ -42,7 +43,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dang.dopadam.ui.theme.Tokens
@@ -61,34 +63,39 @@ val PushEnter: EnterTransition = slideInHorizontally(tween(300, easing = EaseOut
 val PushExit: ExitTransition = scaleOut(tween(300, easing = EaseOut), targetScale = 0.96f) + fadeOut(tween(200))
 
 /**
- * Back, by button or by a swipe from the edge. The system moves this animation with the finger: the page shrinks,
- * gets round corners and turns see-through, and the page it goes back to grows into place behind it. Even curves,
- * because the finger already gives the speed. The fade comes late, so the words of the two pages never mix for long.
+ * Back, by button or by a swipe from either edge. The system moves this animation with the finger: the page shrinks
+ * around its middle, blurs and turns see-through, and the page it goes back to is sharp behind it. Even curves,
+ * because the finger already gives the speed.
  */
 private const val POP_MS = 320
-val PopExit: ExitTransition = scaleOut(tween(POP_MS, easing = LinearEasing), targetScale = 0.8f, transformOrigin = TransformOrigin(0.72f, 0.5f)) +
-    fadeOut(tween(POP_MS, easing = CubicBezierEasing(0.7f, 0f, 0.95f, 0.4f)))
-val PopEnter: EnterTransition = scaleIn(tween(POP_MS, easing = EaseOut), initialScale = 0.94f) + fadeIn(tween(POP_MS, easing = EaseOut), initialAlpha = 0.3f)
+val PopExit: ExitTransition = scaleOut(tween(POP_MS, easing = LinearEasing), targetScale = 0.78f) + fadeOut(tween(POP_MS, easing = LinearEasing))
+val PopEnter: EnterTransition = scaleIn(tween(POP_MS, easing = EaseOut), initialScale = 0.96f) + fadeIn(tween(POP_MS, easing = EaseOut), initialAlpha = 0.5f)
 
-/** A page of the navigation: an opaque card, so what is behind it shows only when it shrinks. */
+/** A page of the navigation: an opaque card, so what is behind it shows only when it leaves. */
 @Composable
 fun AnimatedContentScope.PageCard(underStatusBar: Boolean = false, content: @Composable () -> Unit) {
-    val corner by transition.animateDp({ tween(POP_MS, easing = LinearEasing) }, label = "corner") { if (it == EnterExitState.PostExit) 40.dp else 0.dp }
+    /** 0 at rest, 1 when gone. */
+    val leaving by transition.animateFloat({ tween(POP_MS, easing = LinearEasing) }, label = "leaving") { if (it == EnterExitState.PostExit) 1f else 0f }
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer {
-                if (corner > 0.dp) {
-                    shape = RoundedCornerShape(corner)
+                if (leaving > 0f) {
+                    shape = RoundedCornerShape(40.dp * leaving)
                     clip = true
                 }
             }
-            .background(Tokens.Bg)
             .drawWithContent {
                 drawContent()
                 // A fine edge, so the shrinking page reads as a card and not as a smudge.
-                if (corner > 0.dp) drawRoundRect(Tokens.Accent.copy(alpha = 0.35f * (corner / 40.dp)), cornerRadius = CornerRadius(corner.toPx()), style = Stroke(1.5.dp.toPx()))
+                if (leaving > 0f) drawRoundRect(Tokens.Accent.copy(alpha = 0.4f * leaving), cornerRadius = CornerRadius(40.dp.toPx() * leaving), style = Stroke(1.5.dp.toPx()))
             }
+            // Blurred words do not fight with the sharp ones behind them. Android 12 and later; older phones only fade.
+            .graphicsLayer {
+                val radius = 14.dp.toPx() * leaving
+                renderEffect = if (radius >= 1f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(radius, radius, TileMode.Clamp) else null
+            }
+            .background(Tokens.Bg)
             .then(if (underStatusBar) Modifier else Modifier.statusBarsPadding()),
     ) { content() }
 }
