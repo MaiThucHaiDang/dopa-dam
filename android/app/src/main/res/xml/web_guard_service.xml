@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Optional second service: reads only the address bar of the browsers listed here (the keys of
+     URL_BAR_IDS), and receives no events of any other app. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/web_guard_description"
+    android:notificationTimeout="200"
+    android:packageNames="com.android.chrome,com.chrome.beta,com.brave.browser,com.microsoft.emmx,com.coccoc.trinhduyet,com.kiwibrowser.browser,com.vivaldi.browser,com.sec.android.app.sbrowser,org.mozilla.firefox,com.opera.browser,com.mi.globalbrowser,com.android.browser"
+    android:settingsActivity="com.dang.dopadam.MainActivity" />

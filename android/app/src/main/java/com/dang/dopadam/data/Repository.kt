@@ -19,8 +19,10 @@ import com.dang.dopadam.core.dayKey
 import com.dang.dopadam.core.takeCodePoints
 import com.dang.dopadam.core.activeRuleOccurrences
 import com.dang.dopadam.core.localTzOffsetMinutes
+import com.dang.dopadam.core.normalizeDomainInput
 import com.dang.dopadam.core.normalizeStudyRule
 import com.dang.dopadam.core.resolveStudy
+import com.dang.dopadam.logic.DEFAULT_SITE_DOMAINS
 import com.dang.dopadam.logic.Decision
 import com.dang.dopadam.logic.ErrorCode
 import com.dang.dopadam.logic.WarningPlan
@@ -40,6 +42,8 @@ import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 const val KIND_APP = "app"
+/** A website rule; the pattern is a host name. */
+const val KIND_DOMAIN = "domain"
 /** Long enough for the four-week statistics. */
 const val RETENTION_DAYS = 30
 
@@ -75,7 +79,10 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
 
     fun observeRules(): Flow<List<TagRuleEntity>> = db.tagRules().observeAll()
 
-    suspend fun appRule(pkg: String): TagRuleEntity? = db.tagRules().get(ruleId(KIND_APP, pkg))?.takeIf { !it.deleted }
+    suspend fun appRule(pkg: String): TagRuleEntity? = rule(KIND_APP, pkg)
+
+    private suspend fun rule(kind: String, pattern: String): TagRuleEntity? =
+        db.tagRules().get(ruleId(kind, pattern))?.takeIf { !it.deleted }
 
     suspend fun appRules(): Map<String, TagRuleEntity> = db.tagRules().byKind(KIND_APP).associateBy { it.pattern }
 
@@ -221,19 +228,28 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
 
     // ---- Options --------------------------------------------------------------
 
-    suspend fun setAppTag(pkg: String, tag: Tag?, confirmed: Boolean, now: Long): ErrorCode? = mutex.withLock {
-        val existing = appRule(pkg)
-        val error = checkTagChange(existing?.tag, tag?.id, confirmed, studyStatus(now).active)
-        if (error != null || existing?.tag == tag?.id) return@withLock error
-        val id = ruleId(KIND_APP, pkg)
-        val rule = if (tag == null) {
-            existing?.copy(deleted = true, updatedAt = now, dirty = true)
-        } else {
-            TagRuleEntity(id, KIND_APP, pkg, tag.id, existing?.delaySeconds, now, deleted = false, dirty = true)
-        }
-        rule?.let { db.tagRules().upsert(it) }
-        null
+    suspend fun setAppTag(pkg: String, tag: Tag?, confirmed: Boolean, now: Long): ErrorCode? =
+        setTag(KIND_APP, pkg, tag, confirmed, now)
+
+    suspend fun setDomainTag(pattern: String, tag: Tag?, confirmed: Boolean, now: Long): ErrorCode? {
+        val host = normalizeDomainInput(pattern) ?: return ErrorCode.INVALID
+        return setTag(KIND_DOMAIN, host, tag, confirmed, now)
     }
+
+    private suspend fun setTag(kind: String, pattern: String, tag: Tag?, confirmed: Boolean, now: Long): ErrorCode? =
+        mutex.withLock {
+            val existing = rule(kind, pattern)
+            val error = checkTagChange(existing?.tag, tag?.id, confirmed, studyStatus(now).active)
+            if (error != null || existing?.tag == tag?.id) return@withLock error
+            val id = ruleId(kind, pattern)
+            val rule = if (tag == null) {
+                existing?.copy(deleted = true, updatedAt = now, dirty = true)
+            } else {
+                TagRuleEntity(id, kind, pattern, tag.id, existing?.delaySeconds, now, deleted = false, dirty = true)
+            }
+            rule?.let { db.tagRules().upsert(it) }
+            null
+        }
 
     suspend fun setAppDelay(pkg: String, delaySeconds: Int?, confirmed: Boolean, now: Long): ErrorCode? = mutex.withLock {
         val existing = appRule(pkg) ?: return@withLock ErrorCode.INVALID
@@ -364,6 +380,20 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         prefs.defaultsApplied = true
     }
 
+    /**
+     * Once: tag the well-known entertainment sites. A site with any row, removed ones included, is left
+     * alone, so a removal that arrived through sync is respected.
+     */
+    suspend fun applyDefaultSites() = mutex.withLock {
+        if (prefs.defaultSitesApplied) return@withLock
+        val rules = DEFAULT_SITE_DOMAINS
+            .filter { db.tagRules().get(ruleId(KIND_DOMAIN, it)) == null }
+            // The oldest possible time: a rule the user made on another device always wins the sync over a default.
+            .map { TagRuleEntity(ruleId(KIND_DOMAIN, it), KIND_DOMAIN, it, Tag.ENTERTAINMENT.id, null, updatedAt = 1) }
+        db.tagRules().upsertAll(rules)
+        prefs.defaultSitesApplied = true
+    }
+
     /** `shownEventId` is the warning on screen right now: it stays open however old it is. */
     suspend fun prune(now: Long, shownEventId: String? = null) {
         db.events().closeAbandoned(before = abandonedBefore(now), keep = shownEventId.orEmpty())
@@ -388,6 +418,14 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
             "tv.twitch.android.app",
             "com.pinterest",
             "com.snapchat.android",
+            "com.instagram.barcelona",
+            "com.instagram.lite",
+            "com.zhiliaoapp.musically.go",
+            "com.google.android.youtube.tv",
+            "com.bstar.intl",
+            "com.fplay.activity",
+            "com.locket.Locket",
+            "com.tumblr",
         )
     }
 }

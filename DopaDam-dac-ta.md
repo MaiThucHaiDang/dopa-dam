@@ -25,7 +25,7 @@ Bản v1 là công cụ cá nhân: một người dùng duy nhất là chủ s�
 | App cho Android 8.0 trở lên | iOS, macOS, Linux |
 | Agent desktop cho Windows 10 và Windows 11 | Windows 7, 8.1 |
 | Extension cho Microsoft Edge | Chrome, Cốc Cốc, Brave, Firefox, Safari (trên Windows, các trình duyệt này được xử lý như app thường, FR01) |
-| Trên Android: chặn theo app (trình duyệt được coi là một app) | Chặn theo tên miền trong trình duyệt trên điện thoại; danh sách link được phép trên điện thoại |
+| Trên Android: chặn theo app; từ 0.2.1 thêm chặn theo tên miền trong trình duyệt, tùy chọn, bằng một quyền Trợ năng riêng chỉ đọc thanh địa chỉ | Danh sách link được phép trên điện thoại |
 | Hướng dẫn cấp quyền cho điện thoại Xiaomi / Redmi / POCO (HyperOS, MIUI) | Hướng dẫn riêng cho các hãng khác |
 | Một người dùng; đồng bộ giữa điện thoại và máy tính của người đó | Nhiều người dùng, tài khoản cho người khác, bảng xếp hạng |
 | Chế độ Học: bật tay, khung giờ cố định | Lập lịch công việc và kết nối Google Calendar: thuộc về TaskFlow, một ứng dụng riêng (mục 6) |

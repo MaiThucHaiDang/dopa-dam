@@ -57,7 +57,7 @@ import { applySettings, currentSettings, parseOptions } from "./settings";
 import type { KeyValueStore, Store } from "./storage";
 
 /** Change with every release that carries an APK. */
-const APK_URL = "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v0.2.0-beta.1/DopaDam-android.apk";
+const APK_URL = "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v0.2.1-beta.1/DopaDam-android.apk";
 
 export const GUIDE_FILE = "HUONG-DAN.md";
 

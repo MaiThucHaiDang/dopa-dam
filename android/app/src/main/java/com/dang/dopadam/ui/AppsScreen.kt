@@ -20,6 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,23 +41,33 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dang.dopadam.core.Tag
 import com.dang.dopadam.core.effectiveDelay
+import com.dang.dopadam.data.Repository
 import com.dang.dopadam.data.TagRuleEntity
+import com.dang.dopadam.logic.groupSites
 import com.dang.dopadam.service.InstalledApp
 import com.dang.dopadam.service.InstalledApps
+import com.dang.dopadam.service.Permissions
 import com.dang.dopadam.ui.theme.Tokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AppsScreen(vm: MainViewModel) {
+fun AppsScreen(vm: MainViewModel, openSites: () -> Unit) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val rules by vm.rules.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
+    val sites by vm.sites.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
+    val webGuard = remember(resumes) { Permissions.webGuardEnabled(context) }
 
     Column(Modifier.padding(horizontal = Tokens.SpaceMd)) {
         OutlinedTextField(
@@ -67,14 +79,17 @@ fun AppsScreen(vm: MainViewModel) {
                 .fillMaxWidth()
                 .padding(vertical = Tokens.SpaceSm),
         )
-        val list = apps
-        if (list == null) {
-            Muted("Đang tải danh sách app…")
-            return@Column
-        }
+        val list = apps.orEmpty()
+        // From the whole list, not only what the search shows.
+        val suggested = list.filter { !rules.containsKey(it.pkg) && (it.pkg in Repository.KNOWN_ENTERTAINMENT || it.isGame) }
         val filtered = list.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
         val (tagged, untagged) = filtered.partition { rules.containsKey(it.pkg) }
         LazyColumn {
+            item(key = "sites") { SitesCard(groupSites(sites.map { it.pattern }).size, webGuard, openSites) }
+            if (suggested.isNotEmpty()) {
+                item(key = "suggested") { SuggestionCard(suggested) { vm.tagSuggested(suggested) } }
+            }
+            if (apps == null) item(key = "loading") { Muted("Đang tải danh sách app…") }
             if (untagged.isNotEmpty()) {
                 item { SectionHeader("Chưa gán tag (${untagged.size})") }
                 items(untagged, key = { "u:" + it.pkg }) { app -> AppRow(app, null, null) { editing = app } }
@@ -102,6 +117,28 @@ fun AppsScreen(vm: MainViewModel) {
             onDelay = { seconds -> vm.setDelay(app, seconds) },
             onDismiss = { editing = null },
         )
+    }
+}
+
+@Composable
+private fun SitesCard(count: Int, enabled: Boolean, open: () -> Unit) {
+    SectionCard("Trang web trong trình duyệt", Modifier.padding(vertical = Tokens.SpaceXs)) {
+        Muted(
+            if (enabled) {
+                "Đang canh $count trang trong Chrome và trình duyệt khác."
+            } else {
+                "Chưa bật: mở YouTube bằng Chrome sẽ không bị hỏi."
+            },
+        )
+        OutlinedButton(onClick = open) { Text("Mở") }
+    }
+}
+
+@Composable
+private fun SuggestionCard(apps: List<InstalledApp>, tagAll: () -> Unit) {
+    SectionCard("Có ${apps.size} app giống giải trí hoặc game chưa gắn tag", Modifier.padding(vertical = Tokens.SpaceXs)) {
+        Muted(apps.joinToString(", ", limit = 5, truncated = "…") { it.label })
+        Button(onClick = tagAll) { Text("Gắn tag cho cả ${apps.size} app") }
     }
 }
 

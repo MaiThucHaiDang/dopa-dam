@@ -69,6 +69,20 @@
                 android:value="Keeps the DopaDam warning service alive so it can pause impulsive app opens." />
         </service>
 
+        <!-- Optional: website warnings in browsers. Off unless the user switches it on. -->
+        <service
+            android:name=".service.WebGuardService"
+            android:exported="true"
+            android:label="@string/web_guard_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/web_guard_service" />
+        </service>
+
         <receiver
             android:name=".service.ActivityTimerReceiver"
             android:exported="false" />

@@ -13,6 +13,11 @@ Bản thử nghiệm (pre-release) của DopaDam. Mỗi lần bạn mở một �
 
 Trên máy tính, hãy cài cả chương trình DopaDam và extension trình duyệt. Hai phần tự nối với nhau: chương trình canh các phần mềm, extension canh các trang web.
 
+## Mới trong 0.2.1
+
+- **Android, chặn web trong Chrome:** mở youtube.com, facebook.com… bằng trình duyệt cũng bị hỏi. Bật ở **Ứng dụng → Trang web trong trình duyệt**. Quyền này không bắt buộc và chỉ đọc thanh địa chỉ.
+- **Android, gợi ý gắn tag:** một chạm để gắn tag cho mọi app giải trí và game đang có trên máy.
+
 ## Cần biết trước
 
 - **Đồng bộ giữa các máy chưa bật** trong bản này. Mỗi thiết bị có dữ liệu riêng.

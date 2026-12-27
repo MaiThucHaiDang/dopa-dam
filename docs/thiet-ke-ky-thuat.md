@@ -207,6 +207,13 @@ Cấu trúc bảng nằm ở `supabase/migrations/`; `supabase/test/schema.test.
 
 **Giữ dữ liệu.** Nhật ký chặn và thời gian dùng được giữ 30 ngày trên agent và Android (đủ cho biểu đồ 4 tuần), 14 ngày trong extension (khi chạy riêng, không có agent); trên server dữ liệu được giữ đến khi người dùng bấm "Xóa dữ liệu trên server".
 
+**Chặn trang web trên Android (tùy chọn).** Dịch vụ Trợ năng thứ hai, `WebGuardService`, tách khỏi `GuardService` để ai không bật nó thì DopaDam vẫn không đọc gì trên màn hình (`GuardService` giữ `canRetrieveWindowContent="false"`).
+
+- `packageNames` trong `web_guard_service.xml` chỉ gồm các trình duyệt đã biết, nên hệ thống không gửi sự kiện của ứng dụng khác. Dịch vụ tìm đúng một view, thanh địa chỉ (`URL_BAR_IDS`), rút ra tên miền và báo cho `GuardService`. Địa chỉ không được lưu và không được gửi đi.
+- Tên miền khớp luật `domain` (dùng chung với máy tính khi đồng bộ) thì đối tượng của cảnh báo là tên miền trong luật, ví dụ `youtube.com`, nên bộ đếm và khoảng được phép tính riêng cho trang đó. Thoát thì mở `about:blank` trong chính trình duyệt đó.
+- Danh sách mặc định ghi với `updatedAt = 1`, nên luật người dùng đã đặt ở máy khác luôn thắng khi đồng bộ.
+- Giới hạn: trang có thể kịp hiện một thoáng; link được phép (mục 2.2) chưa áp dụng trên điện thoại; trình duyệt không có trong `URL_BAR_IDS` thì không nhận ra, khi đó gán tag Giải trí cho chính trình duyệt.
+
 ## 6. Bản Linux của agent
 
 Phần Rust của agent đã build và chạy test trên Linux, và chương trình đã được chạy thử ở chế độ ẩn (socket, `hello`, cầu nối). Việc theo dõi cửa sổ qua tiện ích GNOME Shell và X11, cùng cửa sổ cảnh báo, chưa được thử trên phiên thật; các mục đó nằm trong [checklist nghiệm thu](nghiem-thu.md).

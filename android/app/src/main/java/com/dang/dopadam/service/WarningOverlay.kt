@@ -3,7 +3,10 @@ package com.dang.dopadam.service
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +58,7 @@ class WarningOverlay(private val service: AccessibilityService, private val acti
 
     fun show() {
         if (root != null) return
+        val startedAt = SystemClock.uptimeMillis()
         val compose = ComposeView(service).apply {
             setContent { DopaTheme { WarningScreen(state.value, actions) } }
         }
@@ -89,8 +93,25 @@ class WarningOverlay(private val service: AccessibilityService, private val acti
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
+        logFirstDraw(frame, startedAt)
         windowManager.addView(frame, params)
         root = frame
+    }
+
+    /** How long the warning took to appear, for measuring on real phones. */
+    private fun logFirstDraw(frame: FrameLayout, startedAt: Long) {
+        frame.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+            private var logged = false
+
+            override fun onDraw() {
+                if (logged) return
+                logged = true
+                Log.i("DopaDam", "warning drawn after ${SystemClock.uptimeMillis() - startedAt} ms")
+                // A draw listener may not be removed from inside onDraw.
+                val listener = this
+                frame.post { frame.viewTreeObserver.removeOnDrawListener(listener) }
+            }
+        })
     }
 
     fun update(newState: WarningUiState) {

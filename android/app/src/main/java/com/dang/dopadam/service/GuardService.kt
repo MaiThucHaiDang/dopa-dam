@@ -9,9 +9,11 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Browser
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -19,8 +21,10 @@ import com.dang.dopadam.DopaDamApp
 import com.dang.dopadam.core.Settings
 import com.dang.dopadam.core.Tag
 import com.dang.dopadam.core.effectiveDelay
+import com.dang.dopadam.core.matchDomainRule
 import com.dang.dopadam.data.AllowWindowEntity
 import com.dang.dopadam.data.KIND_APP
+import com.dang.dopadam.data.KIND_DOMAIN
 import com.dang.dopadam.data.TagRuleEntity
 import com.dang.dopadam.logic.ACTIVITIES
 import com.dang.dopadam.logic.Decision
@@ -39,6 +43,7 @@ import kotlin.math.ceil
 /**
  * Watches which app comes to the front (window-state events only, never screen content) and covers
  * entertainment apps with the warning overlay. Also counts time per tag for the daily budget.
+ * Websites are covered the same way when the optional [WebGuardService] reports them ([onPage]).
  */
 class GuardService : AccessibilityService() {
     private val repo get() = (application as DopaDamApp).repository
@@ -48,16 +53,21 @@ class GuardService : AccessibilityService() {
 
     private var ignored: Set<String> = emptySet()
     private var rules: Map<String, TagRuleEntity> = emptyMap()
+    private var domainRules: List<TagRuleEntity> = emptyList()
+    /** Browser package to the host its address bar last showed. */
+    private val pages = HashMap<String, String?>()
     private var settings = Settings()
     private val windows = HashMap<String, AllowWindowEntity>()
 
+    /** The package in front, and what that counts as (see [targetOf]). */
     private var foreground: String? = null
+    private var current: Target? = null
     private var segmentStart = 0L
     private var lastFlush = 0L
     private var screenOn = true
 
     private var overlay: WarningOverlay? = null
-    private var overlayPkg: String? = null
+    private var overlayObj: String? = null
     private var overlayEventId: String? = null
     private var focusRequest: AudioFocusRequest? = null
     private var justExited: String? = null
@@ -77,7 +87,7 @@ class GuardService : AccessibilityService() {
                     screenOn = true
                     segmentStart = now
                 }
-                Intent.ACTION_USER_PRESENT -> foreground?.let { evaluate(it, now) }
+                Intent.ACTION_USER_PRESENT -> evaluate(now)
                 Intent.ACTION_PACKAGE_ADDED -> onPackageAdded(intent)
             }
         }
@@ -110,7 +120,13 @@ class GuardService : AccessibilityService() {
             IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        scope.launch { repo.observeRules().collect { list -> rules = list.filter { it.kind == KIND_APP }.associateBy { it.pattern } } }
+        scope.launch {
+            repo.observeRules().collect { list ->
+                rules = list.filter { it.kind == KIND_APP }.associateBy { it.pattern }
+                domainRules = list.filter { it.kind == KIND_DOMAIN }
+                retarget(System.currentTimeMillis())
+            }
+        }
         scope.launch { repo.observeSettings().collect { settings = it } }
         scope.launch { repo.allowWindows().forEach { windows[it.obj] = it } }
         Notifier.cancelAccessibilityLost(this)
@@ -159,29 +175,68 @@ class GuardService : AccessibilityService() {
     private fun onForeground(pkg: String, now: Long) {
         if (pkg == foreground) return
         flushUsage(now)
-        foreground?.let { tracker.leave(it, now) }
         foreground = pkg
         segmentStart = now
-        tracker.enter(pkg, now)
-        if (overlay != null && pkg != overlayPkg) {
-            // Left the warning with a system gesture instead of a button: counts as Thoát.
-            overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
-            dismissOverlay()
-        }
-        evaluate(pkg, now)
+        retarget(now)
     }
 
-    private fun blockedRule(pkg: String): TagRuleEntity? = rules[pkg]?.takeIf { Tag.fromId(it.tag)?.blocked == true }
+    /**
+     * What a package in front counts as: the app itself, or the blocked site open in it (the object is
+     * then the rule's pattern, the same name the computer uses). A blocked browser stays an app.
+     */
+    private fun targetOf(pkg: String): Target {
+        val own = rules[pkg]
+        if (isBlocked(own)) return Target(pkg, own)
+        val site = pages[pkg]?.let { host -> matchDomainRule(host, domainRules) { it.pattern } }
+        return if (site != null && isBlocked(site)) Target(site.pattern, site) else Target(pkg, own)
+    }
 
-    /** Shows the warning for pkg if it is blocked, not allowed right now, and its delay is over. */
-    private fun evaluate(pkg: String, now: Long) {
+    /** Call whenever the foreground package, a browser's page or the rules change. */
+    private fun retarget(now: Long) {
+        val next = foreground?.let(::targetOf)
+        val previous = current
+        if (next?.obj == previous?.obj) {
+            current = next
+        } else {
+            flushUsage(now)
+            previous?.let { tracker.leave(it.obj, now) }
+            current = next
+            next?.let { tracker.enter(it.obj, now) }
+            if (overlay != null && next?.obj != overlayObj) {
+                // Left the warning with a system gesture instead of a button: counts as Thoát.
+                overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
+                dismissOverlay()
+            }
+        }
+        evaluate(now)
+    }
+
+    private fun isBlocked(rule: TagRuleEntity?): Boolean = Tag.fromId(rule?.tag)?.blocked == true
+
+    /** Shows the warning for what is in front if it is blocked, not allowed right now, and its delay is over. */
+    private fun evaluate(now: Long) {
         if (!screenOn || overlay != null || !repo.prefs.protectionEnabled) return
-        val rule = blockedRule(pkg) ?: return
-        val window = windows[pkg]
+        val target = current ?: return
+        val rule = target.rule?.takeIf(::isBlocked) ?: return
+        val window = windows[target.obj]
         if (window != null && window.expiresAt > now) return
-        val delayMs = effectiveDelay(rule.delaySeconds, rule.tag, settings.tagDelays) * 1000L
-        if (!tracker.isDue(pkg, now, delayMs)) return
-        showWarning(pkg, rule.tag, now)
+        // The delay lets a game load; a website has none.
+        val delaySeconds = if (rule.kind == KIND_DOMAIN) 0 else effectiveDelay(rule.delaySeconds, rule.tag, settings.tagDelays)
+        if (!tracker.isDue(target.obj, now, delaySeconds * 1000L)) return
+        showWarning(target.obj, rule, now)
+    }
+
+    private fun reportPage(pkg: String, host: String?) {
+        if (pages[pkg] == host) return
+        val now = System.currentTimeMillis()
+        // Right after Thoát on a site the old page may still be there while the empty one opens.
+        if (host != null && now < justExitedUntil &&
+            matchDomainRule(host, domainRules) { it.pattern }?.pattern == justExited
+        ) {
+            return
+        }
+        pages[pkg] = host
+        if (pkg == foreground) retarget(now)
     }
 
     private fun onTick(now: Long) {
@@ -198,7 +253,7 @@ class GuardService : AccessibilityService() {
                 scope.launch { repo.removeAllowWindow(window.obj) }
             }
         }
-        foreground?.let { evaluate(it, now) }
+        evaluate(now)
         if (now - lastFlush >= 60_000) flushUsage(now)
         // While the phone is in use, sync about once a minute (the worker covers the rest).
         val app = application as DopaDamApp
@@ -208,35 +263,36 @@ class GuardService : AccessibilityService() {
     /** Adds the time since the last flush to the tag of the app in front (not while the warning covers it). */
     private fun flushUsage(now: Long) {
         lastFlush = now
-        val pkg = foreground
+        val target = current
         val start = segmentStart
         segmentStart = now
-        if (pkg == null || !screenOn || overlay != null || now <= start) return
-        val tag = rules[pkg]?.tag ?: return
+        if (target == null || !screenOn || overlay != null || now <= start) return
+        val tag = target.rule?.tag ?: return
         if (tag == Tag.IGNORE.id) return
         val seconds = (now - start) / 1000.0
         scope.launch { repo.addUsage(tag, seconds, now) }
     }
 
-    private fun showWarning(pkg: String, tag: String, now: Long) {
+    private fun showWarning(obj: String, rule: TagRuleEntity, now: Long) {
         flushUsage(now)
-        tracker.markWarned(pkg)
+        tracker.markWarned(obj)
         val eventId = UUID.randomUUID().toString()
-        val ov = WarningOverlay(this, actionsFor(pkg, eventId))
+        val browser = if (rule.kind == KIND_DOMAIN) foreground else null
+        val ov = WarningOverlay(this, actionsFor(obj, browser, eventId))
         overlay = ov
-        overlayPkg = pkg
+        overlayObj = obj
         overlayEventId = eventId
         shownEventId = eventId
         ov.show()
         requestAudioFocus()
         scope.launch {
-            val (_, plan) = repo.recordWarning(eventId, pkg, tag, now)
+            val (_, plan) = repo.recordWarning(eventId, obj, rule.tag, now)
             val budget = repo.budgetView(now)
             val study = repo.studyStatus(now)
             if (overlay !== ov) return@launch
             ov.update(
                 WarningUiState(
-                    appLabel = InstalledApps.label(this@GuardService, pkg),
+                    appLabel = InstalledApps.label(this@GuardService, obj),
                     countThisHour = plan.n + 1,
                     lockSeconds = plan.lockSeconds,
                     allowOptions = plan.allowOptions,
@@ -251,11 +307,12 @@ class GuardService : AccessibilityService() {
         }
     }
 
-    private fun actionsFor(pkg: String, eventId: String) = object : WarningActions {
+    /** [browser] is set when [obj] is a website open in it. */
+    private fun actionsFor(obj: String, browser: String?, eventId: String) = object : WarningActions {
         override fun exit() {
             val now = System.currentTimeMillis()
             scope.launch { repo.decide(eventId, Decision.EXIT, null, null, null, now) }
-            leaveToHome(pkg, now)
+            if (browser != null) leaveSite(obj, browser, now) else leaveToHome(obj, now)
         }
 
         override fun enter(minutes: Int) {
@@ -263,7 +320,7 @@ class GuardService : AccessibilityService() {
             scope.launch {
                 val error = repo.decide(eventId, Decision.ENTER, minutes, null, null, now)
                 if (error == null) {
-                    windows[pkg] = AllowWindowEntity(pkg, now + minutes * 60_000L)
+                    windows[obj] = AllowWindowEntity(obj, now + minutes * 60_000L)
                     segmentStart = System.currentTimeMillis()
                     dismissOverlay()
                 } else {
@@ -277,7 +334,12 @@ class GuardService : AccessibilityService() {
             scope.launch {
                 if (repo.decide(eventId, Decision.ALTERNATIVE, null, activity, minutes, now) != null) return@launch
                 val studyLabel = overlay?.current()?.studyLabel
-                leaveToHome(pkg, now)
+                if (browser != null) {
+                    leaveSite(obj, browser, now)
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                } else {
+                    leaveToHome(obj, now)
+                }
                 val endsAt = now + minutes * 60_000L
                 Notifier.timerRunning(this@GuardService, activity, endsAt)
                 ActivityTimer.schedule(this@GuardService, activity, minutes, studyLabel, endsAt)
@@ -291,17 +353,39 @@ class GuardService : AccessibilityService() {
         dismissOverlay()
         // We are sending the user home: stop treating the blocked app as the one in front right away,
         // otherwise the next tick could warn again before the home screen reports itself.
-        if (foreground == pkg) {
+        if (current?.obj == pkg) {
             tracker.leave(pkg, now)
+            current = null
             foreground = null
         }
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
+    /**
+     * Leaving a website. The tab would still show the page and opening the browser again would only
+     * warn again, so the browser gets an empty page on top.
+     */
+    private fun leaveSite(obj: String, browser: String, now: Long) {
+        justExited = obj
+        justExitedUntil = now + EXIT_GRACE_MS
+        dismissOverlay()
+        pages[browser] = null
+        // The time spent on the warning does not count as use of the site.
+        segmentStart = now
+        retarget(now)
+        val blank = Intent(Intent.ACTION_VIEW, Uri.parse("about:blank"))
+            .setPackage(browser)
+            .putExtra(Browser.EXTRA_APPLICATION_ID, packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(blank) }.onFailure { performGlobalAction(GLOBAL_ACTION_HOME) }
+        // A page that is still there after the grace time gets the warning again.
+        handler.postDelayed({ WebGuardService.recheck() }, EXIT_GRACE_MS + 200)
+    }
+
     private fun dismissOverlay() {
         overlay?.dismiss()
         overlay = null
-        overlayPkg = null
+        overlayObj = null
         overlayEventId = null
         shownEventId = null
         abandonAudioFocus()
@@ -335,6 +419,9 @@ class GuardService : AccessibilityService() {
         Notifier.newApp(this, pkg, InstalledApps.label(this, pkg))
     }
 
+    /** What the time and the warning belong to: a package, or a website's pattern. */
+    private data class Target(val obj: String, val rule: TagRuleEntity?)
+
     companion object {
         private const val TICK_MS = 2000L
         private const val EXIT_GRACE_MS = 1500L
@@ -349,5 +436,18 @@ class GuardService : AccessibilityService() {
 
         /** True while the system has the service connected (it can still be enabled but killed). */
         val isRunning: Boolean get() = instance?.get() != null
+
+        /** The address bar of [pkg] shows [host] (null: not a website). Main thread only. */
+        fun onPage(pkg: String, host: String?) {
+            instance?.get()?.reportPage(pkg, host)
+        }
+
+        /** Nobody watches the address bars any more, so what was known about them is stale. Main thread only. */
+        fun onWebGuardGone() {
+            instance?.get()?.run {
+                pages.clear()
+                retarget(System.currentTimeMillis())
+            }
+        }
     }
 }

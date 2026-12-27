@@ -19,7 +19,9 @@ import com.dang.dopadam.core.dayKey
 import com.dang.dopadam.core.localTzOffsetMinutes
 import com.dang.dopadam.data.BudgetView
 import com.dang.dopadam.data.InterceptEventEntity
+import com.dang.dopadam.data.Repository
 import com.dang.dopadam.data.KIND_APP
+import com.dang.dopadam.data.KIND_DOMAIN
 import com.dang.dopadam.data.TagRuleEntity
 import com.dang.dopadam.logic.ErrorCode
 import com.dang.dopadam.service.InstalledApp
@@ -45,6 +47,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val rules: StateFlow<Map<String, TagRuleEntity>> = repo.observeRules()
         .map { list -> list.filter { it.kind == KIND_APP }.associateBy { it.pattern } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Websites that are warned about. */
+    val sites: StateFlow<List<TagRuleEntity>> = repo.observeRules()
+        .map { list -> list.filter { it.kind == KIND_DOMAIN && Tag.fromId(it.tag)?.blocked == true } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val settings: StateFlow<Settings> = repo.observeSettings().stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
 
@@ -162,6 +169,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setTag(app: InstalledApp, tag: Tag?) = submit(
         if (tag == null) "Bỏ tag của ${app.label}: app này sẽ không bị cảnh báo nữa." else "Đổi ${app.label} sang tag ${tag.label}.",
     ) { confirmed -> repo.setAppTag(app.pkg, tag, confirmed, System.currentTimeMillis()) }
+
+    /** Tags every suggested app: the well-known ones as Giải trí, games as Game. */
+    fun tagSuggested(apps: List<InstalledApp>) = submit("Gắn tag cho ${apps.size} app.") { confirmed ->
+        val now = System.currentTimeMillis()
+        apps.firstNotNullOfOrNull { app ->
+            val tag = if (app.pkg in Repository.KNOWN_ENTERTAINMENT) Tag.ENTERTAINMENT else Tag.GAME
+            repo.setAppTag(app.pkg, tag, confirmed, now)
+        }
+    }
+
+    fun applyDefaultSites() {
+        viewModelScope.launch {
+            repo.applyDefaultSites()
+            syncSoon()
+        }
+    }
+
+    /** Guards [domains] (one site can have several) as Giải trí. */
+    fun addSite(name: String, domains: List<String>) = submit("Đổi $name sang tag ${Tag.ENTERTAINMENT.label}.") { confirmed ->
+        val now = System.currentTimeMillis()
+        domains.firstNotNullOfOrNull { repo.setDomainTag(it, Tag.ENTERTAINMENT, confirmed, now) }
+    }
+
+    fun removeSite(name: String, domains: List<String>) = submit("Gỡ $name: trang này sẽ không bị cảnh báo nữa.") { confirmed ->
+        val now = System.currentTimeMillis()
+        domains.firstNotNullOfOrNull { repo.setDomainTag(it, null, confirmed, now) }
+    }
 
     fun setDelay(app: InstalledApp, seconds: Int?) = submit("Tăng độ trễ cảnh báo của ${app.label}.") { confirmed ->
         repo.setAppDelay(app.pkg, seconds, confirmed, System.currentTimeMillis())

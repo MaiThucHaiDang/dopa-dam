@@ -36,7 +36,12 @@ Cần kiểm tra trên máy thật:
 - [x] Trên Linux (JDK 17 và Android SDK đặt trong `.toolchain/`): build debug và 54 unit test chạy qua, gồm các ca mới về đồng bộ theo trang, quy tắc khi `updated_at` bằng nhau, đọc cài đặt đồng bộ có giá trị hỏng, kiểm tra tùy chọn số phút, cắt nhãn theo điểm mã, theo dõi dịch vụ canh, và thẻ tiến bộ tuần.
 - [x] Chạy lại `android/e2e/emulator_test.py` trên máy ảo Android 14 với bản mới: đủ 10 bước, gồm cả phiên học và xác nhận khi kết thúc sớm. Bấm "Xóa nhật ký" khi đang trong phiên học thì app báo "Đang trong phiên học nên không chỉnh được". Thẻ "Tiến bộ tuần này" hiện đúng trên màn hình Thống kê.
 
+- [x] Máy ảo Android 14 có Chrome 113 và app YouTube thật (`python android/e2e/web_test.py`, 6 bước): mở thẳng app YouTube thì hiện câu hỏi; `example.com` không bị hỏi; `youtube.com` và `tiktok.com` trong Chrome bị hỏi; Thoát đưa tab về trang trắng và không hỏi lại; Vào 5 phút chỉ mở đúng trang đó. Câu hỏi được vẽ sau 11 đến 46 ms.
+- [x] Đồng hồ "Làm việc khác" (`python android/e2e/timer_test.py`): lời nhắc đến đúng giờ khi máy ngủ sâu và tiến trình đã bị tắt.
+
 Chưa kiểm tra được bằng máy (không có server thật và điện thoại thật):
+
+- [ ] Chặn web trong các trình duyệt khác Chrome (Cốc Cốc, Samsung Internet, Edge, Firefox, trình duyệt Xiaomi): mã view của thanh địa chỉ lấy từ tài liệu, chưa thử.
 
 - [ ] Đồng bộ trên Android sau các sửa đổi: kéo theo trang, đổi tài khoản, "Xóa dữ liệu trên server" rồi đăng nhập lại. Phần Room chỉ được kiểm bằng cách đọc mã.
 - [ ] Thông báo "dịch vụ canh không chạy" khi quyền Trợ năng vẫn bật mà dịch vụ không được gắn (trường hợp Xiaomi).

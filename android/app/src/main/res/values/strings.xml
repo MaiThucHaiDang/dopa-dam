@@ -3,6 +3,8 @@
     <string name="app_name">DopaDam</string>
     <string name="accessibility_label">DopaDam bảo vệ</string>
     <string name="accessibility_description">DopaDam dùng quyền Trợ năng chỉ để biết app nào vừa được mở, rồi hiện màn hình cảnh báo trước các app bạn gắn tag Giải trí hoặc Game. DopaDam không đọc nội dung màn hình, tin nhắn hay mật khẩu.</string>
+    <string name="web_guard_label">DopaDam chặn web</string>
+    <string name="web_guard_description">Không bắt buộc. DopaDam đọc đúng một thứ: thanh địa chỉ của trình duyệt, để hiện cảnh báo khi bạn mở trang giải trí. DopaDam không đọc nội dung trang, không lưu và không gửi địa chỉ trang đi đâu.</string>
     <string name="channel_guard">Bảo vệ đang chạy</string>
     <string name="channel_alerts">Nhắc nhở</string>
 </resources>

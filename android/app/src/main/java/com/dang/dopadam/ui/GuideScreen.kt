@@ -78,11 +78,12 @@ private fun ManualStep(key: String, title: String, detail: String, open: (() -> 
 
 /** FR13 and spec section 7: permission checklist, Xiaomi steps and how the app works. */
 @Composable
-fun GuideScreen() {
+fun GuideScreen(openSites: () -> Unit) {
     val context = LocalContext.current
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
     val accessibility = remember(resumes) { Permissions.accessibilityEnabled(context) }
+    val webGuard = remember(resumes) { Permissions.webGuardEnabled(context) }
     val notifications = remember(resumes) { Permissions.notificationsAllowed(context) }
     val battery = remember(resumes) { Permissions.batteryUnrestricted(context) }
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumes++ }
@@ -111,6 +112,12 @@ fun GuideScreen() {
             CheckRow("Chạy nền không giới hạn pin", battery, "Để hệ thống không tắt DopaDam khi tiết kiệm pin.") {
                 context.tryStart(Permissions.batteryExemption(context), Permissions.appDetails(context))
             }
+            CheckRow(
+                "Chặn web trong trình duyệt (không bắt buộc)",
+                webGuard,
+                "Để mở YouTube hay Facebook bằng Chrome cũng bị hỏi. Chỉ đọc thanh địa chỉ của trình duyệt.",
+                openSites,
+            )
         }
 
         if (Permissions.mayNeedRestrictedSettings()) {

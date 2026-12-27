@@ -42,6 +42,7 @@ import com.dang.dopadam.ui.GuideScreen
 import com.dang.dopadam.ui.MainViewModel
 import com.dang.dopadam.ui.OverviewScreen
 import com.dang.dopadam.ui.SettingsScreen
+import com.dang.dopadam.ui.SitesScreen
 import com.dang.dopadam.ui.StatsScreen
 import com.dang.dopadam.ui.StudyScreen
 import com.dang.dopadam.ui.theme.DopaTheme
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
         const val ROUTE_APPS = "apps"
         const val ROUTE_SETTINGS = "settings"
         const val ROUTE_GUIDE = "guide"
+        const val ROUTE_SITES = "sites"
     }
 }
 
@@ -143,11 +145,12 @@ private fun App(vm: MainViewModel, requestedRoute: String?, onRouteHandled: () -
             }
             composable(MainActivity.ROUTE_STUDY) { StudyScreen(vm) }
             composable(MainActivity.ROUTE_STATS) { StatsScreen(vm) }
-            composable(MainActivity.ROUTE_APPS) { AppsScreen(vm) }
+            composable(MainActivity.ROUTE_APPS) { AppsScreen(vm, openSites = { nav.navigate(MainActivity.ROUTE_SITES) }) }
+            composable(MainActivity.ROUTE_SITES) { SitesScreen(vm) }
             composable(MainActivity.ROUTE_SETTINGS) {
                 SettingsScreen(vm, openGuide = { nav.navigate(MainActivity.ROUTE_GUIDE) }, accountSection = { AccountSection(vm) })
             }
-            composable(MainActivity.ROUTE_GUIDE) { GuideScreen() }
+            composable(MainActivity.ROUTE_GUIDE) { GuideScreen(openSites = { nav.navigate(MainActivity.ROUTE_SITES) }) }
         }
     }
 

@@ -22,6 +22,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_DEFAULTS, false)
         set(value) = sp.edit().putBoolean(KEY_DEFAULTS, value).apply()
 
+    var defaultSitesApplied: Boolean
+        get() = sp.getBoolean(KEY_DEFAULT_SITES, false)
+        set(value) = sp.edit().putBoolean(KEY_DEFAULT_SITES, value).apply()
+
     /** Xiaomi steps cannot be detected by the app, so the user ticks them off by hand. */
     fun manualStepDone(step: String): Boolean = sp.getBoolean("step:$step", false)
 
@@ -39,5 +43,6 @@ class Prefs(context: Context) {
         const val KEY_DEVICE = "deviceId"
         const val KEY_PROTECTION = "protectionEnabled"
         const val KEY_DEFAULTS = "defaultsApplied"
+        const val KEY_DEFAULT_SITES = "defaultSitesApplied"
     }
 }

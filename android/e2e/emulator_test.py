@@ -141,16 +141,18 @@ def main():
         tap("Ứng dụng", exact=True)
         find("Chưa gán tag")
         screenshot(args.shots, "02-apps.png")
+        # Search first: on a phone with many apps the row is below the fold.
+        tap("Tìm app")
+        shell("input text Sett")
+        time.sleep(1.5)
         tap("Settings", exact=True)
         tap("Giải trí", exact=True)
         screenshot(args.shots, "03-tag-dialog.png")
         tap("Lưu tag", exact=True)
-        tap("Tìm app")
-        shell("input text Sett")
-        time.sleep(1.5)
         find("Đã gán tag (1)")
         find("Giải trí", exact=True)
-        shell("input keyevent KEYCODE_BACK")  # hide the keyboard
+        if "mInputShown=true" in shell("dumpsys input_method", check=False):
+            shell("input keyevent KEYCODE_BACK")
 
     check("tag the Settings app as Giải trí", tag_settings)
 

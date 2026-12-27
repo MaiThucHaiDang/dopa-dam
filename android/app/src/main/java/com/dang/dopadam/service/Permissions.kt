@@ -15,10 +15,15 @@ import androidx.core.content.ContextCompat
 
 /** Status of everything DopaDam needs on the phone, and the settings screens that fix each one. */
 object Permissions {
-    fun accessibilityEnabled(context: Context): Boolean {
+    fun accessibilityEnabled(context: Context): Boolean = serviceEnabled(context, GuardService::class.java)
+
+    /** The optional website service. */
+    fun webGuardEnabled(context: Context): Boolean = serviceEnabled(context, WebGuardService::class.java)
+
+    private fun serviceEnabled(context: Context, service: Class<*>): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             ?: return false
-        val mine = ComponentName(context, GuardService::class.java)
+        val mine = ComponentName(context, service)
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == mine }
     }
 

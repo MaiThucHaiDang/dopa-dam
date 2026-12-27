@@ -70,6 +70,16 @@ class VectorsTest {
     }
 
     @Test
+    fun domain() {
+        val v = load("domain.json")
+        val rules = v.getJSONArray("rules").objects().map { it.getString("pattern") to it.getString("tag") }
+        for (c in v.getJSONArray("cases").objects()) {
+            val host = c.getString("host")
+            assertEquals(host, c.stringOrNull("expected"), matchDomainRule(host, rules) { it.first }?.second)
+        }
+    }
+
+    @Test
     fun friction() {
         val v = load("friction.json")
         for (c in v.getJSONArray("tagCases").objects()) {
