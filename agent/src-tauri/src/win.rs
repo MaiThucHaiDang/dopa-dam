@@ -225,6 +225,20 @@ pub fn show_topmost_no_activate(raw: isize) {
     }
 }
 
+/// Hides a window shown with [`show_topmost_no_activate`]: the window library does not know it is visible, so its
+/// own `hide` does nothing.
+pub fn hide_window(raw: isize) {
+    use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
+    unsafe {
+        let _ = ShowWindow(hwnd(raw), SW_HIDE);
+    }
+}
+
+pub fn is_visible(raw: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::IsWindowVisible;
+    unsafe { IsWindowVisible(hwnd(raw)).as_bool() }
+}
+
 /// Physical-pixel rectangle (x, y, width, height) of the monitor showing the window.
 pub fn monitor_rect(raw: isize) -> (i32, i32, i32, i32) {
     unsafe {

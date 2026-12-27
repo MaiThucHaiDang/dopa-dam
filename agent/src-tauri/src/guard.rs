@@ -568,6 +568,11 @@ fn update_hud(state: &Shared, now: i64) {
             return;
         }
         if g.hud == view {
+            #[cfg(windows)]
+            if view.is_some() {
+                drop(g);
+                keep_hud_visible(state);
+            }
             return;
         }
         g.hud = view.clone();
@@ -858,8 +863,23 @@ fn present_hud(state: &Shared, view: &HudView) {
     }
 }
 
+/// The window library may hide the small window again when it applies a pending change of its own.
+#[cfg(windows)]
+fn keep_hud_visible(state: &Shared) {
+    if let Some(Ok(hwnd)) = state.app.get_webview_window("toast").map(|w| w.hwnd()) {
+        if !platform::is_visible(hwnd.0 as isize) {
+            platform::show_topmost_no_activate(hwnd.0 as isize);
+        }
+    }
+}
+
 fn hide_hud(state: &Shared) {
     if let Some(window) = state.app.get_webview_window("toast") {
+        #[cfg(windows)]
+        if let Ok(hwnd) = window.hwnd() {
+            platform::hide_window(hwnd.0 as isize);
+        }
+        #[cfg(not(windows))]
         let _ = window.hide();
         let _ = window.emit_to("toast", "hud:hide", ());
     }
