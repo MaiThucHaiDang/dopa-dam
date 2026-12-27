@@ -18,12 +18,14 @@ import com.dang.dopadam.core.Tag
 import com.dang.dopadam.core.dayKey
 import com.dang.dopadam.core.localTzOffsetMinutes
 import com.dang.dopadam.data.BudgetView
+import com.dang.dopadam.data.DamState
 import com.dang.dopadam.data.InterceptEventEntity
 import com.dang.dopadam.data.Repository
 import com.dang.dopadam.data.KIND_APP
 import com.dang.dopadam.data.KIND_DOMAIN
 import com.dang.dopadam.data.TagRuleEntity
 import com.dang.dopadam.logic.ErrorCode
+import com.dang.dopadam.service.GuardService
 import com.dang.dopadam.service.InstalledApp
 import com.dang.dopadam.service.InstalledApps
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +70,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _today = MutableStateFlow(TodaySummary(0, 0, null, StudyStatus.NONE))
     val today: StateFlow<TodaySummary> = _today.asStateFlow()
 
+    private val _dam = MutableStateFlow(DamState())
+    val dam: StateFlow<DamState> = _dam.asStateFlow()
+
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
@@ -105,6 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             study = repo.studyStatus(now),
         )
         _protection.value = repo.prefs.protectionEnabled
+        _dam.value = repo.damState(now)
     }
 
     fun dismissMessage() {
@@ -195,6 +201,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun removeSite(name: String, domains: List<String>) = submit("Gỡ $name: trang này sẽ không bị cảnh báo nữa.") { confirmed ->
         val now = System.currentTimeMillis()
         domains.firstNotNullOfOrNull { repo.setDomainTag(it, null, confirmed, now) }
+    }
+
+    /** During the first start: nothing is protected yet, so taking an app off the list needs no confirmation. */
+    fun pickFirst(app: InstalledApp, guard: Boolean) {
+        viewModelScope.launch {
+            repo.setAppTag(app.pkg, if (!guard) null else if (app.isGame) Tag.GAME else Tag.ENTERTAINMENT, confirmed = true, System.currentTimeMillis())
+        }
+    }
+
+    fun setFirstBudget(minutes: Int) {
+        viewModelScope.launch {
+            repo.setSettings(settings.value.copy(budgetMinutes = minutes), confirmed = true, System.currentTimeMillis())
+            refreshToday()
+        }
+    }
+
+    fun closeGate(obj: String) {
+        viewModelScope.launch { GuardService.closeGateOf(obj) || repo.removeAllowWindow(obj).let { true } }
     }
 
     fun setDelay(app: InstalledApp, seconds: Int?) = submit("Tăng độ trễ cảnh báo của ${app.label}.") { confirmed ->

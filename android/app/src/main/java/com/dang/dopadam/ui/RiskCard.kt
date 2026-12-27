@@ -62,7 +62,7 @@ fun RiskHoursCard(vm: MainViewModel) {
     LaunchedEffect(Unit) { heat = app.repository.riskHeatmap(System.currentTimeMillis(), HEAT_DAYS) }
     val windows = settings.riskWindows
 
-    SectionCard("Giờ nguy cơ") {
+    SectionCard("Bạn hay sa vào lúc nào") {
         Muted("4 tuần gần nhất. Ô càng đậm, bạn càng hay mở giải trí vào giờ đó.")
         val cells = heat
         if (cells == null) {

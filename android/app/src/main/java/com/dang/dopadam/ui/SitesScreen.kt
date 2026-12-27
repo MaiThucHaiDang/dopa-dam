@@ -43,7 +43,7 @@ import com.dang.dopadam.ui.theme.Tokens
 /** Websites in the phone's browsers: the optional permission and the list of sites to warn about. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SitesScreen(vm: MainViewModel) {
+fun SitesContent(vm: MainViewModel) {
     val context = LocalContext.current
     val sites by vm.sites.collectAsStateWithLifecycle()
     var resumes by remember { mutableIntStateOf(0) }
@@ -53,14 +53,6 @@ fun SitesScreen(vm: MainViewModel) {
     var input by rememberSaveable { mutableStateOf("") }
     var invalid by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.applyDefaultSites() }
-
-    Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(Tokens.SpaceMd),
-        verticalArrangement = Arrangement.spacedBy(Tokens.SpaceMd),
-    ) {
-        Text("Trang web trong trình duyệt", style = MaterialTheme.typography.headlineSmall)
 
         SectionCard("Chặn trang web") {
             Muted("Mở trang giải trí trong Chrome hoặc trình duyệt khác thì cũng hiện câu hỏi như khi mở app.")
@@ -129,5 +121,4 @@ fun SitesScreen(vm: MainViewModel) {
         }
 
         Muted("Trang có thể bắt đầu tải một lúc rồi câu hỏi mới hiện. Lượt cho vào trên máy tính không được tính ở điện thoại.")
-    }
 }

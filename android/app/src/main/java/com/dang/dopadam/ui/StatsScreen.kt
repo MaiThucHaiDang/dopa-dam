@@ -43,10 +43,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dang.dopadam.DopaDamApp
+import com.dang.dopadam.data.DamState
 import com.dang.dopadam.data.DayStat
+import com.dang.dopadam.logic.OpenedMost
 import com.dang.dopadam.logic.WeeklyProgress
 import com.dang.dopadam.logic.progressRows
 import com.dang.dopadam.logic.weeklyProgress
+import com.dang.dopadam.service.InstalledApps
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dang.dopadam.ui.theme.Tokens
 import kotlin.math.floor
 import kotlin.math.log10
@@ -82,10 +88,12 @@ fun StatsScreen(vm: MainViewModel) {
     var stats by remember { mutableStateOf<List<DayStat>?>(null) }
     var budget by remember { mutableIntStateOf(0) }
     var weeks by remember { mutableStateOf(false) }
+    var most by remember { mutableStateOf<List<OpenedMost>>(emptyList()) }
     LaunchedEffect(Unit) {
         val now = System.currentTimeMillis()
         stats = app.repository.stats(now, 28)
         budget = app.repository.settings().budgetMinutes
+        most = app.repository.openedMost(now)
     }
     val all = stats ?: return
     val buckets = if (weeks) {
@@ -96,16 +104,17 @@ fun StatsScreen(vm: MainViewModel) {
     val labels = buckets.map { it.label }
     fun sum(b: Bucket, f: (DayStat) -> Double) = b.days.sumOf(f)
 
-    Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(Tokens.SpaceMd),
-        verticalArrangement = Arrangement.spacedBy(Tokens.SpaceMd),
-    ) {
-        Text("Thống kê", style = MaterialTheme.typography.headlineSmall)
-        Muted("Gộp mọi thiết bị đã đồng bộ. Mục tiêu: tỉ lệ Thoát tăng dần, số giây đến lúc Thoát giảm dần.")
-        if (all.isNotEmpty()) ProgressCard(weeklyProgress(all, all.last().day))
-        RiskHoursCard(vm)
+    val dam by vm.dam.collectAsStateWithLifecycle()
+    var view by rememberSaveable { mutableIntStateOf(0) }
+    TabPage("Thống kê") {
+        Segments(listOf("Tổng quan", "Biểu đồ"), view) { view = it }
+        if (view == 0) {
+            WeekCard(dam)
+            if (all.isNotEmpty()) ProgressCard(weeklyProgress(all, all.last().day))
+            OpenedMostCard(most)
+            Muted("Gộp mọi thiết bị đã đồng bộ, 4 tuần gần nhất.")
+            return@TabPage
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
             FilterChip(selected = !weeks, onClick = { weeks = false }, label = { Text("14 ngày") })
             FilterChip(selected = weeks, onClick = { weeks = true }, label = { Text("4 tuần") })
@@ -147,10 +156,70 @@ fun StatsScreen(vm: MainViewModel) {
     }
 }
 
+/** Seven small reservoirs: how full each day got. */
+@Composable
+private fun WeekCard(dam: DamState) {
+    SectionCard("Bảy ngày qua") {
+        val names = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
+        val description = dam.week.joinToString("; ") { (day, minutes) -> "${shortDay(day)}: ${minutes.toInt()} phút" }
+        Row(Modifier.fillMaxWidth().semantics { contentDescription = description }, horizontalArrangement = Arrangement.SpaceBetween) {
+            for ((day, minutes) in dam.week) {
+                val before = day < dam.firstDay
+                val level = if (dam.budgetMinutes > 0) (minutes / dam.budgetMinutes).toFloat() else 0f
+                val over = level > 1f
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Canvas(Modifier.size(width = 30.dp, height = 74.dp)) {
+                        val r = CornerRadius(8.dp.toPx())
+                        drawRoundRect(Tokens.SurfaceRaised, cornerRadius = r)
+                        if (!before) {
+                            val h = size.height * level.coerceIn(0.04f, 1f)
+                            clipPath(Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, r)) }) {
+                                drawRect(if (over) Tokens.Danger else Tokens.Accent, Offset(0f, size.height - h), Size(size.width, h))
+                                drawLine(Tokens.Foam.copy(alpha = 0.8f), Offset(0f, size.height - h), Offset(size.width, size.height - h), 2.dp.toPx())
+                            }
+                        }
+                    }
+                    Text(names[java.time.LocalDate.parse(day).dayOfWeek.value - 1], style = MaterialTheme.typography.labelMedium, color = if (before) Tokens.TextFaint else Tokens.TextMuted)
+                }
+            }
+        }
+        Text(
+            when {
+                dam.budgetMinutes <= 0 -> "Đặt ngân sách mỗi ngày trong Tôi → Mức cản trở để giữ chuỗi ngày."
+                dam.streak == 0 -> "Hôm nay tràn đập rồi. Mai xây lại."
+                else -> "Giữ đập ${dam.streak} ngày liền. Dài nhất: ${dam.bestStreak} ngày."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun OpenedMostCard(most: List<OpenedMost>) {
+    val context = LocalContext.current
+    SectionCard("Hay gõ cửa nhất") {
+        if (most.isEmpty()) Muted("Chưa có lần nào. Đập đang buồn ngủ.")
+        val top = most.maxOfOrNull { it.opens } ?: 1
+        for (m in most) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(InstalledApps.label(context, m.obj), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Muted("${m.opens} lần · quay đầu ${(m.exitRate * 100).toInt()}%")
+                }
+                LevelBar(m.opens.toFloat() / top)
+            }
+        }
+    }
+}
+
 /** "Tiến bộ tuần này": the last 7 days against the 7 before (rules in logic/Progress.kt). */
 @Composable
 private fun ProgressCard(p: WeeklyProgress) {
     SectionCard("Tiến bộ tuần này") {
+        if (!p.enough) {
+            Muted("Cần ít nhất 5 lần tường rơi trong mỗi tuần để so sánh. Tuần này: ${p.thisWeek.total}, tuần trước: ${p.lastWeek.total}.")
+            return@SectionCard
+        }
         Muted("7 ngày gần nhất so với 7 ngày trước đó.")
         for (row in progressRows(p)) {
             Column {

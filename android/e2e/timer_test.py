@@ -12,7 +12,7 @@ from emulator_test import PKG, TARGET_PKG, adb, overlay_visible, shell
 LATE_LIMIT_S = 10
 # Positions on the 1080x2340 pixel_5 screen. uiautomator cannot be used here: it suspends accessibility services while it
 # runs, which takes the warning off the screen.
-ALTERNATIVE, PUSH_UPS, MINUS, START = (350, 1432), (536, 736), (146, 934), (208, 1133)
+ALTERNATIVE, PUSH_UPS, MINUS, START = (320, 2100), (540, 1047), (226, 1400), (540, 1583)
 
 
 def notification(text):

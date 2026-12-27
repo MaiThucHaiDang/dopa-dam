@@ -95,5 +95,9 @@
         <receiver
             android:name=".service.ActivityTimerReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".service.CloseGateReceiver"
+            android:exported="false" />
     </application>
 </manifest>

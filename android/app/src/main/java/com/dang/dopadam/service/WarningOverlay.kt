@@ -1,105 +1,40 @@
 package com.dang.dopadam.service
 
 import android.accessibilityservice.AccessibilityService
-import android.graphics.PixelFormat
-import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.ViewTreeObserver
-import android.view.WindowManager
-import android.widget.FrameLayout
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.ComposeView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.dang.dopadam.ui.theme.DopaTheme
+import com.dang.dopadam.ui.dam.OPENING_MS
+import com.dang.dopadam.ui.dam.Opening
+import com.dang.dopadam.ui.dam.motionAllowed
 import com.dang.dopadam.ui.warning.WarningActions
 import com.dang.dopadam.ui.warning.WarningScreen
 import com.dang.dopadam.ui.warning.WarningUiState
 
-/** Lifecycle for a Compose view living in a window that has no Activity. One per overlay. */
-private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
-    private val registry = LifecycleRegistry(this)
-    private val savedState = SavedStateRegistryController.create(this)
-    override val lifecycle: Lifecycle get() = registry
-    override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
-    override val viewModelStore = ViewModelStore()
-
-    fun start() {
-        savedState.performRestore(null)
-        registry.currentState = Lifecycle.State.RESUMED
-    }
-
-    fun destroy() {
-        registry.currentState = Lifecycle.State.DESTROYED
-        viewModelStore.clear()
-    }
-}
-
-/**
- * The warning drawn as an accessibility overlay: it appears above the app immediately and needs no
- * "draw over other apps" permission. Back, Enter and Esc all mean Thoát.
- */
+/** The wall in front of an app. Back, Enter and Esc all mean Thoát. */
 class WarningOverlay(private val service: AccessibilityService, private val actions: WarningActions) {
-    private val windowManager = service.getSystemService(WindowManager::class.java)
-    private val owner = OverlayOwner()
     private val state = mutableStateOf<WarningUiState?>(null)
-    private var root: FrameLayout? = null
+    private val opening = mutableStateOf<Opening?>(null)
+    private val window = ComposeOverlay(service, ComposeOverlay.fullScreen(), ::onKey) { WarningScreen(state.value, actions, opening.value) }
+
+    private fun onKey(event: KeyEvent): Boolean {
+        if (event.keyCode !in EXIT_KEYS) return false
+        if (event.action == KeyEvent.ACTION_UP && opening.value == null) actions.exit()
+        return true
+    }
 
     fun show() {
-        if (root != null) return
-        val startedAt = SystemClock.uptimeMillis()
-        val compose = ComposeView(service).apply {
-            setContent { DopaTheme { WarningScreen(state.value, actions) } }
-        }
-        val frame = object : FrameLayout(service) {
-            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                if (event.keyCode in EXIT_KEYS) {
-                    if (event.action == KeyEvent.ACTION_UP) actions.exit()
-                    return true
-                }
-                return super.dispatchKeyEvent(event)
-            }
-        }
-        frame.addView(compose)
-        frame.setViewTreeLifecycleOwner(owner)
-        frame.setViewTreeSavedStateRegistryOwner(owner)
-        frame.setViewTreeViewModelStoreOwner(owner)
-        owner.start()
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.OPAQUE,
-        ).apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                fitInsetsTypes = 0
-            } else {
-                @Suppress("DEPRECATION")
-                flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-        logFirstDraw(frame, startedAt)
-        windowManager.addView(frame, params)
-        root = frame
+        logFirstDraw(SystemClock.uptimeMillis())
+        window.show()
     }
 
-    /** How long the warning took to appear, for measuring on real phones. */
-    private fun logFirstDraw(frame: FrameLayout, startedAt: Long) {
+    /** How long the user looked at the app before the wall covered it, for measuring on real phones. */
+    private fun logFirstDraw(startedAt: Long) {
+        val frame = window.view
         frame.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
             private var logged = false
 
@@ -107,9 +42,8 @@ class WarningOverlay(private val service: AccessibilityService, private val acti
                 if (logged) return
                 logged = true
                 Log.i("DopaDam", "warning drawn after ${SystemClock.uptimeMillis() - startedAt} ms")
-                // A draw listener may not be removed from inside onDraw.
-                val listener = this
-                frame.post { frame.viewTreeObserver.removeOnDrawListener(listener) }
+                // Not allowed to remove the listener while the frame is being drawn.
+                frame.post { frame.viewTreeObserver.removeOnDrawListener(this) }
             }
         })
     }
@@ -120,10 +54,19 @@ class WarningOverlay(private val service: AccessibilityService, private val acti
 
     fun current(): WarningUiState? = state.value
 
-    fun dismiss() {
-        root?.let { runCatching { windowManager.removeView(it) } }
-        root = null
-        owner.destroy()
+    /**
+     * Takes the wall away. With [how], it opens first: from then on the window passes touches through, and it is
+     * gone after [OPENING_MS] whatever happens to this object's owner.
+     */
+    fun dismiss(how: Opening? = null) {
+        if (how == null || !motionAllowed(service)) {
+            window.dismiss()
+            return
+        }
+        opening.value = how
+        window.params.flags = window.params.flags or ComposeOverlay.PASS_THROUGH
+        window.update()
+        Handler(Looper.getMainLooper()).postDelayed(window::dismiss, OPENING_MS)
     }
 
     private companion object {

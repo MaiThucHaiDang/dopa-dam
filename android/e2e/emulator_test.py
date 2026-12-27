@@ -132,24 +132,27 @@ def main():
 
     def open_app():
         shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
-        find("Tổng quan", timeout=60)
+        find("Tiếp tục", timeout=60)  # the introduction, on a first start
+        screenshot(args.shots, "00-introduction.png")
+        tap("Bỏ qua", exact=True)
+        find("Canh giữ")
         screenshot(args.shots, "01-overview.png")
 
     check("app opens on the overview", open_app)
 
     def tag_settings():
-        tap("Ứng dụng", exact=True)
-        find("Chưa gán tag")
+        tap("Canh giữ", exact=True)
+        find("Chưa gắn tag")
         screenshot(args.shots, "02-apps.png")
         # Search first: on a phone with many apps the row is below the fold.
-        tap("Tìm app")
+        tap("Tìm ứng dụng")
         shell("input text Sett")
         time.sleep(1.5)
         tap("Settings", exact=True)
         tap("Giải trí", exact=True)
         screenshot(args.shots, "03-tag-dialog.png")
         tap("Lưu tag", exact=True)
-        find("Đã gán tag (1)")
+        find("Đang canh (1)")
         find("Giải trí", exact=True)
         if "mInputShown=true" in shell("dumpsys input_method", check=False):
             shell("input keyevent KEYCODE_BACK")
@@ -184,14 +187,13 @@ def main():
     def counted():
         # Open straight on the overview tab (the app may still show the app list with the keyboard up).
         shell(f"am start -n {PKG}/.MainActivity --es route overview")
-        find("Bị chặn", exact=True, timeout=30)
+        find("lần quay đầu", exact=True, timeout=30)
         time.sleep(1)
         screenshot(args.shots, "05-overview-after.png")
         nodes = [t for t, _, _, _ in dump_ui()]
-        i = nodes.index("Bị chặn")
-        j = nodes.index("Chọn Thoát")
-        if nodes[i + 1] != "1" or nodes[j + 1] != "1":
-            raise AssertionError(f"expected 1 warning and 1 exit, screen shows {nodes[i:i + 4]}")
+        i = nodes.index("lần quay đầu")
+        if nodes[i - 1] != "1/1":
+            raise AssertionError(f"expected 1 exit out of 1 warning, screen shows {nodes[i - 1]}")
 
     check("the warning and the exit are counted", counted)
 
@@ -210,12 +212,12 @@ def main():
 
     def start_study():
         shell(f"am start -n {PKG}/.MainActivity --es route study")
-        find("Khung giờ cố định", timeout=30)
+        find("Lịch học cố định", timeout=30)
         tap("Học gì?")
         shell("input text OnThi")
         shell("input keyevent KEYCODE_BACK")  # hide the keyboard
         time.sleep(1)
-        tap("Học 25 phút", exact=True)
+        tap("Chạy tuabin", exact=True)
         find("Đang học: OnThi")
         screenshot(args.shots, "07-study.png")
 

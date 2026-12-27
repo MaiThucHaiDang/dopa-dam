@@ -36,7 +36,7 @@ import com.dang.dopadam.logic.detectBrand
 import com.dang.dopadam.service.Permissions
 import com.dang.dopadam.ui.theme.Tokens
 
-private fun Context.tryStart(vararg intents: Intent): Boolean {
+fun Context.tryStart(vararg intents: Intent): Boolean {
     for (intent in intents) {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -106,7 +106,7 @@ private fun BrandCard(context: Context) {
 
 /** FR13 and spec section 7: permission checklist, the phone maker's steps and how the app works. */
 @Composable
-fun GuideScreen(openSites: () -> Unit) {
+fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
@@ -116,21 +116,14 @@ fun GuideScreen(openSites: () -> Unit) {
     val battery = remember(resumes) { Permissions.batteryUnrestricted(context) }
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumes++ }
 
-    Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(Tokens.SpaceMd),
-        verticalArrangement = Arrangement.spacedBy(Tokens.SpaceMd),
-    ) {
-        Text("Hướng dẫn", style = MaterialTheme.typography.headlineSmall)
-
+    SubPage("Quyền và hướng dẫn", onBack) {
         SectionCard("Kiểm tra tình trạng") {
             CheckRow(
                 "Quyền Trợ năng",
                 accessibility,
                 "Cài đặt → Trợ năng → Ứng dụng đã tải xuống → DopaDam bảo vệ → Bật. DopaDam chỉ biết app nào vừa mở, không đọc nội dung màn hình.",
             ) { context.tryStart(Permissions.accessibilitySettings()) }
-            CheckRow("Thông báo", notifications, "Để nhắc \"Còn 1 phút\", báo hết giờ nghỉ và báo khi mất quyền Trợ năng.") {
+            CheckRow("Thông báo", notifications, "Để có đồng hồ đếm ngược, báo hết giờ nghỉ và báo khi mất quyền Trợ năng.") {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
@@ -165,7 +158,7 @@ fun GuideScreen(openSites: () -> Unit) {
                 "Mở app gắn tag Giải trí hoặc Game thì hiện câu hỏi \"Bạn mở … để làm gì?\". Thoát luôn bấm được ngay (nút quay lại cũng là Thoát). " +
                     "Nút Vào khóa vài giây: 5 giây lần đầu trong giờ, 10 giây lần thứ 2–3, 20 giây từ lần thứ 4, và 30 giây khi đang học hoặc đã dùng hết ngân sách giải trí trong ngày.",
             )
-            Muted("Chọn Vào thì được dùng app trong 5, 15 hoặc 30 phút (đang học: 5 hoặc 10). Còn 1 phút sẽ có thông báo, hết giờ thì hỏi lại.")
+            Muted("Chọn Vào thì được dùng app trong 5, 15 hoặc 30 phút (đang học: 5 hoặc 10). Còn 10, 5 và 1 phút có con đập nhỏ thả xuống nhắc, 10 giây cuối đập nứt dần, hết giờ thì vỡ và đưa bạn ra.")
             Muted("Game có độ trễ: cảnh báo chỉ hiện sau khi game đã mở đủ số giây cài đặt, để không bị màn hình tải của game che mất.")
             Muted("\"Làm việc khác\" chọn nhảy dây, hít đất hoặc đọc sách trong 2–10 phút, hết giờ có thông báo nhắc quay lại việc đang làm.")
             Muted("Giảm bảo vệ (bỏ tag Giải trí, giảm thời gian khóa, tắt bảo vệ…) phải chờ 60 giây rồi gõ \"tôi chọn giảm bảo vệ\".")

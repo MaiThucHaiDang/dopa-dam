@@ -18,8 +18,9 @@ import com.dang.dopadam.R
 object Notifier {
     private const val CHANNEL_GUARD = "guard"
     private const val CHANNEL_ALERTS = "alerts"
+    private const val CHANNEL_GATE = "gate"
     const val ID_GUARD = 1
-    private const val ID_HEADS_UP = 2
+    private const val ID_GATE = 2
     private const val ID_TIMER = 3
     private const val ID_ACCESSIBILITY = 4
     private const val ID_NEW_APP_BASE = 1000
@@ -28,6 +29,9 @@ object Notifier {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_GUARD, context.getString(R.string.channel_guard), NotificationManager.IMPORTANCE_MIN),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_GATE, context.getString(R.string.channel_gate), NotificationManager.IMPORTANCE_LOW),
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH),
@@ -70,18 +74,33 @@ object Notifier {
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
 
-    fun headsUp(context: Context, appLabel: String) = post(
-        context,
-        ID_HEADS_UP,
-        NotificationCompat.Builder(context, CHANNEL_ALERTS)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Còn 1 phút")
-            .setContentText("Khoảng được phép cho $appLabel sắp hết. Hết giờ sẽ hiện lại màn hình cảnh báo.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setTimeoutAfter(70_000)
-            .setAutoCancel(true)
-            .build(),
-    )
+    /** While a gate is open: counts down by itself, with a button to close it early. */
+    fun gateOpen(context: Context, appLabel: String, endsAt: Long) {
+        val close = PendingIntent.getBroadcast(
+            context, 2, Intent(context, CloseGateReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        post(
+            context,
+            ID_GATE,
+            NotificationCompat.Builder(context, CHANNEL_GATE)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(context.getColor(R.color.dd_accent))
+                .setContentTitle("Đập đang mở cho $appLabel")
+                .setContentText("Hết giờ là đập vỡ và bạn được mời ra.")
+                .setWhen(endsAt)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter((endsAt - System.currentTimeMillis()).coerceAtLeast(1))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(openApp(context))
+                .addAction(0, "Đóng đập ngay", close)
+                .build(),
+        )
+    }
+
+    fun cancelGate(context: Context) = NotificationManagerCompat.from(context).cancel(ID_GATE)
 
     fun timerRunning(context: Context, activity: String, endsAt: Long) = post(
         context,

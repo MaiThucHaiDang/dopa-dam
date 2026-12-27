@@ -57,23 +57,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AppsScreen(vm: MainViewModel, openSites: () -> Unit) {
+fun AppsScreen(vm: MainViewModel) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val rules by vm.rules.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
-    val sites by vm.sites.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    var resumes by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
-    val webGuard = remember(resumes) { Permissions.webGuardEnabled(context) }
 
-    Column(Modifier.padding(horizontal = Tokens.SpaceMd)) {
+    Column(Modifier.padding(horizontal = 18.dp)) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Tìm app") },
+            placeholder = { Text("Tìm ứng dụng") },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -85,23 +80,26 @@ fun AppsScreen(vm: MainViewModel, openSites: () -> Unit) {
         val filtered = list.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
         val (tagged, untagged) = filtered.partition { rules.containsKey(it.pkg) }
         LazyColumn {
-            item(key = "sites") { SitesCard(groupSites(sites.map { it.pattern }).size, webGuard, openSites) }
             if (suggested.isNotEmpty()) {
                 item(key = "suggested") { SuggestionCard(suggested) { vm.tagSuggested(suggested) } }
             }
             if (apps == null) item(key = "loading") { Muted("Đang tải danh sách app…") }
-            if (untagged.isNotEmpty()) {
-                item { SectionHeader("Chưa gán tag (${untagged.size})") }
-                items(untagged, key = { "u:" + it.pkg }) { app -> AppRow(app, null, null) { editing = app } }
-            }
-            if (tagged.isNotEmpty()) {
-                item { SectionHeader("Đã gán tag (${tagged.size})") }
-                items(tagged, key = { "t:" + it.pkg }) { app ->
+            val (blocked, other) = tagged.partition { Tag.fromId(rules[it.pkg]?.tag)?.blocked == true }
+            fun rows(title: String, list: List<InstalledApp>) {
+                if (list.isEmpty()) return
+                item { SectionHeader("$title (${list.size})") }
+                items(list, key = { "t:" + it.pkg }) { app ->
                     val rule = rules[app.pkg]
                     val delay = rule?.let { effectiveDelay(it.delaySeconds, it.tag, settings.tagDelays) }
                     AppRow(app, rule, delay) { editing = app }
                 }
             }
+            rows("Đang canh", blocked)
+            if (untagged.isNotEmpty()) {
+                item { SectionHeader("Chưa gắn tag (${untagged.size})") }
+                items(untagged, key = { "u:" + it.pkg }) { app -> AppRow(app, null, null) { editing = app } }
+            }
+            rows("Để yên", other)
         }
     }
 
@@ -117,20 +115,6 @@ fun AppsScreen(vm: MainViewModel, openSites: () -> Unit) {
             onDelay = { seconds -> vm.setDelay(app, seconds) },
             onDismiss = { editing = null },
         )
-    }
-}
-
-@Composable
-private fun SitesCard(count: Int, enabled: Boolean, open: () -> Unit) {
-    SectionCard("Trang web trong trình duyệt", Modifier.padding(vertical = Tokens.SpaceXs)) {
-        Muted(
-            if (enabled) {
-                "Đang canh $count trang trong Chrome và trình duyệt khác."
-            } else {
-                "Chưa bật: mở YouTube bằng Chrome sẽ không bị hỏi."
-            },
-        )
-        OutlinedButton(onClick = open) { Text("Mở") }
     }
 }
 
@@ -153,7 +137,7 @@ private fun SectionHeader(text: String) {
 }
 
 @Composable
-private fun AppIcon(pkg: String) {
+fun AppIcon(pkg: String) {
     val context = LocalContext.current
     var bitmap by remember(pkg) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(pkg) {
@@ -193,7 +177,7 @@ private fun AppRow(app: InstalledApp, rule: TagRuleEntity?, delay: Int?, onClick
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         } else {
-            Muted("Gán tag")
+            Text("Canh app này", color = Tokens.Accent, style = MaterialTheme.typography.labelLarge)
         }
     }
     HorizontalDivider(color = Tokens.Border)

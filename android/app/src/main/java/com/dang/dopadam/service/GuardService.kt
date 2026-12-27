@@ -15,9 +15,11 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Browser
 import android.view.accessibility.AccessibilityEvent
+import androidx.compose.ui.unit.Density
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.dang.dopadam.DopaDamApp
+import com.dang.dopadam.MainActivity
 import com.dang.dopadam.core.Settings
 import com.dang.dopadam.core.Tag
 import com.dang.dopadam.core.effectiveDelay
@@ -29,6 +31,10 @@ import com.dang.dopadam.data.TagRuleEntity
 import com.dang.dopadam.logic.ACTIVITIES
 import com.dang.dopadam.logic.Decision
 import com.dang.dopadam.logic.OpenTracker
+import com.dang.dopadam.ui.dam.BURST_COVERED_MS
+import com.dang.dopadam.ui.dam.CREST
+import com.dang.dopadam.ui.dam.Opening
+import com.dang.dopadam.ui.dam.WallCache
 import com.dang.dopadam.ui.warning.WarningActions
 import com.dang.dopadam.ui.warning.WarningUiState
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +64,10 @@ class GuardService : AccessibilityService() {
     private val pages = HashMap<String, String?>()
     private var settings = Settings()
     private val windows = HashMap<String, AllowWindowEntity>()
+
+    /** Length of each open window, for the timer's water level. Lost with the process; then the rest counts as the whole. */
+    private val windowLength = HashMap<String, Long>()
+    private lateinit var session: SessionUi
 
     /** The package in front, and what that counts as (see [targetOf]). */
     private var foreground: String? = null
@@ -93,6 +103,16 @@ class GuardService : AccessibilityService() {
         }
     }
 
+    private val sessionTick = object : Runnable {
+        override fun run() {
+            val now = System.currentTimeMillis()
+            onSession(now)
+            // On the second of the window that is running, so the numbers change evenly.
+            val left = windows[session.obj]?.let { it.expiresAt - System.currentTimeMillis() } ?: 0
+            handler.postDelayed(this, if (left > 0) (left % 1000) + 15 else 1000)
+        }
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             onTick(System.currentTimeMillis())
@@ -101,6 +121,7 @@ class GuardService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        session = SessionUi(this, repo.prefs) { closeGate() }
         instance = WeakReference(this)
         ignored = setOf("android", "com.android.systemui") + InstalledApps.PERMISSION_DIALOGS + InstalledApps.keyboardPackages(this)
         startGuardForeground()
@@ -131,6 +152,11 @@ class GuardService : AccessibilityService() {
         scope.launch { repo.allowWindows().forEach { windows[it.obj] = it } }
         Notifier.cancelAccessibilityLost(this)
         handler.post(tick)
+        handler.post(sessionTick)
+        repo.prefs.guardSeen = true
+        // Paint the wall now, so the first warning only has to drop it.
+        val metrics = resources.displayMetrics
+        scope.launch { WallCache.get(metrics.widthPixels, (metrics.heightPixels * (1 - CREST)).toInt(), Density(metrics.density)) }
     }
 
     private fun startGuardForeground() {
@@ -166,6 +192,8 @@ class GuardService : AccessibilityService() {
         flushUsage(System.currentTimeMillis())
         handler.removeCallbacksAndMessages(null)
         dismissOverlay()
+        session.hide()
+        Notifier.cancelGate(this)
         runCatching { unregisterReceiver(receiver) }
         scope.cancel()
         instance = null
@@ -219,7 +247,12 @@ class GuardService : AccessibilityService() {
         val target = current ?: return
         val rule = target.rule?.takeIf(::isBlocked) ?: return
         val window = windows[target.obj]
-        if (window != null && window.expiresAt > now) return
+        if (window != null) {
+            if (window.expiresAt > now) return
+            // It ran out in front of the user: the dam bursts instead of the wall dropping again.
+            if (session.obj == target.obj) return timeUp(target, now)
+            closeWindow(target.obj)
+        }
         // The delay lets a game load; a website has none.
         val delaySeconds = if (rule.kind == KIND_DOMAIN) 0 else effectiveDelay(rule.delaySeconds, rule.tag, settings.tagDelays)
         if (!tracker.isDue(target.obj, now, delaySeconds * 1000L)) return
@@ -241,23 +274,78 @@ class GuardService : AccessibilityService() {
 
     private fun onTick(now: Long) {
         if (!screenOn) return
-        for (window in windows.values.toList()) {
-            if (!window.headsUpSent && now >= window.expiresAt - 60_000 && now < window.expiresAt) {
-                val sent = window.copy(headsUpSent = true)
-                windows[window.obj] = sent
-                scope.launch { repo.markHeadsUpSent(window) }
-                Notifier.headsUp(this, InstalledApps.label(this, window.obj))
-            }
-            if (now >= window.expiresAt) {
-                windows.remove(window.obj)
-                scope.launch { repo.removeAllowWindow(window.obj) }
-            }
-        }
+        for (window in windows.values.toList()) if (now >= window.expiresAt && window.obj != current?.obj) closeWindow(window.obj)
         evaluate(now)
         if (now - lastFlush >= 60_000) flushUsage(now)
         // While the phone is in use, sync about once a minute (the worker covers the rest).
         val app = application as DopaDamApp
         app.appScope.launch { app.sync.maybeSync() }
+    }
+
+    private fun closeWindow(obj: String) {
+        windows.remove(obj)
+        windowLength.remove(obj)
+        scope.launch { repo.removeAllowWindow(obj) }
+        if (windows.isEmpty()) Notifier.cancelGate(this)
+    }
+
+    /** Once a second: the floating timer, its banners and the countdown, for the app in front only. */
+    private fun onSession(now: Long) {
+        val target = current
+        val window = target?.let { windows[it.obj] }
+        if (!screenOn || overlay != null || target == null || window == null || !isBlocked(target.rule)) {
+            session.hide()
+            return
+        }
+        val left = window.expiresAt - now
+        if (left <= 0) return evaluate(now)
+        session.show(target.obj, left, windowLength.getOrPut(target.obj) { left })
+    }
+
+    /** "Đóng đập": the user ends the visit before the time is over. */
+    private fun closeGate() {
+        val now = System.currentTimeMillis()
+        val obj = session.obj ?: windows.keys.firstOrNull() ?: return
+        val target = current?.takeIf { it.obj == obj }
+        session.hide()
+        closeWindow(obj)
+        if (target != null) leave(target, now)
+    }
+
+    private fun leave(target: Target, now: Long) {
+        val browser = foreground
+        if (target.rule?.kind == KIND_DOMAIN && browser != null) leaveSite(target.obj, browser, now) else leaveToHome(target.obj, now)
+    }
+
+    /**
+     * The time chosen with Vào is over while the app is still in front: the flood covers it, and under the flood the
+     * phone goes to DopaDam's "Hết giờ" screen. This is not a new opening, so it is not counted as one.
+     */
+    private fun timeUp(target: Target, now: Long) {
+        val minutes = ((windowLength[target.obj] ?: 0) / repo.visitMinuteMs).toInt()
+        val label = InstalledApps.label(this, target.obj)
+        flushUsage(now)
+        session.hide()
+        closeWindow(target.obj)
+        requestAudioFocus()
+        session.burst("Hết giờ $label")
+        val site = target.rule?.kind == KIND_DOMAIN
+        val browser = foreground
+        handler.postDelayed({
+            if (site && browser != null) leaveSite(target.obj, browser, System.currentTimeMillis())
+            justExited = target.obj
+            justExitedUntil = System.currentTimeMillis() + EXIT_GRACE_MS
+            current?.let { tracker.leave(it.obj, System.currentTimeMillis()) }
+            current = null
+            foreground = null
+            val open = MainActivity.timeUp(this, label, minutes)
+            handler.postDelayed({ runCatching { startActivity(open) } }, if (site) 250 else 0)
+        }, BURST_COVERED_MS)
+        handler.postDelayed({
+            abandonAudioFocus()
+            // Some phones refuse to open an app from the background: never leave the user in the app that is over.
+            if (foreground != packageName) performGlobalAction(GLOBAL_ACTION_HOME)
+        }, BURST_COVERED_MS + 1100)
     }
 
     /** Adds the time since the last flush to the tag of the app in front (not while the warning covers it). */
@@ -302,6 +390,7 @@ class GuardService : AccessibilityService() {
                     studyLabel = if (study.active) study.label else null,
                     studyMinutesLeft = study.endsAt?.let { ceil((it - now) / 60_000.0).toInt() },
                     activities = ACTIVITIES,
+                    seed = (now / 1000).toInt(),
                 ),
             )
         }
@@ -320,9 +409,12 @@ class GuardService : AccessibilityService() {
             scope.launch {
                 val error = repo.decide(eventId, Decision.ENTER, minutes, null, null, now)
                 if (error == null) {
-                    windows[obj] = AllowWindowEntity(obj, now + minutes * 60_000L)
+                    val length = minutes * repo.visitMinuteMs
+                    windows[obj] = AllowWindowEntity(obj, now + length)
+                    windowLength[obj] = length
                     segmentStart = System.currentTimeMillis()
-                    dismissOverlay()
+                    dismissOverlay(Opening.GATE)
+                    Notifier.gateOpen(this@GuardService, InstalledApps.label(this@GuardService, obj), now + length)
                 } else {
                     overlay?.let { ov -> ov.current()?.let { ov.update(it.copy(error = error.message)) } }
                 }
@@ -350,7 +442,7 @@ class GuardService : AccessibilityService() {
     private fun leaveToHome(pkg: String, now: Long) {
         justExited = pkg
         justExitedUntil = now + EXIT_GRACE_MS
-        dismissOverlay()
+        dismissOverlay(Opening.LIFT)
         // We are sending the user home: stop treating the blocked app as the one in front right away,
         // otherwise the next tick could warn again before the home screen reports itself.
         if (current?.obj == pkg) {
@@ -368,7 +460,7 @@ class GuardService : AccessibilityService() {
     private fun leaveSite(obj: String, browser: String, now: Long) {
         justExited = obj
         justExitedUntil = now + EXIT_GRACE_MS
-        dismissOverlay()
+        dismissOverlay(Opening.LIFT)
         pages[browser] = null
         // The time spent on the warning does not count as use of the site.
         segmentStart = now
@@ -382,8 +474,8 @@ class GuardService : AccessibilityService() {
         handler.postDelayed({ WebGuardService.recheck() }, EXIT_GRACE_MS + 200)
     }
 
-    private fun dismissOverlay() {
-        overlay?.dismiss()
+    private fun dismissOverlay(how: Opening? = null) {
+        overlay?.dismiss(how)
         overlay = null
         overlayObj = null
         overlayEventId = null
@@ -440,6 +532,14 @@ class GuardService : AccessibilityService() {
         /** The address bar of [pkg] shows [host] (null: not a website). Main thread only. */
         fun onPage(pkg: String, host: String?) {
             instance?.get()?.reportPage(pkg, host)
+        }
+
+        /** Closes one gate from DopaDam's own screen; false when the service is not there to do it. Main thread only. */
+        fun closeGateOf(obj: String): Boolean = instance?.get()?.run { closeWindow(obj); true } ?: false
+
+        /** The "Đóng đập" button of the notification. Main thread only. */
+        fun closeOpenGate() {
+            instance?.get()?.closeGate()
         }
 
         /** Nobody watches the address bars any more, so what was known about them is stale. Main thread only. */

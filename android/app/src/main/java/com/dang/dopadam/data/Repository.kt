@@ -24,7 +24,9 @@ import com.dang.dopadam.core.normalizeStudyRule
 import com.dang.dopadam.core.resolveStudy
 import com.dang.dopadam.logic.DEFAULT_SITE_DOMAINS
 import com.dang.dopadam.logic.Decision
+import com.dang.dopadam.logic.EnergyLedger
 import com.dang.dopadam.logic.ErrorCode
+import com.dang.dopadam.logic.OpenedMost
 import com.dang.dopadam.logic.WarningPlan
 import com.dang.dopadam.logic.checkAppDelay
 import com.dang.dopadam.logic.checkDecision
@@ -34,6 +36,10 @@ import com.dang.dopadam.logic.checkRiskWindowsChange
 import com.dang.dopadam.logic.checkStudyRuleChange
 import com.dang.dopadam.logic.checkStudyStop
 import com.dang.dopadam.logic.checkTagChange
+import com.dang.dopadam.logic.closeDays
+import com.dang.dopadam.logic.damStreak
+import com.dang.dopadam.logic.energyOf
+import com.dang.dopadam.logic.openedMost
 import com.dang.dopadam.logic.planWarning
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -67,11 +73,34 @@ data class DayStat(
     val minutes: Map<String, Double> = emptyMap(),
 )
 
+/** See [Repository.damState]. */
+data class DamState(
+    val usedMinutes: Double = 0.0,
+    val budgetMinutes: Int = 0,
+    val energyToday: Int = 0,
+    val totalEnergy: Int = 0,
+    val streak: Int = 0,
+    val bestStreak: Int = 0,
+    val exits28: Int = 0,
+    val alternatives28: Int = 0,
+    val studyMinutes28: Int = 0,
+    /** The last seven days, oldest first: day key and entertainment minutes. */
+    val week: List<Pair<String, Double>> = emptyList(),
+    val firstDay: String = "",
+    val studyStartedAt: Long? = null,
+) {
+    /** Used / budget; 0 without a budget. */
+    val level: Double get() = if (budgetMinutes > 0) usedMinutes / budgetMinutes else 0.0
+}
+
 data class BudgetView(val usedMinutes: Double, val budgetMinutes: Int, val remainingMinutes: Double?, val over: Boolean)
 
 /** All reads and writes of the phone's data. Writes that read first go through one mutex. */
 class Repository(val db: AppDatabase, val prefs: Prefs) {
     private val mutex = Mutex()
+
+    /** One minute of an open gate. Only debug builds ever change it (see DopaDamApp), so a visit can be tested in seconds. */
+    var visitMinuteMs = MINUTE_MS
 
     val deviceId: String get() = prefs.deviceId
 
@@ -164,7 +193,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
             ),
         )
         if (decision == Decision.ENTER && allowMinutes != null) {
-            db.allowWindows().upsert(AllowWindowEntity(event.obj, now + allowMinutes * 60_000L))
+            db.allowWindows().upsert(AllowWindowEntity(event.obj, now + allowMinutes * visitMinuteMs))
         }
         null
     }
@@ -180,8 +209,6 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
     suspend fun allowWindows(): List<AllowWindowEntity> = db.allowWindows().all()
 
     suspend fun removeAllowWindow(obj: String) = db.allowWindows().delete(obj)
-
-    suspend fun markHeadsUpSent(window: AllowWindowEntity) = db.allowWindows().upsert(window.copy(headsUpSent = true))
 
     // ---- Statistics -----------------------------------------------------------
 
@@ -213,6 +240,55 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         }
         return out
     }
+
+    /** Minutes of hand-started study per day (sessions that overlap count once). */
+    private suspend fun studyMinutesByDay(now: Long): Map<String, Double> {
+        val tz = localTzOffsetMinutes(now)
+        val out = HashMap<String, Double>()
+        var covered = 0L
+        for (s in db.study().sessionsEndingAfter(now - RETENTION_DAYS * DAY_MS).filter { it.source == "manual" }.sortedBy { it.start }) {
+            val from = maxOf(s.start, covered)
+            val to = minOf(s.end, now)
+            if (to <= from) continue
+            out.merge(dayKey(from, tz), (to - from) / 60_000.0, Double::plus)
+            covered = to
+        }
+        return out
+    }
+
+    /** Everything the dam shows: water, "điện", days in a row, badges. Also closes the energy books of past days. */
+    suspend fun damState(now: Long): DamState = mutex.withLock {
+        val today = dayKey(now, localTzOffsetMinutes(now))
+        val days = stats(now, RETENTION_DAYS)
+        val study = studyMinutesByDay(now)
+        val energy = days.map { it.day to energyOf(it.exit, it.alternative, study[it.day] ?: 0.0) }
+        val firstDay = prefs.getString("firstDay")
+            ?: (days.firstOrNull { it.exit + it.enter + it.alternative > 0 }?.day ?: today).also { prefs.putString("firstDay", it) }
+        val saved = prefs.getString("energyLedger")?.split('|')?.takeIf { it.size == 2 }?.let { EnergyLedger(it[0].toIntOrNull() ?: 0, it[1]) }
+        val ledger = closeDays(saved, energy, today)
+        if (ledger != saved) prefs.putString("energyLedger", "${ledger.total}|${ledger.lastDay}")
+        val budget = budgetView(now)
+        val streak = damStreak(days, today, firstDay, budget.budgetMinutes)
+        val best = maxOf(streak, prefs.getLong("bestStreak").toInt()).also { prefs.putLong("bestStreak", it.toLong()) }
+        val energyToday = energy.last().second
+        DamState(
+            usedMinutes = budget.usedMinutes,
+            budgetMinutes = budget.budgetMinutes,
+            energyToday = energyToday,
+            totalEnergy = ledger.total + energyToday,
+            streak = streak,
+            bestStreak = best,
+            exits28 = days.takeLast(28).sumOf { it.exit },
+            alternatives28 = days.takeLast(28).sumOf { it.alternative },
+            studyMinutes28 = study.values.sum().toInt(),
+            week = days.takeLast(7).map { d -> d.day to ((d.minutes["entertainment"] ?: 0.0) + (d.minutes["game"] ?: 0.0)) },
+            firstDay = firstDay,
+            studyStartedAt = db.study().sessionsEndingAfter(now).filter { it.source == "manual" && it.start <= now }.minOfOrNull { it.start },
+        )
+    }
+
+    suspend fun openedMost(now: Long, days: Int = 28): List<OpenedMost> =
+        openedMost(db.events().since(now - days * DAY_MS).map { it.obj to it.decision })
 
     // ---- Usage ----------------------------------------------------------------
 

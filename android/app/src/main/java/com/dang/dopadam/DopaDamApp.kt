@@ -1,6 +1,7 @@
 package com.dang.dopadam
 
 import android.app.Application
+import android.provider.Settings
 import com.dang.dopadam.data.AppDatabase
 import com.dang.dopadam.data.Prefs
 import com.dang.dopadam.data.Repository
@@ -26,6 +27,8 @@ class DopaDamApp : Application() {
         super.onCreate()
         repository = Repository(AppDatabase.open(this), Prefs(this))
         sync = SyncManager(this, repository)
+        // adb shell settings put global dopadam_visit_minute_ms 24000
+        if (BuildConfig.DEBUG) repository.visitMinuteMs = Settings.Global.getLong(contentResolver, "dopadam_visit_minute_ms", 60_000L)
         Notifier.createChannels(this)
         PermissionWatchWorker.schedule(this)
         SyncWorker.schedule(this)

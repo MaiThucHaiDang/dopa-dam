@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generated from shared/design-tokens/tokens.json. Do not edit by hand. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
-    <color name="dd_bg">#FF0F1114</color>
-    <color name="dd_surface">#FF171A1F</color>
-    <color name="dd_surface_raised">#FF1F232A</color>
-    <color name="dd_border">#FF2E333B</color>
-    <color name="dd_text">#FFF3EFE6</color>
-    <color name="dd_text_muted">#FFB0ACA3</color>
-    <color name="dd_text_faint">#FF8C8981</color>
-    <color name="dd_accent">#FF5BB5A8</color>
-    <color name="dd_accent_text">#FF0F1114</color>
-    <color name="dd_accent_soft">#FF1B3531</color>
+    <color name="dd_bg">#FF07141B</color>
+    <color name="dd_surface">#FF0E222C</color>
+    <color name="dd_surface_raised">#FF16313E</color>
+    <color name="dd_border">#FF264957</color>
+    <color name="dd_text">#FFEEF8FB</color>
+    <color name="dd_text_muted">#FFA9C3CD</color>
+    <color name="dd_text_faint">#FF83A0AC</color>
+    <color name="dd_accent">#FF46CBEA</color>
+    <color name="dd_accent_text">#FF04202A</color>
+    <color name="dd_accent_soft">#FF0F3E4F</color>
+    <color name="dd_power">#FFFFC65C</color>
+    <color name="dd_power_soft">#FF3D3013</color>
+    <color name="dd_danger">#FFFF8A66</color>
+    <color name="dd_danger_soft">#FF43231A</color>
+    <color name="dd_water_deep">#FF0B3A55</color>
+    <color name="dd_foam">#FFD9F5FF</color>
+    <color name="dd_stone">#FF5C6E77</color>
+    <color name="dd_stone_light">#FF82959E</color>
+    <color name="dd_stone_dark">#FF36454D</color>
 </resources>

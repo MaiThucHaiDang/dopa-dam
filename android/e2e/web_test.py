@@ -49,7 +49,7 @@ def main():
     shell(f"pm grant {CHROME} android.permission.POST_NOTIFICATIONS", check=False)
     shell(f"am force-stop {CHROME}")
     shell("pm clear com.google.android.youtube", check=False)  # a first start, with its permission dialog
-    shell(f"am start -n {PKG}/.MainActivity")  # tags the known apps that are installed
+    shell(f"am start -n {PKG}/.MainActivity --es route overview")  # tags the known apps that are installed
     time.sleep(4)
     shell(f"settings put secure enabled_accessibility_services {SERVICES}")
     shell("settings put secure accessibility_enabled 1")
@@ -99,10 +99,10 @@ def main():
         browse("https://www.tiktok.com/")
         assert wait_overlay(True), "no warning on tiktok.com"
         time.sleep(11.5)  # second or third warning of the hour: 10 seconds
-        # Positions on the 1080x2340 pixel_5 screen (they hold for a short name: a long one wraps to a third line); uiautomator would suspend the services.
-        shell("input tap 164 1719")
+        # Positions on the 1080x2340 pixel_5 screen; uiautomator would suspend the services.
+        shell("input tap 796 2100")
         time.sleep(1)
-        shell("input tap 167 2027")
+        shell("input tap 240 963")
         assert wait_overlay(False), "the warning stayed after Vào, 5 phút"
         browse("https://www.tiktok.com/about")
         assert not wait_overlay(True, 5), "asked again inside the 5 minutes"

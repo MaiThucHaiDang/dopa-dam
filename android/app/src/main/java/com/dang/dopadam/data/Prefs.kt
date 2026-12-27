@@ -3,6 +3,8 @@ package com.dang.dopadam.data
 import android.content.Context
 import android.content.SharedPreferences
 import java.util.UUID
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 /** Small per-device values that are not synced. */
 class Prefs(context: Context) {
@@ -25,6 +27,37 @@ class Prefs(context: Context) {
     var defaultSitesApplied: Boolean
         get() = sp.getBoolean(KEY_DEFAULT_SITES, false)
         set(value) = sp.edit().putBoolean(KEY_DEFAULT_SITES, value).apply()
+
+    // ---- Look and feel ------------------------------------------------------
+
+    /** Moving scenes; off shows every scene in its final state. */
+    var effects: Boolean by flag("effects", true)
+    var haptics: Boolean by flag("haptics", true)
+
+    /** The small floating timer while an app is open for a while. */
+    var timerPill: Boolean by flag("timerPill", true)
+
+    /** Banners at 10, 5 and 1 minutes left. */
+    var milestones: Boolean by flag("milestones", true)
+    /** The guard has run at least once, so its absence is worth an alert. */
+    var guardSeen: Boolean by flag("guardSeen", false)
+    var onboarded: Boolean by flag("onboarded", false)
+
+    /** The introduction was shown but not finished yet. */
+    var onboarding: Boolean by flag("onboarding", false)
+
+    /** Where the pill was dropped, as fractions of the screen. */
+    var pillX: Float
+        get() = sp.getFloat("pillX", 0.68f)
+        set(value) = sp.edit().putFloat("pillX", value).apply()
+    var pillY: Float
+        get() = sp.getFloat("pillY", 0.06f)
+        set(value) = sp.edit().putFloat("pillY", value).apply()
+
+    private fun flag(key: String, default: Boolean) = object : ReadWriteProperty<Prefs, Boolean> {
+        override fun getValue(thisRef: Prefs, property: KProperty<*>) = sp.getBoolean(key, default)
+        override fun setValue(thisRef: Prefs, property: KProperty<*>, value: Boolean) = sp.edit().putBoolean(key, value).apply()
+    }
 
     /** The phone maker's steps cannot be detected by the app, so the user ticks them off by hand. */
     fun manualStepDone(step: String): Boolean = sp.getBoolean("step:$step", false)

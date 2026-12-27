@@ -66,8 +66,8 @@ def main():
     shell("echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line")
     shell(f"am set-debug-app --persistent {CHROME}")
     shell(f"pm grant {CHROME} android.permission.POST_NOTIFICATIONS", check=False)
-    shell(f"am start -n {PKG}/.MainActivity --es route settings")
-    find("Cài đặt", timeout=30)
+    shell(f"am start -n {PKG}/.MainActivity --es route me/account")
+    find("Tài khoản và đồng bộ", timeout=30)
 
     def sign_up():
         fill("Email", email)
@@ -99,8 +99,8 @@ def main():
 
     def google():
         shell(f"am force-stop {PKG}")
-        shell(f"am start -n {PKG}/.MainActivity --es route settings")
-        find("Cài đặt", timeout=30)
+        shell(f"am start -n {PKG}/.MainActivity --es route me/account")
+        find("Tài khoản và đồng bộ", timeout=30)
         press("Đăng nhập bằng Google")
         time.sleep(6)
         scroll_to("Đã đăng nhập: google@example.com")

@@ -17,7 +17,7 @@ class PermissionWatchWorker(context: Context, params: WorkerParameters) : Corout
         val app = applicationContext as DopaDamApp
         val prefs = app.repository.prefs
         val check = guardWatch(
-            protectionEnabled = prefs.protectionEnabled,
+            protectionEnabled = prefs.protectionEnabled && prefs.guardSeen,
             accessibilityEnabled = Permissions.accessibilityEnabled(applicationContext),
             serviceRunning = GuardService.isRunning,
             previousMissedChecks = prefs.getLong(MISSED_KEY).toInt(),
