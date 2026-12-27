@@ -3,8 +3,10 @@ DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng 
 ## Mới trong 2.1
 
 - **Máy tính, trình duyệt và iPhone nay ngang với Android.** Cùng năm mục Đập, Canh giữ, Tập trung, Thống kê, Tôi; cùng điện, cấp đập, chuỗi ngày và huy hiệu.
-- **Thấy giờ đang trôi ở mọi nơi.** Trên máy tính là một cửa sổ nhỏ ở góc màn hình, trong trình duyệt là viên đếm giờ nằm ngay trên trang. Cả hai báo khi còn 10, 5, 1 phút, nứt dần trong 10 giây cuối, hết giờ thì vỡ đập.
+- **Thấy giờ đang trôi ở mọi nơi.** Trên máy tính là một cửa sổ nhỏ ở góc màn hình, trong trình duyệt là viên đếm giờ nằm ngay trên trang. Cả hai báo khi còn 10, 5, 1 phút, nứt dần trong 10 giây cuối, hết giờ thì vỡ đập. iPhone không cho vẽ đè lên app khác nên đồng hồ nằm trên màn hình khóa.
 - **Mượt hơn.** Vuốt từ mép màn hình để quay lại: trang đang mở thu nhỏ, mờ và trong dần theo ngón tay, trang phía sau hiện rõ. Đổi tab, bấm nút, các con số cũng chuyển động êm hơn.
+- **Khó lách hơn, đếm đúng hơn.** Mở lại app ngay sau khi Thoát vẫn bị hỏi. Trên máy tính, thu nhỏ tường hay sang màn hình làm việc khác thì tường đi theo. Hết giờ, khóa máy hay app tự chớp màn hình lúc khởi động không còn bị tính thêm lần mở.
+- **Vài chỗ khó chịu đã sửa:** bàn phím che ô nhập, ô đang gõ dở trong cài đặt bị xóa, đồng hồ "Làm việc khác" mất khi khóa iPhone, chuỗi ngày nhảy vọt sau khi xóa nhật ký. Điện từ "làm việc khác" nay tính tối đa 6 lần mỗi ngày.
 
 Chủ đề đập thủy điện, tường đá, Hải Ly, widget và ô "Tập trung 25 phút" trên Android có từ bản 2.0.
 
@@ -31,7 +33,7 @@ Chủ đề đập thủy điện, tường đá, Hải Ly, widget và ô "Tập
 
 - **Windows:** chạy file cài. Nếu hiện "Windows đã bảo vệ máy tính của bạn", bấm **Thông tin thêm → Vẫn chạy** (bộ cài chưa có chữ ký số).
 - **Ubuntu:** `sudo apt install ./DopaDam_…_amd64.deb`, mở DopaDam, bấm **Cài tiện ích GNOME**, rồi đăng xuất và đăng nhập lại.
-- **Trình duyệt:** giải nén `DopaDam-extension.zip` vào một thư mục cố định trong thư mục nhà. Mở `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`), bật **Chế độ dành cho nhà phát triển**, bấm **Tải tiện ích đã giải nén** và chọn thư mục đó. Extension tự nối với chương trình DopaDam.
+- **Trình duyệt:** giải nén `DopaDam-extension.zip` vào một thư mục cố định trong thư mục nhà. Mở `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`), bật **Chế độ dành cho nhà phát triển**, bấm **Tải tiện ích đã giải nén** và chọn thư mục đó. Extension tự nối với chương trình DopaDam. Từ bản 2.1, extension xin thêm quyền chạy trên trang để vẽ viên đếm giờ; nó chỉ vẽ trên trang bạn vừa bấm Vào.
 
 ## Cần biết trước
 
