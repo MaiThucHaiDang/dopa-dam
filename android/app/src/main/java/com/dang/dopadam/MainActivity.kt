@@ -1,5 +1,18 @@
 package com.dang.dopadam
 
+import com.dang.dopadam.ui.TabExit
+import com.dang.dopadam.ui.TabEnter
+import com.dang.dopadam.ui.PushExit
+import com.dang.dopadam.ui.PushEnter
+import com.dang.dopadam.ui.PopExit
+import com.dang.dopadam.ui.PopEnter
+import com.dang.dopadam.ui.PageCard
+import com.dang.dopadam.ui.EaseOut
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.AnimatedContent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -11,11 +24,9 @@ import androidx.activity.viewModels
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -107,11 +118,17 @@ class MainActivity : ComponentActivity() {
         if (!introduced) prefs.onboarding = true
         setContent {
             DopaTheme {
-                val ended = timeUp
-                when {
-                    ended != null -> TimeUpScreen(ended, vm) { timeUp = null }
-                    !introduced -> OnboardingScreen(vm) { introduced = true }
-                    else -> App(vm, requestedRoute) { requestedRoute = null }
+                AnimatedContent(
+                    Triple(timeUp, introduced, Unit),
+                    transitionSpec = { fadeIn(tween(320, easing = EaseOut)) + scaleIn(tween(320, easing = EaseOut), initialScale = 0.97f) togetherWith fadeOut(tween(180)) },
+                    modifier = Modifier.background(Tokens.Bg),
+                    label = "screen",
+                ) { (ended, ready) ->
+                    when {
+                        ended != null -> TimeUpScreen(ended, vm) { timeUp = null }
+                        !ready -> OnboardingScreen(vm) { introduced = true }
+                        else -> App(vm, requestedRoute) { requestedRoute = null }
+                    }
                 }
             }
         }
@@ -233,34 +250,39 @@ private fun App(vm: MainViewModel, requestedRoute: String?, onRouteHandled: () -
     ) { padding ->
         val back: () -> Unit = { nav.popBackStack() }
         val bottom = Modifier.padding(bottom = padding.calculateBottomPadding())
-        // Only the first tab draws behind the status bar: its sky goes up to the edge.
-        @Composable
-        fun Page(content: @Composable () -> Unit) = Box(Modifier.statusBarsPadding()) { content() }
+        fun isTab(route: String?) = TABS.any { it.route == route }
+        // Darker than a page, so a page that shrinks on the way back stands out from what is behind it.
         NavHost(
-            nav, startDestination = MainActivity.ROUTE_OVERVIEW, modifier = bottom,
-            enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) },
+            nav, startDestination = MainActivity.ROUTE_OVERVIEW, modifier = bottom.background(Color(0xFF030A0E)),
+            enterTransition = { if (isTab(targetState.destination.route)) TabEnter else PushEnter },
+            exitTransition = { if (isTab(targetState.destination.route)) TabExit else PushExit },
+            popEnterTransition = { PopEnter },
+            popExitTransition = { PopExit },
         ) {
             composable(MainActivity.ROUTE_OVERVIEW) {
-                HomeScreen(
-                    vm,
-                    openGuide = { nav.navigate(MainActivity.ROUTE_GUIDE) },
-                    openFocus = { nav.goTab(MainActivity.ROUTE_STUDY) },
-                    openBadges = { nav.navigate(MePage.BADGES.route) },
-                )
+                // The only page that draws behind the status bar: its sky goes up to the edge.
+                PageCard(underStatusBar = true) {
+                    HomeScreen(
+                        vm,
+                        openGuide = { nav.navigate(MainActivity.ROUTE_GUIDE) },
+                        openFocus = { nav.goTab(MainActivity.ROUTE_STUDY) },
+                        openBadges = { nav.navigate(MePage.BADGES.route) },
+                    )
+                }
             }
-            composable(MainActivity.ROUTE_APPS) { Page { GuardScreen(vm) } }
-            composable(MainActivity.ROUTE_SITES) { Page { GuardScreen(vm, first = 1) } }
-            composable(MainActivity.ROUTE_STUDY) { Page { FocusScreen(vm) { nav.navigate(MainActivity.ROUTE_SCHEDULE) } } }
-            composable(MainActivity.ROUTE_SCHEDULE) { Page { ScheduleScreen(vm, back) } }
-            composable(MainActivity.ROUTE_STATS) { Page { StatsScreen(vm) } }
-            composable(MainActivity.ROUTE_SETTINGS) { Page { MeScreen(vm) { nav.navigate(it.route) } } }
-            composable(MePage.BADGES.route) { Page { BadgesScreen(vm, back) } }
-            composable(MePage.ACCOUNT.route) { Page { AccountPage(back) { AccountSection(vm) } } }
-            composable(MePage.FRICTION.route) { Page { FrictionScreen(vm, back) } }
-            composable(MePage.EFFECTS.route) { Page { EffectsScreen(back) } }
-            composable(MePage.GUIDE.route) { Page { GuideScreen(openSites = { nav.navigate(MainActivity.ROUTE_SITES) }, onBack = back) } }
-            composable(MePage.DATA.route) { Page { DataScreen(vm, back) } }
-            composable(MePage.ABOUT.route) { Page { AboutScreen(back) } }
+            composable(MainActivity.ROUTE_APPS) { PageCard { GuardScreen(vm) } }
+            composable(MainActivity.ROUTE_SITES) { PageCard { GuardScreen(vm, first = 1) } }
+            composable(MainActivity.ROUTE_STUDY) { PageCard { FocusScreen(vm) { nav.navigate(MainActivity.ROUTE_SCHEDULE) } } }
+            composable(MainActivity.ROUTE_SCHEDULE) { PageCard { ScheduleScreen(vm, back) } }
+            composable(MainActivity.ROUTE_STATS) { PageCard { StatsScreen(vm) } }
+            composable(MainActivity.ROUTE_SETTINGS) { PageCard { MeScreen(vm) { nav.navigate(it.route) } } }
+            composable(MePage.BADGES.route) { PageCard { BadgesScreen(vm, back) } }
+            composable(MePage.ACCOUNT.route) { PageCard { AccountPage(back) { AccountSection(vm) } } }
+            composable(MePage.FRICTION.route) { PageCard { FrictionScreen(vm, back) } }
+            composable(MePage.EFFECTS.route) { PageCard { EffectsScreen(back) } }
+            composable(MePage.GUIDE.route) { PageCard { GuideScreen(openSites = { nav.navigate(MainActivity.ROUTE_SITES) }, onBack = back) } }
+            composable(MePage.DATA.route) { PageCard { DataScreen(vm, back) } }
+            composable(MePage.ABOUT.route) { PageCard { AboutScreen(back) } }
         }
     }
 

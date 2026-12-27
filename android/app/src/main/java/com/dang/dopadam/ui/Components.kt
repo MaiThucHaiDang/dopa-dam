@@ -1,11 +1,14 @@
 package com.dang.dopadam.ui
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -66,6 +69,7 @@ fun SectionCard(title: String?, modifier: Modifier = Modifier, color: Color = To
             .clip(CardShape)
             .background(color)
             .border(1.dp, Tokens.Border.copy(alpha = 0.7f), CardShape)
+            .animateContentSize(tween(260, easing = EaseOut))
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -116,8 +120,8 @@ fun Segments(options: List<String>, selected: Int, modifier: Modifier = Modifier
     val shape = RoundedCornerShape(16.dp)
     BoxWithConstraints(modifier.fillMaxWidth().height(46.dp).clip(shape).background(Tokens.Surface).border(1.dp, Tokens.Border.copy(alpha = 0.7f), shape).padding(4.dp)) {
         val cell = maxWidth / options.size
-        val x by animateDpAsState(cell * selected, tween(240), label = "segment")
-        Box(Modifier.offset(x = x).width(cell).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Tokens.AccentSoft))
+        val x by animateDpAsState(cell * selected, spring(dampingRatio = 0.9f, stiffness = 520f), label = "segment")
+        Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(cell).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Tokens.AccentSoft))
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, text ->
                 Box(
@@ -136,7 +140,7 @@ fun Segments(options: List<String>, selected: Int, modifier: Modifier = Modifier
 @Composable
 fun MenuRow(icon: ImageVector, title: String, detail: String? = null, warn: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().softClickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -169,10 +173,12 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
 /** The one main thing to press on a page. */
 @Composable
 fun BigButton(text: String, modifier: Modifier = Modifier, color: Color = Tokens.Accent, enabled: Boolean = true, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(56.dp),
+        interactionSource = source,
+        modifier = modifier.fillMaxWidth().height(56.dp).pressScale(source),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Tokens.AccentText),
     ) { Text(text, style = MaterialTheme.typography.titleMedium) }
@@ -181,7 +187,7 @@ fun BigButton(text: String, modifier: Modifier = Modifier, color: Color = Tokens
 /** A water-filled bar. */
 @Composable
 fun LevelBar(level: Float, modifier: Modifier = Modifier, color: Color = Tokens.Accent) {
-    val shown by animateFloatAsState(level.coerceIn(0f, 1f), tween(700), label = "bar")
+    val shown by animateFloatAsState(level.coerceIn(0f, 1f), tween(800, easing = EaseOut), label = "bar")
     Box(modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(5.dp)).background(Tokens.SurfaceRaised)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(shown).clip(RoundedCornerShape(5.dp)).background(color))
     }

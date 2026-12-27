@@ -2,7 +2,6 @@ package com.dang.dopadam.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,13 +90,13 @@ fun AppsScreen(vm: MainViewModel) {
                 items(list, key = { "t:" + it.pkg }) { app ->
                     val rule = rules[app.pkg]
                     val delay = rule?.let { effectiveDelay(it.delaySeconds, it.tag, settings.tagDelays) }
-                    AppRow(app, rule, delay) { editing = app }
+                    AppRow(app, rule, delay, Modifier.animateItem()) { editing = app }
                 }
             }
             rows("Đang canh", blocked)
             if (untagged.isNotEmpty()) {
                 item { SectionHeader("Chưa gắn tag (${untagged.size})") }
-                items(untagged, key = { "u:" + it.pkg }) { app -> AppRow(app, null, null) { editing = app } }
+                items(untagged, key = { "u:" + it.pkg }) { app -> AppRow(app, null, null, Modifier.animateItem()) { editing = app } }
             }
             rows("Để yên", other)
         }
@@ -151,11 +150,11 @@ fun AppIcon(pkg: String) {
 }
 
 @Composable
-private fun AppRow(app: InstalledApp, rule: TagRuleEntity?, delay: Int?, onClick: () -> Unit) {
+private fun AppRow(app: InstalledApp, rule: TagRuleEntity?, delay: Int?, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .softClickable(onClick = onClick)
             .padding(vertical = Tokens.SpaceSm),
         verticalAlignment = Alignment.CenterVertically,
     ) {

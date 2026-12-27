@@ -1,5 +1,13 @@
 package com.dang.dopadam.ui.warning
 
+import com.dang.dopadam.ui.pressScale
+import com.dang.dopadam.ui.EaseOut
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -168,7 +176,15 @@ private fun Plaque(state: WarningUiState?, step: Step, remaining: Int, actions: 
     AnimatedVisibility(state != null, enter = fadeIn(tween(220, delayMillis = if (rememberMotionAllowed()) 380 else 0)) + slideInVertically(tween(260, 380)) { -it / 8 }) {
         if (state == null) return@AnimatedVisibility
         SlabColumn(Modifier.fillMaxWidth()) {
-            when (step) {
+            AnimatedContent(
+                step,
+                transitionSpec = {
+                    (fadeIn(tween(200, delayMillis = 60)) + slideInVertically(tween(260, easing = EaseOut)) { it / 16 })
+                        .togetherWith(fadeOut(tween(80)))
+                        .using(SizeTransform(clip = false) { _, _ -> tween(260, easing = EaseOut) })
+                },
+                label = "step",
+            ) { shown -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { when (shown) {
                 Step.CHOICE -> {
                     Text(
                         buildAnnotatedString {
@@ -203,7 +219,7 @@ private fun Plaque(state: WarningUiState?, step: Step, remaining: Int, actions: 
                     }
                 }
                 Step.ALTERNATIVE -> Alternative(state, actions, go)
-            }
+            } } }
             state.error?.let { Text(it, color = Tokens.Danger, style = MaterialTheme.typography.bodyMedium) }
         }
     }
@@ -243,15 +259,17 @@ private fun Block(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(16.dp)
+    val source = remember { MutableInteractionSource() }
     val shown by animateFloatAsState(fill, tween(900, easing = LinearEasing), label = "gate")
     Box(
         modifier
             .height(54.dp)
+            .pressScale(source)
             .clip(shape)
             .background(color)
             .drawBehind { if (shown > 0f) drawRect(Color(0xFF14607F), Offset(0f, size.height * (1 - shown)), Size(size.width, size.height * shown)) }
             .border(1.dp, Tokens.StoneLight.copy(alpha = 0.35f), shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(source, ripple(), enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, color = if (enabled) textColor else Tokens.TextFaint, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
@@ -260,14 +278,16 @@ private fun Block(
 
 @Composable
 private fun Buttons(state: WarningUiState?, step: Step, remaining: Int, actions: WarningActions, modifier: Modifier, go: (Step) -> Unit) {
+    val exitSource = remember { MutableInteractionSource() }
     SlabColumn(modifier) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(68.dp)
+                .pressScale(exitSource)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Tokens.Accent)
-                .clickable(role = Role.Button, onClick = actions::exit),
+                .clickable(exitSource, ripple(), role = Role.Button, onClick = actions::exit),
             contentAlignment = Alignment.Center,
         ) {
             Text("Thoát", color = Tokens.AccentText, style = MaterialTheme.typography.headlineSmall)

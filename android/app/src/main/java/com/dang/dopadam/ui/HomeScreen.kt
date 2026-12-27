@@ -1,6 +1,7 @@
 // Tab "Đập": the picture says how the day is going; below it only what matters right now.
 package com.dang.dopadam.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -100,8 +101,15 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scene = maxOf(maxHeight * 0.47f, 270.dp)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(scene)) {
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            // The scene is far away: it moves at half the speed of what lies in front of it.
+            Box(
+                Modifier.fillMaxWidth().height(scene).graphicsLayer {
+                    translationY = scroll.value * 0.5f
+                    alpha = 1f - 0.6f * (scroll.value / size.height).coerceIn(0f, 1f)
+                },
+            ) {
                 DamScene(dam.level.toFloat(), dam.energyToday / BRIGHT_DAY_KWH, studying, mood, Modifier.fillMaxSize())
                 Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
                     GuardChip(
@@ -114,7 +122,7 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
                         guarded,
                     )
                     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 10.dp)) {
-                        Text("${dam.usedMinutes.toInt()}", style = MaterialTheme.typography.displayLarge, color = if (dam.level >= 1) Tokens.Danger else Tokens.Text)
+                        Text("${rememberCounting(dam.usedMinutes.toInt())}", style = MaterialTheme.typography.displayLarge, color = if (dam.level >= 1) Tokens.Danger else Tokens.Text)
                         Text(
                             if (dam.budgetMinutes > 0) " / ${dam.budgetMinutes} phút" else " phút",
                             style = MaterialTheme.typography.titleMedium, color = Tokens.TextMuted, modifier = Modifier.padding(bottom = 9.dp),
@@ -142,7 +150,7 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
                 UpdateCard()
                 OpenGates(vm)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Figure(DamIcons.Bolt, "${dam.energyToday}", "kWh hôm nay", Tokens.Power, Modifier.weight(1f))
+                    Figure(DamIcons.Bolt, "${rememberCounting(dam.energyToday)}", "kWh hôm nay", Tokens.Power, Modifier.weight(1f))
                     Figure(DamIcons.Dam, "${dam.streak}", "ngày giữ đập", Tokens.Accent, Modifier.weight(1f))
                     Figure(DamIcons.Wall, "${today.exits}/${today.warnings}", "lần quay đầu", Tokens.StoneLight, Modifier.weight(1f))
                 }

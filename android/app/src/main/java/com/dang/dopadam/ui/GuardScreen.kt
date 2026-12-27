@@ -23,13 +23,13 @@ fun GuardScreen(vm: MainViewModel, first: Int = 0) {
     Column(Modifier.fillMaxSize().padding(top = 14.dp)) {
         Text("Canh giữ", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 18.dp))
         Segments(listOf("Ứng dụng", "Trang web", "Giờ nguy cơ"), view, Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) { view = it }
-        when (view) {
+        SegmentContent(view) { shown -> when (shown) {
             0 -> AppsScreen(vm)
             1 -> Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 26.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) { SitesContent(vm) }
             else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 26.dp)) { RiskHoursCard(vm) }
-        }
+        } }
     }
 }

@@ -108,51 +108,53 @@ fun StatsScreen(vm: MainViewModel) {
     var view by rememberSaveable { mutableIntStateOf(0) }
     TabPage("Thống kê") {
         Segments(listOf("Tổng quan", "Biểu đồ"), view) { view = it }
-        if (view == 0) {
-            WeekCard(dam)
-            if (all.isNotEmpty()) ProgressCard(weeklyProgress(all, all.last().day))
-            OpenedMostCard(most)
-            Muted("Gộp mọi thiết bị đã đồng bộ, 4 tuần gần nhất.")
-            return@TabPage
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
-            FilterChip(selected = !weeks, onClick = { weeks = false }, label = { Text("14 ngày") })
-            FilterChip(selected = weeks, onClick = { weeks = true }, label = { Text("4 tuần") })
-        }
-        BarChartCard(
-            "Lần bị chặn và lựa chọn",
-            labels,
-            listOf(ChartSeries("Thoát", ChartColors.Series1), ChartSeries("Vào", ChartColors.Series2), ChartSeries("Làm việc khác", ChartColors.Series3)),
-            listOf(
-                buckets.map { b -> sum(b) { it.exit.toDouble() } },
-                buckets.map { b -> sum(b) { it.enter.toDouble() } },
-                buckets.map { b -> sum(b) { it.alternative.toDouble() } },
-            ),
-            unit = "lần",
-        )
-        BarChartCard(
-            "Số giây trung bình đến lúc bấm Thoát",
-            labels,
-            listOf(ChartSeries("Giây đến Thoát", ChartColors.Series1)),
-            listOf(buckets.map { b -> val n = sum(b) { it.exitCount.toDouble() }; if (n > 0) sum(b) { it.exitSecondsSum } / n else 0.0 }),
-            unit = "giây",
-            decimals = true,
-        )
-        val groups = listOf(
-            ChartSeries("Giải trí", ChartColors.Series1) to listOf("entertainment"),
-            ChartSeries("Game", ChartColors.Series2) to listOf("game"),
-            ChartSeries("Học tập", ChartColors.Series3) to listOf("study"),
-            ChartSeries("Công việc", ChartColors.Series4) to listOf("work"),
-            ChartSeries("Khác", ChartColors.Series5) to listOf("communication", "utility"),
-        )
-        BarChartCard(
-            "Thời gian dùng theo tag",
-            labels,
-            groups.map { it.first },
-            groups.map { (_, tags) -> buckets.map { b -> sum(b) { d -> tags.sumOf { d.minutes[it] ?: 0.0 } } } },
-            unit = "phút",
-            reference = if (!weeks && budget > 0) budget.toDouble() to "Ngân sách $budget phút (Giải trí + Game)" else null,
-        )
+        SegmentContent(view) { shown -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (shown == 0) {
+                WeekCard(dam)
+                if (all.isNotEmpty()) ProgressCard(weeklyProgress(all, all.last().day))
+                OpenedMostCard(most)
+                Muted("Gộp mọi thiết bị đã đồng bộ, 4 tuần gần nhất.")
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
+                    FilterChip(selected = !weeks, onClick = { weeks = false }, label = { Text("14 ngày") })
+                    FilterChip(selected = weeks, onClick = { weeks = true }, label = { Text("4 tuần") })
+                }
+                BarChartCard(
+                    "Lần bị chặn và lựa chọn",
+                    labels,
+                    listOf(ChartSeries("Thoát", ChartColors.Series1), ChartSeries("Vào", ChartColors.Series2), ChartSeries("Làm việc khác", ChartColors.Series3)),
+                    listOf(
+                        buckets.map { b -> sum(b) { it.exit.toDouble() } },
+                        buckets.map { b -> sum(b) { it.enter.toDouble() } },
+                        buckets.map { b -> sum(b) { it.alternative.toDouble() } },
+                    ),
+                    unit = "lần",
+                )
+                BarChartCard(
+                    "Số giây trung bình đến lúc bấm Thoát",
+                    labels,
+                    listOf(ChartSeries("Giây đến Thoát", ChartColors.Series1)),
+                    listOf(buckets.map { b -> val n = sum(b) { it.exitCount.toDouble() }; if (n > 0) sum(b) { it.exitSecondsSum } / n else 0.0 }),
+                    unit = "giây",
+                    decimals = true,
+                )
+                val groups = listOf(
+                    ChartSeries("Giải trí", ChartColors.Series1) to listOf("entertainment"),
+                    ChartSeries("Game", ChartColors.Series2) to listOf("game"),
+                    ChartSeries("Học tập", ChartColors.Series3) to listOf("study"),
+                    ChartSeries("Công việc", ChartColors.Series4) to listOf("work"),
+                    ChartSeries("Khác", ChartColors.Series5) to listOf("communication", "utility"),
+                )
+                BarChartCard(
+                    "Thời gian dùng theo tag",
+                    labels,
+                    groups.map { it.first },
+                    groups.map { (_, tags) -> buckets.map { b -> sum(b) { d -> tags.sumOf { d.minutes[it] ?: 0.0 } } } },
+                    unit = "phút",
+                    reference = if (!weeks && budget > 0) budget.toDouble() to "Ngân sách $budget phút (Giải trí + Game)" else null,
+                )
+            }
+        } }
     }
 }
 
