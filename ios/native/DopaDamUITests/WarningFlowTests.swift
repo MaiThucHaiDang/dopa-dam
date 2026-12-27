@@ -47,11 +47,14 @@ final class WarningFlowTests: UITestCase {
 
         if app.state != .runningForeground { app.activate() }
         // Back in the app the tabs show (an answered warning is not shown again), and the history has the choice.
-        XCTAssertTrue(app.tabBars.buttons["Tổng quan"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Đập"].waitForExistence(timeout: 10))
         XCTAssertFalse(text("warning.headline").exists)
+        XCTAssertEqual(element("home.turned").label, "1/1 lần quay đầu")
+        shot("home after Thoát")
+        openTab("Canh giữ")
         XCTAssertTrue(staticText(beginningWith: "1 lần · Thoát 1 · Vào 0").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts[demo].exists)
-        shot("overview after Thoát: 1 lần, Thoát 1")
+        shot("guarded apps after Thoát: 1 lần, Thoát 1")
     }
 
     // MARK: 3 and 4. Second warning, then Vào
@@ -89,9 +92,13 @@ final class WarningFlowTests: UITestCase {
 
         // The 5 minutes are counted in today's budget.
         launch([])
-        XCTAssertTrue(staticText(beginningWith: "Hôm nay: 5 / 90 phút giải trí").waitForExistence(timeout: 10))
-        XCTAssertTrue(staticText(beginningWith: "2 lần · Thoát 1 · Vào 1").exists)
-        shot("overview after Vào: 5 phút in the budget")
+        let used = element("home.used")
+        XCTAssertTrue(used.waitForExistence(timeout: 10))
+        XCTAssertEqual(used.label, "Hôm nay 5 / 90 phút")
+        XCTAssertTrue(app.staticTexts["Cửa xả đang mở"].exists, "the visit is listed")
+        shot("home after Vào: 5 phút in the budget")
+        openTab("Canh giữ")
+        XCTAssertTrue(staticText(beginningWith: "2 lần · Thoát 1 · Vào 1").waitForExistence(timeout: 5))
     }
 
     // MARK: Làm việc khác
@@ -108,10 +115,10 @@ final class WarningFlowTests: UITestCase {
         }
         shot("activity picker")
 
-        button("warning.activity.Hít đất").tap()
+        tapScrolling(button("warning.activity.Hít đất"))
         XCTAssertTrue(app.staticTexts["Trong 5 phút"].exists || app.steppers["Trong 5 phút"].exists,
                       "the stepper reads \"Trong 5 phút\"")
-        button("warning.start-activity").tap()
+        tapScrolling(button("warning.start-activity"))
 
         XCTAssertTrue(text("Đang nghỉ").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Hít đất"].exists)
@@ -126,22 +133,23 @@ final class WarningFlowTests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: counting, object: clock)], timeout: 5), .completed)
         shot("activity timer, a few seconds later")
 
-        button("warning.done").tap()
-        XCTAssertTrue(app.tabBars.buttons["Tổng quan"].waitForExistence(timeout: 5))
+        tapScrolling(button("warning.done"))
+        XCTAssertTrue(app.tabBars.buttons["Đập"].waitForExistence(timeout: 5))
+        openTab("Canh giữ")
         XCTAssertTrue(staticText(beginningWith: "1 lần · Thoát 0 · Vào 0 · Việc khác 1").waitForExistence(timeout: 5))
-        shot("overview after Làm việc khác")
+        shot("guarded apps after Làm việc khác")
     }
 
     // MARK: 7. Study mode
 
     func testStudySessionMakesTheWarningLockThirtySecondsWithShortOptionsOnly() {
         launch(["-dopadam-reset"])
-        openTab("Học")
-        let start = button("study.start.25")
+        openTab("Tập trung")
+        let start = button("study.go")
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         XCTAssertTrue(text("study.status").label.hasPrefix("Chưa trong phiên học"))
         shot("study tab before")
-        start.tap()
+        tapScrolling(start)
         let status = text("study.status")
         // The page must change at once, not at the next 30-second tick.
         let studying = NSPredicate(format: "label BEGINSWITH 'Đang học'")

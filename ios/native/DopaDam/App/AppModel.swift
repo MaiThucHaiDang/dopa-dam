@@ -1,9 +1,15 @@
 import Foundation
 import Observation
+import UIKit
 import DopaDamCore
 
 enum AppTab: Hashable {
-    case overview, study, stats, settings, guide
+    case dam, guardList, focus, stats, me
+}
+
+/// The pages pushed from "Tôi".
+enum MeRoute: Hashable {
+    case badges, friction, effects, guide, data, about
 }
 
 /// The one observable model of the app. It owns the screen state (tab, warning, confirmation, error) and goes
@@ -17,7 +23,15 @@ final class AppModel {
     private(set) var state: AppState = StateAccess.load()
     /// The warning screen, or nil when the tabs show.
     private(set) var flow: WarningFlow?
-    var selectedTab: AppTab = .overview
+    var selectedTab: AppTab = .dam
+    var mePath: [MeRoute] = []
+    /// The wall on its way out, and since when.
+    private(set) var opening: Opening?
+    private(set) var openedAt: Date?
+    /// The "Vỡ đập!" screen, when a visit has ended.
+    private(set) var timeUp: Visit?
+    /// The introduction was asked for again from the settings.
+    var replayIntro = false
     /// The change waiting for the confirmation sheet.
     private(set) var pendingChange: StateChange?
     private(set) var confirmGate: ConfirmGate?
@@ -30,7 +44,20 @@ final class AppModel {
     private var now: Int64 { nowMs() }
     private var tz: Int { deviceTzOffset(at: nowMs()) }
 
+    /// False with the in-app switch off or the system's Reduce Motion: scenes then show their final state.
+    var motionAllowed: Bool {
+        #if DEBUG
+        if DebugLaunch.still { return false }
+        #endif
+        return state.prefs.motion && !UIAccessibility.isReduceMotionEnabled
+    }
+
     // MARK: State
+
+    #if DEBUG
+    /// The launch hooks write the file directly.
+    func reload() { state = StateAccess.load() }
+    #endif
 
     /// Runs one core operation on the stored state and refreshes `state`.
     @discardableResult
@@ -46,6 +73,7 @@ final class AppModel {
         let t = now
         let zone = deviceTzOffset(at: t)
         let result: WarningContext?? = mutate { (s: inout AppState) -> WarningContext? in
+            s.closeBooks(now: t, tz: zone)
             s.prune(now: t, tz: zone)
             return s.resumeWarning(now: t, tz: zone)
         }
@@ -53,6 +81,7 @@ final class AppModel {
         if flow == nil, let context = resumed {
             flow = WarningFlow(context: context)
         }
+        checkTimeUp()
         Task { self.permission = await Notifier.permission() }
     }
 
@@ -65,6 +94,53 @@ final class AppModel {
             mutate { $0.autoExit(eventId: current.context.eventId, now: t) }
         }
         flow = nil
+        opening = nil
+        openedAt = nil
+    }
+
+    // MARK: Time up
+
+    /// Shows the "Vỡ đập!" screen once for a visit that has ended. A question on screen comes first.
+    func checkTimeUp() {
+        let t = now
+        guard flow == nil, timeUp == nil, let visit = state.endedVisit(now: t) else { return }
+        mutate { $0.markEndedVisitsSeen(now: t) }
+        LiveVisit.tidy()
+        replayIntro = false
+        SystemActions.dismissKeyboard()
+        timeUp = visit
+    }
+
+    func finishTimeUp(goHome: Bool) {
+        timeUp = nil
+        if goHome { SystemActions.goHome() }
+    }
+
+    /// "Đóng" on an open visit: the app asks again from now on.
+    func closeGate(app: String) {
+        mutate { $0.closeGate(app: app) }
+        Notifier.cancel(identifiers: NotificationIds.visit(app: app))
+        LiveVisit.end { AppName.key($0.app) == AppName.key(app) }
+    }
+
+    // MARK: Preferences
+
+    func setPrefs(_ prefs: DamPrefs) {
+        mutate { $0.prefs = prefs }
+        if !prefs.liveActivity { LiveVisit.end { _ in true } }
+    }
+
+    /// The budget chosen in the introduction. Before there is any history it needs no confirmation.
+    func setFirstBudget(_ minutes: Int) {
+        var wanted = state.settings
+        guard wanted.budgetMinutes != minutes else { return }
+        wanted.budgetMinutes = minutes
+        run(.settings(wanted), confirmed: !state.onboarded && state.events.isEmpty)
+    }
+
+    func finishIntro() {
+        mutate { $0.onboarded = true }
+        replayIntro = false
     }
 
     // MARK: Warning
@@ -76,6 +152,13 @@ final class AppModel {
         if let current = flow, current.isUndecided {
             mutate { $0.autoExit(eventId: current.context.eventId, now: t) }
         }
+        // Asking again replaces an earlier "time is up" that nobody looked at.
+        mutate { $0.markEndedVisitsSeen(now: t) }
+        timeUp = nil
+        replayIntro = false
+        opening = nil
+        openedAt = nil
+        SystemActions.dismissKeyboard()
         let outcome = mutate { $0.recordWarning(app: app, now: t, tz: zone) }
         switch outcome {
         case .some(.success(let context)):
@@ -97,15 +180,30 @@ final class AppModel {
         }
     }
 
-    /// "Thoát": the decision is stored, then the app steps aside to the Home screen.
+    /// "Thoát": the decision is stored at once, the wall lifts, then the app steps aside to the Home screen.
     func exitWarning() {
-        guard let current = flow else { return }
+        guard let current = flow, opening == nil else { return }
         let t = now
         let zone = deviceTzOffset(at: t)
         let result = mutate { $0.decide(eventId: current.context.eventId, choice: .exit, now: t, tz: zone) }
-        if handle(result) {
-            refreshFlow()
+        guard handle(result) else { return }
+        open(.lift, eventId: current.context.eventId, lasting: openingSeconds) {
             SystemActions.goHome()
+        }
+    }
+
+    /// Plays the way out of the wall, then shows the result and runs `then`.
+    private func open(_ way: Opening, eventId: String, lasting seconds: Double, then: @escaping () -> Void) {
+        opening = way
+        openedAt = Date()
+        let wait = motionAllowed ? seconds : 0
+        Task {
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard self.flow?.context.eventId == eventId else { return }
+            self.refreshFlow()
+            self.opening = nil
+            self.openedAt = nil
+            then()
         }
     }
 
@@ -139,22 +237,24 @@ final class AppModel {
         flow = current
     }
 
-    /// Minutes picked after "Vào": stores the decision, schedules the two notifications, opens the app.
+    /// Minutes picked after "Vào": stores the decision, schedules the reminders and the Live Activity, lets the
+    /// gate open and then opens the app.
     func enter(minutes: Int) {
-        guard let current = flow else { return }
+        guard let current = flow, opening == nil else { return }
         let t = now
         let zone = deviceTzOffset(at: t)
         let app = current.context.app
         let result = mutate { $0.decide(eventId: current.context.eventId, choice: .enter(minutes: minutes), now: t, tz: zone) }
         guard handle(result) else { return }
-        refreshFlow()
-        let notifications = state.allowNotifications(app: app, now: t)
-        Notifier.cancel(identifiers: NotificationIds.allow(app: app))
-        if let notifications = notifications {
-            Notifier.schedule(allowNotificationSpecs(notifications), now: t)
+        Notifier.cancel(identifiers: NotificationIds.visit(app: app))
+        if let visit = state.runningVisits(now: t).first(where: { AppName.key($0.app) == AppName.key(app) }) {
+            Notifier.schedule(visitNotificationSpecs(visit, milestones: state.prefs.milestones), now: t)
+            if state.prefs.liveActivity { LiveVisit.start(visit) }
         }
-        if let link = AppLinks.urlString(for: app) {
-            SystemActions.open(urlString: link)
+        open(.gate, eventId: current.context.eventId, lasting: 0.7) {
+            if let link = AppLinks.urlString(for: app) {
+                SystemActions.open(urlString: link)
+            }
         }
     }
 
@@ -246,14 +346,16 @@ final class AppModel {
 
     // MARK: Study
 
-    func startStudy(minutes: Int, label: String) {
+    @discardableResult
+    func startStudy(minutes: Int, label: String) -> Bool {
         let t = now
         let result = mutate { $0.startStudy(minutes: minutes, label: label, now: t) }
         switch result {
         case .some(.failure(let error)): errorMessage = error.message
         case .none: errorMessage = AppWording.errorSaving
-        default: break
+        default: return true
         }
+        return false
     }
 
     // MARK: Notifications

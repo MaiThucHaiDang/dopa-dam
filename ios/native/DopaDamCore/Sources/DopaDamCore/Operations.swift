@@ -124,6 +124,8 @@ extension AppState {
             allowWindows.append(AllowWindow(app: event.app, expiresAt: now + Int64(minutes) * Ms.minute))
             grantedMinutes[dayKey(now, tzOffsetMinutes: tz), default: 0] += minutes
             events[index].allowMinutes = minutes
+            visits.removeAll { AppName.key($0.app) == AppName.key(event.app) }
+            visits.append(Visit(app: event.app, minutes: minutes, startedAt: now, endsAt: now + Int64(minutes) * Ms.minute))
         case .alternative(let activity, let minutes):
             guard activityNames.contains(activity), activityMinutesRange.contains(minutes) else { return .failure(.invalid) }
             events[index].activity = activity
@@ -297,6 +299,7 @@ extension AppState {
         if !confirmed { return .failure(.needsConfirm) }
         events = []
         grantedMinutes = [:]
+        visits = []
         return .success(())
     }
 
@@ -310,5 +313,6 @@ extension AppState {
         grantedMinutes = grantedMinutes.filter { $0.key >= cutoffDay }
         manualStudy.removeAll { $0.end < cutoff }
         allowWindows.removeAll { $0.expiresAt <= now }
+        visits.removeAll { $0.endsAt < now - Ms.day }
     }
 }
