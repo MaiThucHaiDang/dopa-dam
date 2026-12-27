@@ -3,6 +3,7 @@
 pub mod account;
 pub mod commands;
 pub mod core;
+pub mod dam;
 pub mod db;
 pub mod guard;
 pub mod host;
@@ -20,6 +21,7 @@ pub mod state;
 pub mod sync;
 pub mod syncrun;
 pub mod syncstore;
+pub mod visit;
 #[cfg(windows)]
 pub mod win;
 #[cfg(target_os = "linux")]
@@ -111,6 +113,7 @@ fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()
         if let WindowEvent::CloseRequested { api, .. } = event {
             api.prevent_close();
             let state = app_handle.state::<Shared>();
+            guard::time_up_done(&state);
             if let Some(ctx) = guard::current_warning(&state) {
                 let _ = guard::decide(&state, &ctx.event_id, logic::Decision::Exit, None, None, None);
             }
@@ -125,7 +128,7 @@ fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()
         .skip_taskbar(true)
         .resizable(false)
         .focused(false)
-        .inner_size(380.0, 130.0)
+        .inner_size(190.0, 58.0)
         .visible(false)
         .build()?;
     Ok(())
@@ -182,6 +185,11 @@ pub fn run() {
             store.ensure_defaults(now);
             let first_run = store.kv_get("firstRunDone").is_none();
             store.kv_set("firstRunDone", "1");
+            // Someone who used DopaDam before the introduction existed does not get it now.
+            if !first_run && store.kv_get("onboarded").is_none() && store.kv_get("onboarding").is_none() {
+                store.kv_set("onboarded", "1");
+            }
+            store.kv_set("onboarding", "1");
             if store.kv_get("installedAt").is_none() {
                 store.kv_set("installedAt", &now.to_string());
             }
@@ -273,8 +281,19 @@ pub fn run() {
             commands::register_host,
             commands::warning_current,
             commands::warning_decide,
-            commands::toast_current,
+            commands::hud_current,
             commands::toast_dismiss,
+            commands::hud_close_visit,
+            commands::time_up_current,
+            commands::time_up_done,
+            commands::get_dam,
+            commands::opened_most,
+            commands::get_visits,
+            commands::close_visit,
+            commands::get_look,
+            commands::set_look,
+            commands::set_onboarded,
+            commands::set_first_budget,
             commands::quit_agent,
             commands::account_status,
             commands::account_sign_in,

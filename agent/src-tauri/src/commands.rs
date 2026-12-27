@@ -4,11 +4,12 @@ use crate::core::{
     effective_delay, format_local_date, local_tz_offset, now_ms, Settings, StudyRule, StudyStatus, DAY_MS, MINUTE_MS,
 };
 use crate::db::{AllowEntry, Rule, KIND_DOMAIN, KIND_EXE};
-use crate::guard::{self, Toast, WarningContext};
+use crate::guard::{self, WarningContext};
 use crate::logic::{Decision, ErrorCode};
 use crate::nmhost;
 use crate::risk::RiskWindow;
 use crate::state::{budget_view, BudgetView, Shared, AGENT_VERSION};
+use crate::visit::HudView;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use tauri::{Emitter, Manager, State};
@@ -55,6 +56,7 @@ pub struct Overview {
     host_registered: bool,
     host_missing: bool,
     autostart: bool,
+    onboarded: bool,
 }
 
 #[tauri::command]
@@ -87,6 +89,7 @@ pub fn get_overview(state: State<'_, Shared>) -> Overview {
         host_registered: nmhost::is_registered(),
         host_missing: nmhost::host_exe().is_none(),
         autostart: state.app.autolaunch().is_enabled().unwrap_or(false),
+        onboarded: store.kv_get("onboarded").is_some(),
     }
 }
 
@@ -363,14 +366,108 @@ pub fn warning_decide(
     Ok(())
 }
 
+/// What the small window shows now (it asks when it loads; later changes come as `hud:show`).
 #[tauri::command]
-pub fn toast_current(state: State<'_, Shared>) -> Option<Toast> {
-    state.guard().toast.clone()
+pub fn hud_current(state: State<'_, Shared>) -> Option<HudView> {
+    state.guard().hud.clone()
+}
+
+/// "Đóng đập" on the timer: ends the visit before its time.
+#[tauri::command]
+pub fn hud_close_visit(state: State<'_, Shared>) {
+    guard::close_visit(&state, None);
+}
+
+#[tauri::command]
+pub fn time_up_current(state: State<'_, Shared>) -> Option<guard::TimeUp> {
+    state.guard().time_up.clone()
+}
+
+#[tauri::command]
+pub fn time_up_done(state: State<'_, Shared>, focus_minutes: Option<i64>) -> CmdResult {
+    guard::time_up_done(&state);
+    if let Some(minutes) = focus_minutes {
+        state.store().start_study(minutes, None, now_ms())?;
+        state.changed();
+    }
+    Ok(())
+}
+
+// ---- The dam: figures, visits, look ------------------------------------------
+
+#[tauri::command]
+pub fn get_dam(state: State<'_, Shared>) -> crate::dam::DamState {
+    crate::dam::dam_state(&state.store(), now_ms())
+}
+
+#[tauri::command]
+pub fn opened_most(state: State<'_, Shared>) -> Vec<crate::dam::Opened> {
+    let events = state.store().events_since(now_ms() - 28 * 86_400_000);
+    let mut list = crate::dam::opened_most(events.into_iter().map(|e| (e.object, e.decision)), 5);
+    for o in &mut list {
+        o.name = guard::object_name(&state, &o.object);
+    }
+    list
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenVisit {
+    object: String,
+    name: String,
+    expires_at: i64,
+}
+
+#[tauri::command]
+pub fn get_visits(state: State<'_, Shared>) -> Vec<OpenVisit> {
+    let now = now_ms();
+    let windows = state.store().allow_windows();
+    windows
+        .into_iter()
+        .filter(|w| w.expires_at > now)
+        .map(|w| OpenVisit { name: guard::object_name(&state, &w.object), object: w.object, expires_at: w.expires_at })
+        .collect()
+}
+
+#[tauri::command]
+pub fn close_visit(state: State<'_, Shared>, object: String) {
+    guard::close_visit(&state, Some(&object));
+}
+
+#[tauri::command]
+pub fn get_look(state: State<'_, Shared>) -> crate::visit::Look {
+    state.store().look()
+}
+
+#[tauri::command]
+pub fn set_look(state: State<'_, Shared>, look: crate::visit::Look) {
+    state.store().set_look(look);
+    let _ = state.app.emit("state-changed", ());
+}
+
+#[tauri::command]
+pub fn set_onboarded(state: State<'_, Shared>) {
+    state.store().kv_set("onboarded", "1");
+}
+
+/// The introduction asks for a budget. Nothing is protected yet, so a higher one needs no confirmation there.
+#[tauri::command]
+pub fn set_first_budget(state: State<'_, Shared>, minutes: i64) -> CmdResult {
+    {
+        let store = state.store();
+        if store.kv_get("onboarded").is_some() {
+            return Err(ErrorCode::Invalid.into());
+        }
+        let settings = Settings { budget_minutes: minutes, ..store.settings() };
+        store.set_settings(&settings, true, now_ms())?;
+    }
+    state.changed();
+    Ok(())
 }
 
 #[tauri::command]
 pub fn toast_dismiss(state: State<'_, Shared>, open: Option<String>) {
-    guard::hide_toast(&state, None);
+    guard::dismiss_notice(&state);
     if let Some(route) = open {
         show_main(&state, Some(&route));
     }

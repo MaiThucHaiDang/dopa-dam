@@ -97,6 +97,16 @@ struct ConfigMessage {
     budget: BudgetView,
     protection_enabled: bool,
     summary: Summary,
+    /// For the popup; extensions that do not know it ignore it.
+    dam: DamSummary,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DamSummary {
+    energy_today: i64,
+    total_energy: i64,
+    streak: i64,
 }
 
 impl AppState {
@@ -191,6 +201,10 @@ impl AppState {
             budget: budget_view(&store, now),
             protection_enabled: store.protection_enabled(),
             summary: Summary { warnings_today, exits_today },
+            dam: {
+                let dam = crate::dam::dam_state(&store, now);
+                DamSummary { energy_today: dam.energy_today, total_energy: dam.total_energy, streak: dam.streak }
+            },
         };
         serde_json::to_string(&msg).expect("config serialize")
     }

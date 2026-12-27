@@ -207,6 +207,15 @@ pub const DEFAULT_DOMAINS: [&str; 3] = ["youtube.com", "facebook.com", "tiktok.c
 
 type Res<T> = Result<T, ErrorCode>;
 
+/// One minute of an allow window. Debug builds can shorten it (DOPADAM_VISIT_MINUTE_MS), so a whole visit can be tested.
+pub fn visit_minute_ms() -> i64 {
+    #[cfg(debug_assertions)]
+    if let Some(ms) = std::env::var("DOPADAM_VISIT_MINUTE_MS").ok().and_then(|v| v.parse().ok()) {
+        return ms;
+    }
+    MINUTE_MS
+}
+
 fn event_from_row(r: &rusqlite::Row) -> rusqlite::Result<Event> {
     Ok(Event {
         id: r.get("id")?,
@@ -640,7 +649,7 @@ impl Store {
             params![id, decision.id(), now, allow, act, act_min],
         );
         if let (Decision::Enter, Some(m)) = (decision, allow_minutes) {
-            self.set_allow_window(&event.object, now + m * 60_000);
+            self.set_allow_window(&event.object, now + m * visit_minute_ms());
         }
         Ok(self.event(id).expect("event just updated"))
     }
@@ -720,6 +729,29 @@ impl Store {
              ON CONFLICT(object) DO UPDATE SET expires_at = excluded.expires_at, heads_up_sent = 0",
             params![object, expires_at],
         );
+    }
+
+    /// Length of the visit an allow window came from: the minutes of the last Vào on that object.
+    pub fn visit_length(&self, object: &str) -> Option<i64> {
+        self.conn
+            .query_row(
+                "SELECT allow_minutes FROM intercept_events WHERE object = ?1 AND decision = 'enter' ORDER BY decided_at DESC LIMIT 1",
+                [object],
+                |r| r.get::<_, Option<i64>>(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .flatten()
+            .map(|m| m * visit_minute_ms())
+    }
+
+    pub fn look(&self) -> crate::visit::Look {
+        self.kv_get("look").and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default()
+    }
+
+    pub fn set_look(&self, look: crate::visit::Look) {
+        self.kv_set("look", &serde_json::to_string(&look).expect("look serialize"));
     }
 
     pub fn mark_heads_up(&self, object: &str) {
