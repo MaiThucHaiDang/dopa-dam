@@ -80,6 +80,8 @@ class GuardService : AccessibilityService() {
     private var locked = false
     /** The app just left reported itself again during the grace: opened anew, or only a last word? */
     private var returned: String? = null
+    /** When something else first reported after the last Thoát; 0 until then. */
+    private var otherSince = 0L
     /** App and event of a wall that went away with the screen. */
     private var unanswered: Pair<String, String>? = null
 
@@ -196,15 +198,17 @@ class GuardService : AccessibilityService() {
         // Sign-in sheets and the like of Google's services lie over an app; the app behind the wall is still there.
         if (overlay != null && pkg == PLAY_SERVICES) return
         val now = System.currentTimeMillis()
-        // Right after Thoát the blocked app may still report itself while the home screen opens. If nothing else
-        // reports after it, it was opened again: looked at when the grace is over.
+        // Right after Thoát the blocked app may still report itself while the home screen opens. Opened again it
+        // reports most of a second after the home screen, the time a finger needs: looked at when the grace is over.
         if (pkg == justExited && now < justExitedUntil) {
+            if (now - otherSince < REOPEN_MS || otherSince == 0L) return
             returned = pkg
             handler.removeCallbacks(checkReturned)
             handler.postDelayed(checkReturned, justExitedUntil - now + 50)
             return
         }
         returned = null
+        if (otherSince == 0L) otherSince = now
         onForeground(pkg, now)
     }
 
@@ -386,6 +390,7 @@ class GuardService : AccessibilityService() {
         // From this moment it is not the app in front any more: a tick or an event of its own during the flood
         // would meet a closed window and drop the wall as if it had been opened again.
         justExited = target.obj
+        otherSince = 0L
         justExitedUntil = now + BURST_COVERED_MS + EXIT_GRACE_MS
         tracker.leave(target.obj, now)
         if (site && browser != null) pages[browser] = null
@@ -394,6 +399,7 @@ class GuardService : AccessibilityService() {
         handler.postDelayed({
             if (site && browser != null) leaveSite(target.obj, browser, System.currentTimeMillis())
             justExited = target.obj
+            otherSince = 0L
             justExitedUntil = System.currentTimeMillis() + EXIT_GRACE_MS
             val open = MainActivity.timeUp(this, label, minutes)
             handler.postDelayed({ runCatching { startActivity(open) } }, if (site) 250 else 0)
@@ -501,6 +507,7 @@ class GuardService : AccessibilityService() {
 
     private fun leaveToHome(pkg: String, now: Long) {
         justExited = pkg
+        otherSince = 0L
         justExitedUntil = now + EXIT_GRACE_MS
         dismissOverlay(Opening.LIFT)
         // We are sending the user home: stop treating the blocked app as the one in front right away,
@@ -519,6 +526,7 @@ class GuardService : AccessibilityService() {
      */
     private fun leaveSite(obj: String, browser: String, now: Long) {
         justExited = obj
+        otherSince = 0L
         justExitedUntil = now + EXIT_GRACE_MS
         dismissOverlay(Opening.LIFT)
         pages[browser] = null
@@ -577,6 +585,7 @@ class GuardService : AccessibilityService() {
     companion object {
         private const val TICK_MS = 2000L
         private const val LEFT_MS = 300L
+        private const val REOPEN_MS = 800L
         private const val PLAY_SERVICES = "com.google.android.gms"
         /** For windows whose length was lost with the process. */
         private const val LONGEST_VISIT_MS = 30 * 60_000L
