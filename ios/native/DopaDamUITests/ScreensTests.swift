@@ -7,6 +7,7 @@ final class ScreensTests: UITestCase {
         let next = button("onboarding.next")
         XCTAssertTrue(next.waitForExistence(timeout: 10))
         for step in 1...4 {
+            sleep(1) // past the cross-fade between steps
             shot("introduction \(step)")
             next.tap()
         }
@@ -76,6 +77,8 @@ final class ScreensTests: UITestCase {
         app.swipeUp()
         shot("large text, home scrolled")
         openTab("Tôi")
+        XCTAssertTrue(button("me.badges").waitForExistence(timeout: 5))
+        sleep(1)
         shot("large text, me")
         launch(["-dopadam-reset", "-dopadam-warn", "DemoApp"] + large)
         XCTAssertTrue(button("warning.exit").waitForExistence(timeout: 10))

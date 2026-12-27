@@ -110,7 +110,9 @@ class UITestCase: XCTestCase {
     func tapScrolling(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) is missing", file: file, line: line)
         var swipes = 0
-        while !element.isHittable && swipes < 8 {
+        // "Hittable" is also true for a row behind the tab bar, where the tap would land on the bar.
+        let bar = app.tabBars.firstMatch
+        while (!element.isHittable || (bar.exists && element.frame.maxY > bar.frame.minY)) && swipes < 8 {
             app.swipeUp()
             swipes += 1
         }

@@ -76,6 +76,9 @@ struct WarningView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The guard stands on the right of the crest.
+        .padding(.trailing, 108)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .shadow(color: Theme.slab, radius: 4)
     }
 
@@ -220,6 +223,8 @@ struct WarningView: View {
             }
         }
         .modifier(SlabStyle())
+        // The buttons stay on screen whatever the text size; the plaque above scrolls.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     /// "Vào": the gate fills while the wait runs.
