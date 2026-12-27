@@ -39,6 +39,9 @@ Cần kiểm tra trên máy thật:
 - [x] Máy ảo Android 14 có Chrome 113 và app YouTube thật (`python android/e2e/web_test.py`, 6 bước): mở thẳng app YouTube thì hiện câu hỏi; `example.com` không bị hỏi; `youtube.com` và `tiktok.com` trong Chrome bị hỏi; Thoát đưa tab về trang trắng và không hỏi lại; Vào 5 phút chỉ mở đúng trang đó. Câu hỏi được vẽ sau 11 đến 46 ms.
 - [x] Đồng hồ "Làm việc khác" (`python android/e2e/timer_test.py`): lời nhắc đến đúng giờ khi máy ngủ sâu và tiến trình đã bị tắt.
 
+- [x] Đăng nhập trên máy ảo với server giả và Chrome thật (`python android/e2e/signin_test.py`, 4 bước): tạo tài khoản bằng email, điện thoại và tag có trên server, sai mật khẩu báo đúng, nút Google mở trình duyệt rồi quay về app đã đăng nhập.
+- [x] App xin quyền ngay khi mở (hộp thoại của Android hiện dưới câu hỏi) chỉ tính là một lần mở.
+
 Chưa kiểm tra được bằng máy (không có server thật và điện thoại thật):
 
 - [ ] Chặn web trong các trình duyệt khác Chrome (Cốc Cốc, Samsung Internet, Edge, Firefox, trình duyệt Xiaomi): mã view của thanh địa chỉ lấy từ tài liệu, chưa thử.

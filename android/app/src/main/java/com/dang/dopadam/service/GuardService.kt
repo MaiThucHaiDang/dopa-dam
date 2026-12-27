@@ -102,7 +102,7 @@ class GuardService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = WeakReference(this)
-        ignored = setOf("android", "com.android.systemui") + InstalledApps.keyboardPackages(this)
+        ignored = setOf("android", "com.android.systemui") + InstalledApps.PERMISSION_DIALOGS + InstalledApps.keyboardPackages(this)
         startGuardForeground()
         ContextCompat.registerReceiver(
             this,

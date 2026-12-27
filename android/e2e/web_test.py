@@ -48,6 +48,7 @@ def main():
     # Chrome's own notification offer would cover the page.
     shell(f"pm grant {CHROME} android.permission.POST_NOTIFICATIONS", check=False)
     shell(f"am force-stop {CHROME}")
+    shell("pm clear com.google.android.youtube", check=False)  # a first start, with its permission dialog
     shell(f"am start -n {PKG}/.MainActivity")  # tags the known apps that are installed
     time.sleep(4)
     shell(f"settings put secure enabled_accessibility_services {SERVICES}")
@@ -60,7 +61,10 @@ def main():
         time.sleep(1)
         shell("monkey -p com.google.android.youtube -c android.intent.category.LAUNCHER 1")
         assert wait_overlay(True), f"no warning over the YouTube app: {front()}"
-        time.sleep(1)
+        # On its first start YouTube asks for the notification permission under the warning; that must not count again.
+        time.sleep(3)
+        drawn = shell("logcat -d -s DopaDam", check=False).count("warning drawn")
+        assert drawn == 1, f"one opening was asked about {drawn} times"
         shot("web-1-youtube-app.png")
         shell("input keyevent KEYCODE_BACK")
         assert wait_overlay(False), "the warning stayed after Back"

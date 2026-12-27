@@ -203,6 +203,10 @@ Cấu trúc bảng nằm ở `supabase/migrations/`; `supabase/test/schema.test.
 
 **Tần suất.** Agent đồng bộ 30 giây một lần, và khoảng 5 giây sau mỗi thay đổi trên máy. Android đồng bộ khi mở app, tối đa mỗi phút một lần trong lúc dịch vụ bảo vệ chạy, cộng một lần nền qua WorkManager mỗi 15 phút khi có mạng. Extension không tự đồng bộ: khi agent đang chạy, extension dùng cấu hình và ghi nhật ký qua agent, nên dữ liệu trình duyệt đi theo agent lên server.
 
+**Máy chủ lấy từ đâu.** Thứ tự: giá trị ghi lúc build (`config.local.json`, `secrets.properties`), rồi `app-config.json` trên GitHub Pages (nguồn `ios/public/app-config.json`), đọc khi mở app và mỗi 6 giờ, lưu lại bản gần nhất. App chỉ nhận địa chỉ dạng `https://<tên>.supabase.co` và từ chối khóa bí mật; `ios/build.mjs` cũng dừng build khi file chứa khóa bí mật. Đổi sang project khác thì phiên cũ bị đăng xuất. File này còn ghi phiên bản Android mới nhất để app báo có bản mới.
+
+**Google trên Android** đi qua trình duyệt với PKCE và quay về bằng `dopadam://auth-callback`, giống agent, nên chỉ cần một OAuth client loại Web. **Quên mật khẩu** gửi thư dẫn tới `reset.html` trên cùng trang. **Xóa tài khoản** gọi `delete_my_account()`.
+
 **Không cấu hình hoặc chưa đăng nhập.** Thiếu URL hoặc anon key (trong `agent/src-tauri/config.local.json` hoặc `android/secrets.properties`), hoặc chưa đăng nhập, thì mọi phần đồng bộ tắt; từng thiết bị vẫn chạy đầy đủ với dữ liệu của riêng nó.
 
 **Giữ dữ liệu.** Nhật ký chặn và thời gian dùng được giữ 30 ngày trên agent và Android (đủ cho biểu đồ 4 tuần), 14 ngày trong extension (khi chạy riêng, không có agent); trên server dữ liệu được giữ đến khi người dùng bấm "Xóa dữ liệu trên server".

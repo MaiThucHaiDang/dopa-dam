@@ -12,6 +12,19 @@ import android.view.inputmethod.InputMethodManager
 data class InstalledApp(val pkg: String, val label: String, val isGame: Boolean)
 
 object InstalledApps {
+    /**
+     * The system's "Allow … to …?" dialogs. An app often asks right after it opens, under the warning: that is
+     * not leaving the app, and coming back from the dialog is not opening it again.
+     */
+    val PERMISSION_DIALOGS = setOf(
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+        "com.samsung.android.permissioncontroller",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller",
+        "com.lbe.security.miui", // Xiaomi
+    )
+
     private fun query(pm: PackageManager, intent: Intent): List<ResolveInfo> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
