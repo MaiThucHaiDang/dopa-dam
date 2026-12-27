@@ -442,7 +442,15 @@ try {
     }
   }
   const allowRows = () => query("SELECT pattern FROM tag_rules WHERE kind = 'allow_url' AND deleted = 0 ORDER BY pattern").map((r) => r.pattern);
-  const mirrored = async (id) => (await send({ type: "options:get" })).allowUrls.some((e) => e.id === id);
+  /** In the stored settings and in the blocking rules made from them: a page opened in between still gets the warning. */
+  async function mirrored(id) {
+    if (!(await send({ type: "options:get" })).allowUrls.some((e) => e.id === id)) return false;
+    const page = await context.newPage();
+    await page.goto(`${EXT}/popup.html`);
+    const rules = await page.evaluate(async () => JSON.stringify(await chrome.declarativeNetRequest.getDynamicRules()));
+    await page.close();
+    return rules.includes(`=${id}(`);
+  }
   const ytEvents = () => query("SELECT COUNT(*) AS c FROM intercept_events WHERE object = 'youtube.com'")[0].c;
   const restored = [...LECTURE_HIDDEN.filter((s) => s !== ".html5-endscreen" && s !== ".ytp-ce-element"), ...LECTURE_KEPT];
 
