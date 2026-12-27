@@ -228,3 +228,27 @@ Cần kiểm tra trên iPhone thật:
 - [ ] Điều kiện "Nếu kết quả là đúng" trong tự động hóa nhận được giá trị trả về của hành động "có cần hỏi không".
 - [ ] Thông báo "Còn 1 phút" và "Hết thời gian" đến đúng lúc; app đích mở lại được sau khi bấm Vào.
 
+## Bản 2.1: các nền tảng ngang nhau, 12 người thử
+
+Mỗi hệ điều hành ba subagent (Android, Linux, iPhone, Windows), mỗi người một mảng: dùng thật, đọc mã, giao diện. Đã sửa các lỗi thật họ tìm ra, đáng kể nhất:
+
+- [x] Mở lại app trong 1,5 giây sau Thoát thì không bị hỏi (Android). Tường rơi trên màn hình khóa và mỗi lần bấm nguồn tính thêm một lần Thoát (Android).
+- [x] Hết giờ mà tường rơi thêm lần nữa, tính thành một lần mở (Android 2.0.0).
+- [x] Thu nhỏ tường bằng Win+M, hay sang màn hình làm việc khác, thì thoát được tường (Windows, Linux).
+- [x] "Đóng đập" trên cửa sổ đếm giờ dựng ngay tường mới; cửa sổ đếm giờ trên Windows không chịu ẩn, hiện sai màn hình, cướp bàn phím.
+- [x] "Vào" làm nhỏ cửa sổ đang phóng to (Windows); tường hở một dải bên trái (Windows).
+- [x] Đồng hồ "Làm việc khác" mất khi khóa máy; bảng xác nhận che mất tường (iPhone).
+- [x] Chuỗi ngày nhảy vọt khi nhật ký cũ bị dọn hoặc bị xóa (mọi nền tảng). Điện từ "làm việc khác" không giới hạn.
+- [x] Ô đang gõ dở trong cài đặt bị xóa sau 30 giây (máy tính, trang web). Bàn phím che ô nhập (Android).
+- [x] Một lần Vào kéo dài thêm được bằng cách bấm lại liên kết; bản mới của trang web có thể lẫn file cũ (trang web).
+- [x] Viên đếm giờ bị hộp thoại của trang che, mất sau khi extension cập nhật (extension).
+
+Bài thử tự động mới: `linux/e2e/visit_flow.py` (cả một phiên xem trên GNOME, 19 bước), `agent/e2e/desktop_test.py` (cả một phiên xem trên Windows thật của GitHub), các ca mới trong `extension/test/e2e/run.mjs` và `ios/test/e2e.mjs`.
+
+Đã biết, chưa làm:
+
+- [ ] Android: video đang chạy trong cửa sổ nổi (picture-in-picture) không bị dừng khi hết giờ.
+- [ ] Windows: chương trình chạy quyền quản trị không thu nhỏ được; DopaDam chỉ nhắc tự đóng rồi một phút sau hỏi lại.
+- [ ] Trang web trên iPhone: vuốt mép để quay lại chỉ có khi trang được thêm vào màn hình chính; trong Safari dùng cử chỉ của Safari.
+
+Cần kiểm tra trên thiết bị thật: độ mượt của hiệu ứng, Live Activity trên iPhone, Windows với hai màn hình khác tỉ lệ.
