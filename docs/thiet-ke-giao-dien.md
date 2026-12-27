@@ -44,6 +44,6 @@ Máy tắt hiệu ứng động (animator scale 0) hoặc người dùng tắt t
 - [x] Màn hình cảnh báo mới, phiên cho vào (viên đếm giờ, mốc, 10 giây cuối, vỡ đập), màn hình Hết giờ
 - [x] Năm tab và trang con, lần đầu mở
 - [x] Điện, cấp đập, chuỗi ngày, huy hiệu; app hay mở nhất
-- [ ] Test, máy ảo, phát hành Android
+- [x] Test, máy ảo, phát hành Android (2.0.0)
 - [x] Trang web điện thoại: tab và chủ đề đập (`extension/src/ui/dam/`, dùng chung)
 - [x] Extension và app máy tính: cảnh báo, tổng quan theo chủ đề đập

@@ -87,7 +87,8 @@ fun TimerPill(remainingMs: Long, totalMs: Long, onDrag: (dx: Float, dy: Float) -
         }
     }
     val urgent = remainingMs <= 60_000
-    val seconds by rememberSeconds(rememberMotionAllowed())
+    // Up for the whole visit, over a video: it redraws once a second with the numbers and moves only when touched.
+    val seconds by rememberSeconds(open && rememberMotionAllowed())
     val path = remember { Path() }
     val shape = RoundedCornerShape(18.dp)
     Row(
