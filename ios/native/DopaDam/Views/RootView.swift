@@ -20,13 +20,13 @@ struct RootView: View {
             }
             if let visit = model.timeUp {
                 TimeUpView(visit: visit)
-                    .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.97))))
+                    .transition(.asymmetric(insertion: .opacity, removal: .recede(motion: model.motionAllowed)))
                     .zIndex(2)
             }
             if let flow = model.flow {
                 WarningView(flow: flow)
                     // Opaque from the first frame: the app behind must not show.
-                    .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                    .transition(.asymmetric(insertion: .identity, removal: .recede(motion: model.motionAllowed)))
                     .zIndex(3)
             }
         }
@@ -80,6 +80,28 @@ struct RootView: View {
             set: { shown in
                 if !shown { model.cancelPendingChange() }
             })
+    }
+}
+
+/// How a full screen goes away: it shrinks a little around its centre, rounds its corners, blurs and turns
+/// see-through, over the sharp page behind. Pushed pages keep the system's own interactive swipe.
+private struct Recede: ViewModifier {
+    var amount: Double
+
+    func body(content: Content) -> some View {
+        content
+            .mask {
+                RoundedRectangle(cornerRadius: 40 * amount, style: .continuous).ignoresSafeArea()
+            }
+            .scaleEffect(1 - 0.2 * amount)
+            .blur(radius: 6 * amount)
+            .opacity(1 - amount)
+    }
+}
+
+extension AnyTransition {
+    static func recede(motion: Bool) -> AnyTransition {
+        motion ? .modifier(active: Recede(amount: 1), identity: Recede(amount: 0)) : .opacity
     }
 }
 
