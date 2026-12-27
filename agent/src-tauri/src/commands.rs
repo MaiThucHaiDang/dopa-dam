@@ -417,6 +417,7 @@ pub fn quit_agent(state: State<'_, Shared>, confirmed: bool) -> CmdResult {
 #[serde(rename_all = "camelCase")]
 pub struct AccountStatus {
     configured: bool,
+    google: bool,
     signed_in: bool,
     email: Option<String>,
     last_sync: Option<i64>,
@@ -429,7 +430,8 @@ pub fn account_status(state: State<'_, Shared>) -> AccountStatus {
     let session = state.session();
     let info = state.sync_info().clone();
     AccountStatus {
-        configured: state.api.is_some(),
+        configured: state.api().is_some(),
+        google: state.google.load(std::sync::atomic::Ordering::Relaxed),
         signed_in: session.is_some(),
         email: session.and_then(|s| s.stored.email),
         last_sync: state.store().kv_get("lastSync").and_then(|v| v.parse().ok()),
@@ -439,7 +441,7 @@ pub fn account_status(state: State<'_, Shared>) -> AccountStatus {
 }
 
 fn api(state: &Shared) -> Result<std::sync::Arc<crate::sync::Api>, String> {
-    state.api.clone().ok_or_else(|| "Chưa cấu hình server đồng bộ (xem README, mục Supabase).".to_string())
+    state.api().ok_or_else(|| "Chưa cấu hình server đồng bộ (xem README, mục Supabase).".to_string())
 }
 
 fn check_credentials(email: &str, password: &str) -> Result<(), String> {
@@ -481,6 +483,16 @@ pub fn account_google(state: State<'_, Shared>) -> Result<(), String> {
     *state.pkce.lock().unwrap_or_else(|e| e.into_inner()) = Some(verifier);
     crate::platform::open_url(&url);
     Ok(())
+}
+
+/// Sends the e-mail with the link to set a new password.
+#[tauri::command]
+pub async fn account_recover(state: State<'_, Shared>, email: String) -> Result<(), String> {
+    let email = email.trim();
+    if !email.contains('@') || email.len() < 5 {
+        return Err("Email không hợp lệ.".into());
+    }
+    api(&state)?.recover(email).await
 }
 
 #[tauri::command]
@@ -525,22 +537,32 @@ pub async fn account_devices(state: State<'_, Shared>) -> Result<Vec<DeviceRow>,
 /// Deletes the account's data on the server and the log on this computer, then signs out.
 #[tauri::command]
 pub async fn delete_server_data(state: State<'_, Shared>, confirmed: bool) -> CmdResult {
+    delete_on_server(&state, "delete_my_data", confirmed).await
+}
+
+/// The same, and the account itself is removed too.
+#[tauri::command]
+pub async fn delete_account(state: State<'_, Shared>, confirmed: bool) -> CmdResult {
+    delete_on_server(&state, "delete_my_account", confirmed).await
+}
+
+async fn delete_on_server(state: &Shared, rpc: &str, confirmed: bool) -> CmdResult {
     if !confirmed {
         return Err(ErrorCode::NeedsConfirm.into());
     }
-    let api = api(&state)?;
     // No sync round may run between emptying the server and forgetting the sync state: it would
     // put rows back on the emptied server.
     let _change = crate::syncrun::begin_account_change().await;
+    let api = api(state)?;
     let token = state.session().map(|s| s.access_token).ok_or_else(|| "Chưa đăng nhập.".to_string())?;
-    api.rpc("delete_my_data", &token).await.map_err(|e| e.to_string())?;
+    api.rpc(rpc, &token).await.map_err(|e| e.to_string())?;
     {
         let store = state.store();
         store.wipe_log();
         // The server is empty now: everything must be uploaded again after the next sign-in.
         store.reset_sync_state();
     }
-    crate::syncrun::sign_out_locked(&state);
+    crate::syncrun::sign_out_locked(state);
     state.refreshed();
     Ok(())
 }

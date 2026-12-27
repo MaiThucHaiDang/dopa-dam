@@ -47,7 +47,7 @@ export function ShellExtensionPanel({ platform, onChanged }: { platform: Platfor
             Trên GNOME dùng Wayland, DopaDam cần một tiện ích nhỏ của GNOME Shell để biết chương trình nào đang ở phía trước.
             Tiện ích có sẵn trong DopaDam, không cần tải thêm và không cần quyền quản trị.
           </p>
-          <div>{button("Cài tiện ích GNOME", "small-btn")}</div>
+          <div>{button("Cài tiện ích GNOME", "btn-primary small-btn")}</div>
         </>
       ) : state === "needs-login" ? (
         <>

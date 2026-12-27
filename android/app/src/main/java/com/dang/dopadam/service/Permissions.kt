@@ -35,10 +35,6 @@ object Permissions {
     fun batteryUnrestricted(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
-    fun isXiaomi(): Boolean = listOf(Build.MANUFACTURER, Build.BRAND).any {
-        it.equals("xiaomi", ignoreCase = true) || it.equals("redmi", ignoreCase = true) || it.equals("poco", ignoreCase = true)
-    }
-
     /** Android 13+ blocks Accessibility for sideloaded apps until "Allow restricted settings" is used. */
     fun mayNeedRestrictedSettings(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 

@@ -744,6 +744,86 @@ try {
     await ctx.close();
   });
 
+  // ---- reset.html: the landing page of the password e-mail -----------------------------------------------------
+  const FAKE = "https://fake-project.supabase.co";
+  /** reset.html with a faked app-config.json and a faked PUT that answers `status`; `calls` collects the PUTs. */
+  async function openReset(hash, status = 200, body = {}) {
+    // Its own context without the console check: a refused PUT is logged by the browser as an error.
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, locale: "vi-VN", serviceWorkers: "block" });
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    const calls = [];
+    await p.route("**/app-config.json", (route) => route.fulfill({ json: { supabaseUrl: FAKE, supabaseAnonKey: "anon-key", google: false } }));
+    await p.route(`${FAKE}/**`, (route) => {
+      const request = route.request();
+      const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "PUT" };
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      calls.push({ method: request.method(), url: request.url(), headers: request.headers(), body: request.postDataJSON() });
+      return route.fulfill({ status, headers: cors, json: body });
+    });
+    await p.goto(`${BASE}reset.html${hash}`);
+    return { ctx, p, calls };
+  }
+  const EXPIRED = "Liên kết đã hết hạn hoặc không đúng. Mở app DopaDam, bấm Quên mật khẩu để nhận thư mới.";
+  const fillReset = async (p, a, b) => {
+    await p.locator("#password").fill(a);
+    await p.locator("#repeat").fill(b);
+    await p.locator("button[type=submit]").tap();
+  };
+
+  await test("Reset: the token leaves the address bar, the passwords are checked, then the PUT changes the password", async () => {
+    const { ctx, p, calls } = await openReset("#access_token=tok.en-1&type=recovery");
+    await p.locator("#password").waitFor();
+    assert.equal(p.url(), `${BASE}reset.html`);
+    await fillReset(p, "12345", "12345");
+    assert.equal(await p.locator("#notice").textContent(), "Mật khẩu cần ít nhất 6 ký tự.");
+    await fillReset(p, "secret123", "secret124");
+    assert.equal(await p.locator("#notice").textContent(), "Hai lần nhập chưa giống nhau.");
+    assert.equal(calls.length, 0);
+    assert.equal(await p.locator("#password").getAttribute("type"), "password");
+    await p.locator("#show").tap();
+    assert.equal(await p.locator("#password").getAttribute("type"), "text");
+    assert.equal(await p.locator("#repeat").getAttribute("type"), "text");
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
+    await shot(p, "reset-form.png");
+    await fillReset(p, "secret123", "secret123");
+    await p.locator("#result").waitFor();
+    assert.equal(await p.locator("#result").textContent(), "Đã đổi mật khẩu. Quay lại DopaDam và đăng nhập bằng mật khẩu mới.");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "PUT");
+    assert.equal(calls[0].url, `${FAKE}/auth/v1/user`);
+    assert.equal(calls[0].headers.apikey, "anon-key");
+    assert.equal(calls[0].headers.authorization, "Bearer tok.en-1");
+    assert.deepEqual(calls[0].body, { password: "secret123" });
+    assert.deepEqual(await p.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]), [0, 0, ""]);
+    await ctx.close();
+  });
+
+  await test("Reset: a missing, expired or refused link says so; another error shows the server's text", async () => {
+    for (const hash of ["", "#error=access_denied&error_description=Email+link+is+invalid"]) {
+      const { ctx, p } = await openReset(hash);
+      await p.locator("#result").waitFor();
+      assert.equal(await p.locator("#result").textContent(), EXPIRED);
+      assert.equal(await p.locator("#password").count(), 0);
+      assert.equal(p.url(), `${BASE}reset.html`);
+      await ctx.close();
+    }
+    const refused = await openReset("#access_token=old&type=recovery", 403, { msg: "token is expired" });
+    await fillReset(refused.p, "secret123", "secret123");
+    await refused.p.locator("#result").waitFor();
+    assert.equal(await refused.p.locator("#result").textContent(), EXPIRED);
+    await refused.ctx.close();
+
+    const failed = await openReset("#access_token=abc&type=recovery", 422, { msg: "<b>should be different</b>" });
+    await fillReset(failed.p, "secret123", "secret123");
+    await failed.p.locator("#detail").waitFor();
+    assert.equal(await failed.p.locator("#notice").textContent(), "Chưa đổi được mật khẩu, thử lại sau ít phút.");
+    assert.equal(await failed.p.locator("#detail").textContent(), "<b>should be different</b>");
+    assert.equal(await failed.p.locator("#detail b").count(), 0);
+    assert.equal(await failed.p.locator("button[type=submit]").isDisabled(), false);
+    await failed.ctx.close();
+  });
+
   await test("no console errors or uncaught exceptions on any page", async () => {
     assert.deepEqual(problems, []);
   });

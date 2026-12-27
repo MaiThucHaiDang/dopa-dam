@@ -102,7 +102,7 @@ npm install
 npx tauri build          # build giao diện + Rust bản release + gói .deb và AppImage
 ```
 
-Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_0.2.1_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
+Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_1.0.0_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
 
 **Tiện ích GNOME Shell.** Trên GNOME dùng Wayland, agent không tự biết cửa sổ nào ở phía trước, không thu nhỏ được cửa sổ khác và không đặt cảnh báo lên trên được; tiện ích làm ba việc này qua socket `$XDG_RUNTIME_DIR/dopadam-agent.sock`. Trên phiên X11 agent tự theo dõi cửa sổ, không cần tiện ích.
 
@@ -144,19 +144,9 @@ Có hai bản. Chưa bản nào được thử trên iPhone thật:
 
 ## Đồng bộ và đăng nhập (Supabase)
 
-Không bắt buộc: chưa cấu hình thì mỗi thiết bị vẫn chạy đầy đủ với dữ liệu riêng. Cần làm một lần:
+Không bắt buộc: không có máy chủ thì mỗi thiết bị vẫn chạy đầy đủ với dữ liệu riêng. Cách mở đăng nhập, từng bước: [docs/dang-nhap.md](docs/dang-nhap.md).
 
-1. **Tạo project Supabase** (gói miễn phí). Vào **SQL Editor**, dán toàn bộ [`supabase/setup.sql`](supabase/setup.sql) và chạy một lần (file này là các migration ghép lại; sửa migration thì chạy `npm run setup-sql`).
-2. **Đăng nhập bằng email:** **Authentication → Sign In / Providers → Email** đang bật sẵn. Nếu không muốn bước xác nhận qua email, tắt **Confirm email**.
-3. **Đăng nhập bằng Google** (tùy chọn):
-   - Google Cloud Console → **APIs & Services → Credentials**, tạo **OAuth client ID** loại *Web application*, thêm *Authorized redirect URI* `https://<project>.supabase.co/auth/v1/callback`.
-   - Tạo thêm một OAuth client loại *Android*: package `com.dang.dopadam`, SHA-1 lấy bằng `keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android` (APK release cũng ký bằng khóa này).
-   - Supabase → **Providers → Google**: bật, dán Client ID và Client secret của client *Web*.
-   - Supabase → **Authentication → URL Configuration → Redirect URLs**: thêm `dopadam://auth-callback` (agent nhận kết quả đăng nhập Google qua link này).
-4. **Điền khóa vào hai file cục bộ** (đã nằm trong `.gitignore`, không commit), lấy ở **Project Settings → API**. Chỉ dùng *anon key*, không bao giờ dùng *service_role key*:
-   - Agent: chép `agent/src-tauri/config.local.example.json` thành `config.local.json`, điền `supabaseUrl` và `supabaseAnonKey`.
-   - Android: chép `android/secrets.properties.example` thành `secrets.properties`, điền `SUPABASE_URL`, `SUPABASE_ANON_KEY` và `GOOGLE_WEB_CLIENT_ID` (Client ID của client *Web*).
-5. Build lại agent và app Android, rồi đăng nhập cùng một tài khoản ở **Cài đặt → Tài khoản và đồng bộ** trên cả hai.
+App Android và app máy tính đọc địa chỉ máy chủ và khóa công khai từ `app-config.json` trên trang GitHub Pages của đồ án (nguồn: `ios/public/app-config.json`), nên bật hay đổi máy chủ không cần phát hành lại. Bản tự build có thể ghi cứng máy chủ riêng: `agent/src-tauri/config.local.json` và `android/secrets.properties` (cả hai nằm trong `.gitignore`).
 
 Kiểm tra cho người phát triển (không cần project thật):
 

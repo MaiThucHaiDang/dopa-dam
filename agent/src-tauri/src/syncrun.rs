@@ -4,12 +4,18 @@
 use crate::account;
 use crate::core::now_ms;
 use crate::state::Shared;
-use crate::sync::{self, DeviceInfo, Report, Session, SyncError};
+use crate::remoteconfig::{self, Remote};
+use crate::sync::{self, Api, Config, DeviceInfo, Report, Session, SyncError};
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::time::Duration;
 use tauri::Emitter;
 
 const SYNC_EVERY_MS: i64 = 30_000;
+const CONFIG_FIRST_AFTER: Duration = Duration::from_secs(5);
+const CONFIG_EVERY: Duration = Duration::from_secs(6 * 3600);
+/// Sooner while no server is known: sign-in appears shortly after the project opens one.
+const CONFIG_EVERY_WITHOUT_SERVER: Duration = Duration::from_secs(600);
 
 /// Keeps a sync round and an account change (sign-in, sign-out, deleting the server data) from
 /// overlapping. A round that is half way holds this account's cursors, rows to push and the token:
@@ -53,8 +59,9 @@ fn notify(state: &Shared) {
     let _ = state.app.emit("state-changed", ());
 }
 
+/// The caller holds the gate, so the server cannot be replaced while the token is refreshed.
 async fn restore(state: &Shared) {
-    let (Some(api), Some(stored)) = (state.api.clone(), account::load()) else { return };
+    let (Some(api), Some(stored)) = (state.api(), account::load()) else { return };
     match api.refresh(&stored.refresh_token, now_ms()).await {
         Ok(session) => {
             let _ = account::save(&session.stored);
@@ -71,7 +78,7 @@ async fn restore(state: &Shared) {
 
 /// Err carries the message and whether the server rejected the refresh token (sign-in is dead).
 async fn fresh_token(state: &Shared, force: bool) -> Result<String, (String, bool)> {
-    let api = state.api.clone().ok_or_else(|| ("Chưa cấu hình server đồng bộ.".to_string(), false))?;
+    let api = state.api().ok_or_else(|| ("Chưa cấu hình server đồng bộ.".to_string(), false))?;
     let session = state.session().ok_or_else(|| ("Chưa đăng nhập.".to_string(), false))?;
     if !force && session.expires_at - now_ms() > 60_000 {
         return Ok(session.access_token);
@@ -85,7 +92,9 @@ async fn fresh_token(state: &Shared, force: bool) -> Result<String, (String, boo
 }
 
 pub async fn run_sync(state: &Shared) -> Result<Report, String> {
-    let api = state.api.clone().ok_or("Chưa cấu hình server đồng bộ.")?;
+    if state.api().is_none() {
+        return Err("Chưa cấu hình server đồng bộ.".into());
+    }
     if state.session().is_none() {
         return Err("Chưa đăng nhập.".into());
     }
@@ -94,6 +103,8 @@ pub async fn run_sync(state: &Shared) -> Result<Report, String> {
     if state.session().is_none() {
         return Err("Chưa đăng nhập.".into());
     }
+    // Read behind the gate: the server is only replaced by an account change.
+    let api = state.api().ok_or("Chưa cấu hình server đồng bộ.")?;
     state.sync_info().syncing = true;
     notify(state);
     let device = DeviceInfo { name: crate::platform::device_name(), version: crate::state::AGENT_VERSION.into() };
@@ -142,11 +153,14 @@ pub async fn run_sync(state: &Shared) -> Result<Report, String> {
 
 pub fn spawn_loop(state: Shared) {
     tauri::async_runtime::spawn(async move {
-        restore(&state).await;
+        {
+            let _change = begin_account_change().await;
+            restore(&state).await;
+        }
         let mut last = 0i64;
         loop {
             tokio::time::sleep(Duration::from_secs(5)).await;
-            if state.api.is_none() || state.session().is_none() {
+            if state.api().is_none() || state.session().is_none() {
                 continue;
             }
             let now = now_ms();
@@ -156,6 +170,68 @@ pub fn spawn_loop(state: Shared) {
             }
             last = now;
             let _ = run_sync(&state).await;
+        }
+    });
+}
+
+/// What a newly published server means for the one in use (address and public key).
+#[derive(Debug, PartialEq)]
+struct ServerChange {
+    /// Talk to the new one from now on.
+    replace: bool,
+    /// It is another project: a sign-in made on the old one is worth nothing there.
+    other_project: bool,
+}
+
+fn server_change(current: Option<&Config>, new: &Remote) -> ServerChange {
+    ServerChange {
+        replace: current.is_none_or(|c| c.url != new.url || c.anon_key != new.anon_key),
+        other_project: current.is_some_and(|c| c.url != new.url),
+    }
+}
+
+/// Takes over a fetched app-config.json. Text that names no usable server changes nothing.
+async fn apply_remote_config(state: &Shared, text: &str) {
+    let Some(remote) = remoteconfig::parse(text) else { return };
+    let _change = begin_account_change().await;
+    if let Err(e) = remoteconfig::save(&state.data_dir, text) {
+        eprintln!("DopaDam: remote config not saved: {e}");
+    }
+    let google_changed = state.google.swap(remote.google, Ordering::Relaxed) != remote.google;
+    let current = state.api();
+    let change = server_change(current.as_ref().map(|api| api.config()), &remote);
+    if !change.replace {
+        if google_changed {
+            notify(state);
+        }
+        return;
+    }
+    let first = current.is_none();
+    state.set_api(Some(Arc::new(Api::new(remote.into()))));
+    if change.other_project && (state.session().is_some() || account::load().is_some()) {
+        sign_out_locked(state);
+        state.sync_info().last_error = Some("Máy chủ đồng bộ đã đổi, hãy đăng nhập lại.".into());
+    } else if first {
+        // A sign-in kept from before, while the server was unknown.
+        restore(state).await;
+    }
+    notify(state);
+}
+
+/// Keeps the published server settings up to date. A server from the environment or the build wins over
+/// them, so then there is nothing to fetch.
+pub fn spawn_remote_config(state: Shared) {
+    let Some(url) = remoteconfig::source_url() else { return };
+    if sync::local_config().is_some() {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(CONFIG_FIRST_AFTER).await;
+        loop {
+            if let Some(text) = remoteconfig::fetch(&url).await {
+                apply_remote_config(&state, &text).await;
+            }
+            tokio::time::sleep(if state.api().is_some() { CONFIG_EVERY } else { CONFIG_EVERY_WITHOUT_SERVER }).await;
         }
     });
 }
@@ -233,7 +309,7 @@ pub fn handle_deep_link(state: &Shared, url: &str) {
         return;
     }
     let (Some(code), Some(verifier), Some(api)) =
-        (query_param(url, "code"), state.pkce.lock().unwrap_or_else(|e| e.into_inner()).take(), state.api.clone())
+        (query_param(url, "code"), state.pkce.lock().unwrap_or_else(|e| e.into_inner()).take(), state.api())
     else {
         return;
     };
@@ -288,6 +364,20 @@ mod tests {
         assert!(gate.try_round().is_none());
         drop(change);
         assert!(gate.try_round().is_some());
+    }
+
+    #[test]
+    fn only_another_project_signs_out() {
+        let new = Remote { url: "https://a.supabase.co".into(), anon_key: "k".into(), google: false };
+        let config = |url: &str, key: &str| Config { url: url.into(), anon_key: key.into() };
+        let change = |current: Option<Config>| server_change(current.as_ref(), &new);
+        assert_eq!(change(None), ServerChange { replace: true, other_project: false });
+        assert_eq!(change(Some(config(&new.url, "k"))), ServerChange { replace: false, other_project: false });
+        assert_eq!(change(Some(config(&new.url, "old"))), ServerChange { replace: true, other_project: false });
+        assert_eq!(
+            change(Some(config("https://b.supabase.co", "k"))),
+            ServerChange { replace: true, other_project: true }
+        );
     }
 
     #[test]

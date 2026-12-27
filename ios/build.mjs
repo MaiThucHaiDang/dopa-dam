@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFi
 import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appConfigProblem } from "./app-config.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const extension = join(root, "..", "extension");
@@ -12,11 +13,17 @@ const { build } = createRequire(join(extension, "package.json"))("esbuild");
 const dist = join(root, "dist");
 const { version } = JSON.parse(readFileSync(join(root, "..", "version.json"), "utf8"));
 
+const appConfig = join(root, "public/app-config.json");
+const problem = appConfigProblem(readFileSync(appConfig, "utf8"));
 rmSync(dist, { recursive: true, force: true });
+if (problem) {
+  console.error(`ios/public/app-config.json: ${problem}.`);
+  process.exit(1);
+}
 mkdirSync(dist);
 
 await build({
-  entryPoints: { app: join(root, "src/main.ts") },
+  entryPoints: { app: join(root, "src/main.ts"), reset: join(root, "src/reset.ts") },
   bundle: true,
   format: "iife",
   target: "safari15",
@@ -30,7 +37,7 @@ await build({
 
 // Shared look: the design tokens and base styles of the extension.
 for (const file of ["tokens.css", "base.css"]) cpSync(join(extension, "src/ui", file), join(dist, file));
-for (const file of ["index.html", "ios.css", "manifest.webmanifest", "android.webmanifest"]) cpSync(join(root, "public", file), join(dist, file));
+for (const file of ["index.html", "reset.html", "ios.css", "manifest.webmanifest", "android.webmanifest"]) cpSync(join(root, "public", file), join(dist, file));
 cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 
 function walk(dir) {
@@ -48,5 +55,7 @@ const buildId = `${version}-${hash.digest("hex").slice(0, 10)}`;
 const precache = ["./", ...files];
 const sw = readFileSync(join(root, "public/sw.js"), "utf8").replaceAll("__BUILD__", buildId).replaceAll("__FILES__", JSON.stringify(precache));
 writeFileSync(join(dist, "sw.js"), sw);
+// Copied last: the apps ask the network for it, so it is neither precached nor part of the build id.
+cpSync(appConfig, join(dist, "app-config.json"));
 
-console.log(`Built the DopaDam phone page ${buildId} → ios/dist (${files.length + 1} files)`);
+console.log(`Built the DopaDam phone page ${buildId} → ios/dist (${files.length + 2} files)`);

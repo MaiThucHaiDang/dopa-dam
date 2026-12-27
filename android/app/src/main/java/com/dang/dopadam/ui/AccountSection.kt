@@ -1,11 +1,14 @@
-// Sign-in (Google through Credential Manager, or email + password) and sync status, part of Settings.
+// Sign-in (Google through the browser, or email + password) and sync status, part of Settings.
 package com.dang.dopadam.ui
 
-import android.annotation.SuppressLint
-import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -21,22 +24,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dang.dopadam.BuildConfig
 import com.dang.dopadam.DopaDamApp
 import com.dang.dopadam.sync.DeviceRow
 import com.dang.dopadam.sync.SyncManager
 import com.dang.dopadam.ui.theme.Tokens
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import kotlinx.coroutines.launch
 
 private val PLATFORM = mapOf("android" to "Điện thoại Android", "windows" to "Máy tính Windows", "linux" to "Máy tính Linux", "extension" to "Extension")
@@ -51,31 +47,14 @@ private fun ago(at: Long): String {
     }
 }
 
-/** Google account picker (Credential Manager), then the ID token goes to Supabase with the raw nonce. */
-// The lint check misses the GoogleIdTokenCredential use below (it is reached through a CustomCredential).
-@SuppressLint("CredentialManagerSignInWithGoogle")
-private suspend fun googleSignIn(activity: Activity?, sync: SyncManager): String? {
-    if (activity == null) return "Không mở được đăng nhập Google."
-    val (raw, hashed) = sync.newNonce()
-    val option = GetGoogleIdOption.Builder()
-        .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
-        .setFilterByAuthorizedAccounts(false)
-        .setNonce(hashed)
-        .build()
+/** Opens Google sign-in in the browser; it comes back through dopadam://auth-callback. */
+private fun googleSignIn(context: Context, sync: SyncManager): String? {
+    val url = sync.googleSignInUrl() ?: return "Chưa cấu hình server đồng bộ."
     return try {
-        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-        val credential = CredentialManager.create(activity).getCredential(activity, request).credential
-        if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-            sync.signInWithGoogle(GoogleIdTokenCredential.createFrom(credential.data).idToken, raw)
-        } else {
-            "Tài khoản Google không hợp lệ."
-        }
-    } catch (e: GetCredentialCancellationException) {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         null
-    } catch (e: GetCredentialException) {
-        "Đăng nhập Google không thành công: ${e.message ?: e.type}"
-    } catch (e: GoogleIdTokenParsingException) {
-        "Đăng nhập Google không thành công."
+    } catch (e: ActivityNotFoundException) {
+        "Không tìm thấy trình duyệt để đăng nhập."
     }
 }
 
@@ -89,6 +68,7 @@ fun AccountSection(vm: MainViewModel) {
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var showPassword by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf<List<DeviceRow>>(emptyList()) }
 
     LaunchedEffect(state.signedIn, state.lastSync) {
@@ -105,9 +85,13 @@ fun AccountSection(vm: MainViewModel) {
 
     SectionCard("Tài khoản và đồng bộ") {
         when {
-            !state.configured -> Muted(
-                "Chưa cấu hình server đồng bộ. DopaDam vẫn chạy đầy đủ trên điện thoại; để đồng bộ với máy tính, làm theo mục Supabase trong README rồi build lại.",
-            )
+            !state.configured -> {
+                Muted(
+                    "Đăng nhập chưa mở. Khi máy chủ sẵn sàng, mục này tự hiện, không cần cài lại app. " +
+                        "Từ giờ đến lúc đó DopaDam vẫn chạy đầy đủ trên điện thoại.",
+                )
+                TextButton(onClick = { run { sync.refreshConfig(maxAgeMs = 0); null } }, enabled = !busy) { Text("Kiểm tra lại") }
+            }
             state.signedIn -> {
                 Text("Đã đăng nhập: ${state.email ?: "tài khoản Google"}")
                 Muted(
@@ -125,18 +109,20 @@ fun AccountSection(vm: MainViewModel) {
                     TextButton(onClick = { scope.launch { sync.signOut() } }) { Text("Đăng xuất") }
                 }
                 TextButton(onClick = { vm.deleteServerData() }) { Text("Xóa dữ liệu trên server") }
+                TextButton(onClick = { vm.deleteAccount() }) { Text("Xóa tài khoản") }
             }
             else -> {
                 Muted("Đăng nhập để dùng chung tag, Chế độ Học và bộ đếm với máy tính. Không đăng nhập thì mọi dữ liệu chỉ nằm trên điện thoại.")
-                if (sync.googleConfigured) {
-                    Button(onClick = { run { googleSignIn(context as? Activity, sync) } }, enabled = !busy) { Text("Đăng nhập bằng Google") }
+                Muted("Mỗi tài khoản chỉ thấy dữ liệu của chính mình.")
+                if (state.google) {
+                    Button(onClick = { message = googleSignIn(context, sync) }, enabled = !busy) { Text("Đăng nhập bằng Google") }
                 }
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
                     label = { Text("Email") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -144,8 +130,10 @@ fun AccountSection(vm: MainViewModel) {
                     onValueChange = { password = it },
                     label = { Text("Mật khẩu (ít nhất 6 ký tự)") },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (!busy) run { sync.signIn(email, password) } }),
+                    trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Ẩn" else "Hiện") } },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
@@ -160,6 +148,7 @@ fun AccountSection(vm: MainViewModel) {
                         }
                     }, enabled = !busy) { Text("Tạo tài khoản") }
                 }
+                TextButton(onClick = { run { sync.resetPassword(email) } }, enabled = !busy) { Text("Quên mật khẩu?") }
             }
         }
         (message ?: state.lastError)?.let { Text(it, color = Tokens.Accent) }

@@ -35,6 +35,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
+import com.dang.dopadam.sync.parseAuthCallback
 import com.dang.dopadam.ui.AccountSection
 import com.dang.dopadam.ui.AppsScreen
 import com.dang.dopadam.ui.ConfirmWeakeningDialog
@@ -69,13 +71,35 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        requestedRoute = intent?.getStringExtra(EXTRA_ROUTE)
+        requestedRoute = routeOf(intent)
+        // Not after a rotation: the activity is recreated with the intent it already handled.
+        if (savedInstanceState == null) handleAuthCallback(intent)
         setContent { DopaTheme { App(vm, requestedRoute) { requestedRoute = null } } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        requestedRoute = intent.getStringExtra(EXTRA_ROUTE)
+        requestedRoute = routeOf(intent)
+        handleAuthCallback(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The guard keeps the process alive for days, so opening the app counts as a start too.
+        val app = application as DopaDamApp
+        app.appScope.launch { app.sync.refreshConfigOnStart() }
+    }
+
+    /** Only known routes: a web link can put extras on the intent too. */
+    private fun routeOf(intent: Intent?): String? = intent?.getStringExtra(EXTRA_ROUTE)?.takeIf { it in ROUTES }
+
+    /** dopadam://auth-callback from the browser after Google sign-in. */
+    private fun handleAuthCallback(intent: Intent?) {
+        val callback = parseAuthCallback(intent?.dataString ?: return) ?: return
+        intent.data = null
+        requestedRoute = ROUTE_SETTINGS
+        val app = application as DopaDamApp
+        app.appScope.launch { app.sync.handleAuthCallback(callback) }
     }
 
     companion object {
@@ -87,6 +111,7 @@ class MainActivity : ComponentActivity() {
         const val ROUTE_SETTINGS = "settings"
         const val ROUTE_GUIDE = "guide"
         const val ROUTE_SITES = "sites"
+        private val ROUTES = setOf(ROUTE_OVERVIEW, ROUTE_STUDY, ROUTE_STATS, ROUTE_APPS, ROUTE_SETTINGS, ROUTE_GUIDE, ROUTE_SITES)
     }
 }
 
@@ -107,7 +132,7 @@ private fun App(vm: MainViewModel, requestedRoute: String?, onRouteHandled: () -
 
     LaunchedEffect(requestedRoute) {
         if (requestedRoute != null) {
-            nav.navigate(requestedRoute) { launchSingleTop = true }
+            if (TABS.any { it.route == requestedRoute }) nav.goTab(requestedRoute) else nav.navigate(requestedRoute) { launchSingleTop = true }
             onRouteHandled()
         }
     }

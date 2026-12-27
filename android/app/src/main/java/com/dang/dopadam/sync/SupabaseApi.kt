@@ -41,6 +41,8 @@ fun friendlyAuthError(raw: String): String {
     }
 }
 
+private const val RESET_PAGE = "https://maithuchaidang.github.io/dopa-dam/reset.html"
+
 class SupabaseApi(private val baseUrl: String, private val anonKey: String) : RestApi {
     private fun open(path: String, method: String, token: String? = null): HttpURLConnection =
         (URL("${baseUrl.trimEnd('/')}/$path").openConnection() as HttpURLConnection).apply {
@@ -84,6 +86,8 @@ class SupabaseApi(private val baseUrl: String, private val anonKey: String) : Re
             return if (text.isBlank()) JSONObject() else JSONObject(text)
         } catch (e: IOException) {
             throw AuthException(friendlyAuthError(""))
+        } catch (e: org.json.JSONException) {
+            throw AuthException("Server trả về dữ liệu không hợp lệ.")
         } finally {
             conn.disconnect()
         }
@@ -112,9 +116,14 @@ class SupabaseApi(private val baseUrl: String, private val anonKey: String) : Re
 
     fun refresh(refreshToken: String, now: Long) = token("refresh_token", JSONObject().put("refresh_token", refreshToken), now)
 
-    /** Google ID token from Credential Manager; `nonce` is the raw nonce whose SHA-256 went into the request. */
-    fun signInWithGoogle(idToken: String, nonce: String, now: Long) =
-        token("id_token", JSONObject().put("provider", "google").put("id_token", idToken).put("nonce", nonce), now)
+    /** Trades the code from the browser for a session (PKCE). */
+    fun exchangeCode(code: String, verifier: String, now: Long) =
+        token("pkce", JSONObject().put("auth_code", code).put("code_verifier", verifier), now)
+
+    /** Sends the password reset email; its link opens the reset page. */
+    fun recover(email: String) {
+        authPost("recover?redirect_to=${URLEncoder.encode(RESET_PAGE, "UTF-8")}", JSONObject().put("email", email))
+    }
 
     private fun <T> rest(path: String, method: String, token: String, body: String?, prefer: String?, read: (String) -> T): T {
         val conn = try {

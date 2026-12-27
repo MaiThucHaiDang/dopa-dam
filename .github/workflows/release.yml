@@ -1,4 +1,4 @@
-# Builds every DopaDam package and publishes them as a GitHub pre-release.
+# Builds every DopaDam package and publishes them as a GitHub release (a pre-release when the tag has a suffix).
 # Runs when a tag like v0.1.0-beta.1 is pushed, or by hand (Actions -> "Phat hanh DopaDam" -> Run workflow, with a tag).
 # The release text comes from .github/RELEASE_NOTES.md.
 name: Phat hanh DopaDam
@@ -109,7 +109,7 @@ jobs:
     uses: ./.github/workflows/windows-agent.yml
 
   publish:
-    name: Publish the pre-release
+    name: Publish the release
     needs: [linux, android, extension, ios, windows]
     runs-on: ubuntu-latest
     steps:
@@ -138,10 +138,12 @@ jobs:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -e
+          # v1.0.0 is a release, v1.0.0-beta.1 a pre-release.
+          case "$TAG" in *-*) pre=true ;; *) pre=false ;; esac
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" files/* --clobber
-            gh release edit "$TAG" --notes-file .github/RELEASE_NOTES.md --prerelease
+            gh release edit "$TAG" --notes-file .github/RELEASE_NOTES.md --prerelease=$pre
           else
-            gh release create "$TAG" files/* --target "$GITHUB_SHA" --prerelease \
+            gh release create "$TAG" files/* --target "$GITHUB_SHA" --prerelease=$pre \
               --title "DopaDam $TAG" --notes-file .github/RELEASE_NOTES.md
           fi

@@ -7,7 +7,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -33,8 +33,10 @@ pub struct AppState {
     pub guard: Mutex<Guard>,
     pub clients: Mutex<HashMap<u64, Client>>,
     next_client: AtomicU64,
-    /// Present when Supabase is configured (config.local.json at build time).
-    pub api: Option<Arc<Api>>,
+    /// Present when a sync server is known. Replaced when the published settings change (syncrun).
+    api: RwLock<Option<Arc<Api>>>,
+    /// Whether that server offers the Google sign-in.
+    pub google: AtomicBool,
     pub session: Mutex<Option<Session>>,
     /// PKCE verifier of a Google sign-in waiting for the browser to come back.
     pub pkce: Mutex<Option<String>>,
@@ -99,6 +101,10 @@ struct ConfigMessage {
 
 impl AppState {
     pub fn new(app: AppHandle, data_dir: PathBuf, store: Store) -> Shared {
+        let api = crate::sync::config(&data_dir).map(|c| Arc::new(Api::new(c)));
+        // A server from the environment or the build always offered Google; a published one says whether it does.
+        let google = crate::sync::local_config().is_some()
+            || crate::remoteconfig::load(&data_dir).is_some_and(|remote| remote.google);
         Arc::new(AppState {
             app,
             data_dir,
@@ -106,7 +112,8 @@ impl AppState {
             guard: Mutex::new(Guard::default()),
             clients: Mutex::new(HashMap::new()),
             next_client: AtomicU64::new(1),
-            api: crate::sync::config().map(|c| Arc::new(Api::new(c))),
+            api: RwLock::new(api),
+            google: AtomicBool::new(google),
             session: Mutex::new(None),
             pkce: Mutex::new(None),
             sync_info: Mutex::new(SyncInfo::default()),
@@ -121,6 +128,14 @@ impl AppState {
     /// The store's mutex itself, for the sync engine (which locks it between network calls).
     pub fn store_mutex(&self) -> &Mutex<Store> {
         &self.store
+    }
+
+    pub fn api(&self) -> Option<Arc<Api>> {
+        self.api.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn set_api(&self, api: Option<Arc<Api>>) {
+        *self.api.write().unwrap_or_else(|e| e.into_inner()) = api;
     }
 
     pub fn session(&self) -> Option<Session> {

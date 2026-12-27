@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Debug builds only: lets them talk to a test server over plain http (http://10.0.2.2 on an emulator). -->
+    <application
+        android:usesCleartextTraffic="true"
+        tools:ignore="UsesCleartextTraffic" />
+</manifest>

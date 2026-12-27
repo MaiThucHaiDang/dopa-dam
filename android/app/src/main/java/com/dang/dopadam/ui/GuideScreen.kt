@@ -30,6 +30,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.dang.dopadam.DopaDamApp
+import com.dang.dopadam.logic.PhoneBrand
+import com.dang.dopadam.logic.brandSteps
+import com.dang.dopadam.logic.detectBrand
 import com.dang.dopadam.service.Permissions
 import com.dang.dopadam.ui.theme.Tokens
 
@@ -76,7 +79,32 @@ private fun ManualStep(key: String, title: String, detail: String, open: (() -> 
     }
 }
 
-/** FR13 and spec section 7: permission checklist, Xiaomi steps and how the app works. */
+/** The steps that only exist on this phone maker's system; nothing for other makers. */
+@Composable
+private fun BrandCard(context: Context) {
+    val brand = detectBrand(Build.MANUFACTURER, Build.BRAND)
+    if (brand == PhoneBrand.OTHER) return
+    SectionCard("Các bước riêng cho ${brand.label} (máy của bạn)") {
+        Muted(
+            if (brand == PhoneBrand.XIAOMI) {
+                "HyperOS và MIUI hay tắt app chạy nền, kéo theo mất quyền Trợ năng. Làm đủ ba bước rồi đánh dấu."
+            } else {
+                "Máy hay tắt app chạy nền, kéo theo mất quyền Trợ năng. Làm đủ các bước rồi đánh dấu."
+            },
+        )
+        for (step in brandSteps(brand)) {
+            val open: (() -> Unit)? = when {
+                step.key.endsWith("-lock") -> null
+                step.key == "xiaomi-autostart" -> ({ context.tryStart(Permissions.xiaomiAutostart(), Permissions.appDetails(context)) })
+                else -> ({ context.tryStart(Permissions.appDetails(context)) })
+            }
+            ManualStep(step.key, step.title, step.detail, open)
+        }
+        if (brand != PhoneBrand.XIAOMI) Muted("Tên mục có thể hơi khác tùy phiên bản máy.")
+    }
+}
+
+/** FR13 and spec section 7: permission checklist, the phone maker's steps and how the app works. */
 @Composable
 fun GuideScreen(openSites: () -> Unit) {
     val context = LocalContext.current
@@ -130,25 +158,7 @@ fun GuideScreen(openSites: () -> Unit) {
             }
         }
 
-        SectionCard(if (Permissions.isXiaomi()) "Các bước riêng cho Xiaomi (máy của bạn)" else "Các bước riêng cho Xiaomi / Redmi / POCO") {
-            Muted("HyperOS và MIUI hay tắt app chạy nền, kéo theo mất quyền Trợ năng. Làm đủ ba bước rồi đánh dấu.")
-            ManualStep(
-                "xiaomi-autostart",
-                "Bật Tự khởi động (Autostart)",
-                "Bảo mật → Ứng dụng → Quyền → Tự khởi động → bật DopaDam.",
-            ) { context.tryStart(Permissions.xiaomiAutostart(), Permissions.appDetails(context)) }
-            ManualStep(
-                "xiaomi-battery",
-                "Tiết kiệm pin: Không giới hạn",
-                "Thông tin ứng dụng → Tiết kiệm pin → Không giới hạn.",
-            ) { context.tryStart(Permissions.appDetails(context)) }
-            ManualStep(
-                "xiaomi-lock",
-                "Khóa DopaDam trong đa nhiệm",
-                "Mở màn hình đa nhiệm, nhấn giữ thẻ DopaDam và chọn biểu tượng ổ khóa.",
-                null,
-            )
-        }
+        BrandCard(context)
 
         SectionCard("App hoạt động thế nào") {
             Muted(

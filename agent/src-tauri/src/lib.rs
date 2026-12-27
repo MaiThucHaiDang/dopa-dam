@@ -12,6 +12,7 @@ pub mod logic;
 pub mod nmhost;
 pub mod pipe;
 pub mod platform;
+pub mod remoteconfig;
 pub mod risk;
 #[cfg(target_os = "linux")]
 pub mod shellext;
@@ -207,6 +208,7 @@ pub fn run() {
                 }
             }
             syncrun::spawn_loop(state.clone());
+            syncrun::spawn_remote_config(state.clone());
             if let Some(url) = std::env::args().find(|a| a.starts_with("dopadam://")) {
                 syncrun::handle_deep_link(&state, &url);
             }
@@ -279,9 +281,11 @@ pub fn run() {
             commands::account_sign_up,
             commands::account_google,
             commands::account_sign_out,
+            commands::account_recover,
             commands::sync_now,
             commands::account_devices,
             commands::delete_server_data,
+            commands::delete_account,
             commands::get_stats,
             commands::get_study,
             commands::start_study,

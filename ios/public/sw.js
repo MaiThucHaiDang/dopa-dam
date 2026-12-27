@@ -25,6 +25,8 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   if (new URL(request.url).origin !== self.location.origin) return;
+  // The server settings must be the published ones, never a cached copy.
+  if (new URL(request.url).pathname.endsWith("/app-config.json")) return;
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then(
       (hit) =>

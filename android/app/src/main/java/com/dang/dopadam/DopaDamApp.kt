@@ -31,6 +31,7 @@ class DopaDamApp : Application() {
         SyncWorker.schedule(this)
         appScope.launch {
             sync.restore()
+            sync.refreshConfigOnStart()
             sync.maybeSync(minIntervalMs = 0)
         }
     }

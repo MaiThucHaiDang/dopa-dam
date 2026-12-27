@@ -26,7 +26,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_DEFAULT_SITES, false)
         set(value) = sp.edit().putBoolean(KEY_DEFAULT_SITES, value).apply()
 
-    /** Xiaomi steps cannot be detected by the app, so the user ticks them off by hand. */
+    /** The phone maker's steps cannot be detected by the app, so the user ticks them off by hand. */
     fun manualStepDone(step: String): Boolean = sp.getBoolean("step:$step", false)
 
     fun setManualStepDone(step: String, done: Boolean) = sp.edit().putBoolean("step:$step", done).apply()

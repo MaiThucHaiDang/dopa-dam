@@ -50,8 +50,7 @@ export function AccountSection() {
       <h2>Tài khoản và đồng bộ</h2>
       {!status.configured ? (
         <p className="muted">
-          Chưa cấu hình server đồng bộ. DopaDam vẫn chạy đầy đủ trên máy này; để đồng bộ với điện thoại, làm theo mục Supabase
-          trong README rồi build lại.
+          Đăng nhập chưa mở. Khi máy chủ sẵn sàng, mục này tự hiện, không cần cài lại.
         </p>
       ) : status.signedIn ? (
         <>
@@ -87,6 +86,14 @@ export function AccountSection() {
             >
               Xóa dữ liệu trên server
             </button>
+            <button
+              className="btn-quiet"
+              onClick={() =>
+                void submit("Xóa tài khoản, mọi dữ liệu của nó trên server và nhật ký trên máy này.", (c) => api.deleteAccount(c))
+              }
+            >
+              Xóa tài khoản
+            </button>
           </div>
         </>
       ) : (
@@ -94,11 +101,13 @@ export function AccountSection() {
           <p className="muted" style={{ margin: 0 }}>
             Đăng nhập để dùng chung tag, Chế độ Học và bộ đếm với điện thoại. Không đăng nhập thì mọi dữ liệu chỉ nằm trên máy này.
           </p>
-          <div className="row">
-            <button className="btn-primary" disabled={busy} onClick={() => void run(api.signInGoogle, "Đã mở trình duyệt để đăng nhập Google.")}>
-              Đăng nhập bằng Google
-            </button>
-          </div>
+          {status.google && (
+            <div className="row">
+              <button className="btn-primary" disabled={busy} onClick={() => void run(api.signInGoogle, "Đã mở trình duyệt để đăng nhập Google.")}>
+                Đăng nhập bằng Google
+              </button>
+            </div>
+          )}
           <form
             className="grid-form"
             onSubmit={(e) => {
@@ -130,6 +139,14 @@ export function AccountSection() {
                 }
               >
                 Tạo tài khoản
+              </button>
+              <button
+                className="btn-quiet"
+                type="button"
+                disabled={busy}
+                onClick={() => void run(() => api.recover(email), "Nếu email này có tài khoản, thư đặt lại mật khẩu đã được gửi.")}
+              >
+                Quên mật khẩu?
               </button>
             </div>
           </form>

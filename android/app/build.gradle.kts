@@ -13,8 +13,8 @@ val versionInfo = JsonSlurper().parse(rootProject.file("../version.json")) as Ma
 val appVersion = versionInfo["version"] as String
 val protocolVersion = (versionInfo["protocol"] as Number).toInt()
 
-// Supabase and Google sign-in settings live in android/secrets.properties (not committed).
-// Without them the app runs fully on the device and sync stays off.
+// A build's own Supabase server can be set in android/secrets.properties (not committed). Without it the app
+// takes the server published on the project's page; until there is one it runs fully on the device.
 val secrets = Properties().apply {
     val file = rootProject.file("secrets.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -33,7 +33,6 @@ android {
         versionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         buildConfigField("String", "SUPABASE_URL", "\"${secret("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${secret("SUPABASE_ANON_KEY")}\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("GOOGLE_WEB_CLIENT_ID")}\"")
         buildConfigField("int", "PROTOCOL_VERSION", protocolVersion.toString())
     }
 
@@ -97,9 +96,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("androidx.credentials:credentials:1.3.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")

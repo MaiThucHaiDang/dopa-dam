@@ -232,4 +232,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             null
         }
     }
+
+    fun deleteAccount() = submit("Xóa tài khoản, mọi dữ liệu của nó trên server và nhật ký trên điện thoại.") { confirmed ->
+        if (!confirmed) {
+            ErrorCode.NEEDS_CONFIRM
+        } else {
+            (getApplication<DopaDamApp>()).sync.deleteAccount()?.let { _message.value = it }
+            null
+        }
+    }
 }

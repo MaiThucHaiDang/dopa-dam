@@ -21,14 +21,28 @@ pub struct Config {
     pub anon_key: String,
 }
 
+/// Where the link of a password e-mail leads (ios/public/reset.html).
+pub const RESET_URL: &str = "https://maithuchaidang.github.io/dopa-dam/reset.html";
+
 /// Runtime environment first (tests), then the values compiled in from config.local.json.
-pub fn config() -> Option<Config> {
+pub fn local_config() -> Option<Config> {
     let pick = |name: &str, built: &str| {
         std::env::var(name).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| built.to_string())
     };
     let url = pick("DOPADAM_SUPABASE_URL", env!("DOPADAM_SUPABASE_URL")).trim_end_matches('/').to_string();
     let anon_key = pick("DOPADAM_SUPABASE_ANON_KEY", env!("DOPADAM_SUPABASE_ANON_KEY"));
     (!url.is_empty() && !anon_key.is_empty()).then_some(Config { url, anon_key })
+}
+
+/// `local_config`, else the server last published on the project's page (see remoteconfig).
+pub fn config(data_dir: &std::path::Path) -> Option<Config> {
+    local_config().or_else(|| crate::remoteconfig::load(data_dir).map(Config::from))
+}
+
+impl From<crate::remoteconfig::Remote> for Config {
+    fn from(remote: crate::remoteconfig::Remote) -> Config {
+        Config { url: remote.url, anon_key: remote.anon_key }
+    }
 }
 
 /// What survives a restart: kept in Windows Credential Manager (small enough for its size limit).
@@ -131,6 +145,10 @@ fn error_text(body: &Value) -> String {
 }
 
 impl Api {
+    pub fn config(&self) -> &Config {
+        &self.cfg
+    }
+
     pub fn new(cfg: Config) -> Api {
         let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).build().expect("http client");
         Api { http, cfg }
@@ -189,6 +207,12 @@ impl Api {
     pub async fn sign_up(&self, email: &str, password: &str, now: i64) -> Result<Option<Session>, String> {
         let json = self.auth_post("signup", json!({"email": email, "password": password})).await?;
         Ok(Self::session_from(&json, now))
+    }
+
+    /// Asks for the password e-mail. The server answers the same whether the account exists or not.
+    pub async fn recover(&self, email: &str) -> Result<(), String> {
+        let path = format!("recover?redirect_to={}", urlencode(RESET_URL));
+        self.auth_post(&path, json!({"email": email})).await.map(|_| ())
     }
 
     pub async fn refresh(&self, refresh_token: &str, now: i64) -> Result<Session, RefreshError> {
@@ -602,6 +626,51 @@ mod tests {
         api.rpc("delete_my_data", &session.access_token).await.unwrap();
         assert!(api.pull("tag_rules", None, 0, PAGE, &session.access_token).await.unwrap().is_empty());
         assert!(matches!(api.pull("tag_rules", None, 0, PAGE, "not-a-token").await, Err(SyncError::Unauthorized)));
+    }
+
+    fn mock_api() -> Api {
+        let url = std::env::var("DOPADAM_MOCK_SUPABASE").expect("DOPADAM_MOCK_SUPABASE");
+        Api::new(Config { url, anon_key: "anon".into() })
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn a_deleted_account_cannot_sign_in_again() {
+        let api = mock_api();
+        let now = crate::core::now_ms();
+        let email = format!("d{now}@example.com");
+        let session = api.sign_up(&email, "secret123", now).await.unwrap().unwrap();
+        api.recover(&email).await.unwrap();
+        api.rpc("delete_my_account", &session.access_token).await.unwrap();
+        assert_eq!(api.sign_in(&email, "secret123", now).await.unwrap_err(), "Sai email hoặc mật khẩu.");
+        assert!(api.refresh(&session.stored.refresh_token, now).await.unwrap_err().is_rejected());
+        assert!(matches!(api.rpc("delete_my_data", &session.access_token).await, Err(SyncError::Unauthorized)));
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn google_pkce_exchange_through_the_mock_server() {
+        let api = mock_api();
+        let now = crate::core::now_ms();
+        // The browser's part: open the authorize page and read where it is sent back to.
+        let browser = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+        let authorize = |challenge: String| {
+            let request = browser.get(api.google_url(&challenge));
+            async move {
+                let res = request.send().await.unwrap();
+                assert_eq!(res.status().as_u16(), 302);
+                let location = res.headers()["location"].to_str().unwrap().to_string();
+                assert!(location.starts_with(REDIRECT_URL), "{location}");
+                crate::syncrun::query_param(&location, "code").unwrap()
+            }
+        };
+        let verifier = new_verifier();
+        let code = authorize(pkce_challenge(&verifier)).await;
+        assert!(api.exchange_code(&code, &new_verifier(), now).await.is_err(), "another verifier");
+        let code = authorize(pkce_challenge(&verifier)).await;
+        let session = api.exchange_code(&code, &verifier, now).await.unwrap();
+        assert_eq!(session.stored.email.as_deref(), Some("google@example.com"));
+        assert!(api.exchange_code(&code, &verifier, now).await.is_err(), "a code works once");
     }
 
     /// Paging with `gte` and `offset` against the real SQL: five rules read two at a time.

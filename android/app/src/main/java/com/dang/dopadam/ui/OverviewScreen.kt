@@ -1,5 +1,9 @@
 package com.dang.dopadam.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +15,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,8 +27,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dang.dopadam.BuildConfig
+import com.dang.dopadam.DopaDamApp
+import com.dang.dopadam.logic.showUpdate
 import com.dang.dopadam.service.GuardService
 import com.dang.dopadam.service.Permissions
+import com.dang.dopadam.sync.RemoteConfigStore
 import com.dang.dopadam.ui.theme.Tokens
 import kotlin.math.ceil
 
@@ -55,6 +65,8 @@ fun OverviewScreen(vm: MainViewModel, openGuide: () -> Unit, openApps: () -> Uni
             else -> "Bảo vệ đang bật"
         }
         Muted(status)
+
+        UpdateCard()
 
         if (missing > 0) {
             SectionCard("Còn $missing bước cần làm") {
@@ -100,5 +112,32 @@ fun OverviewScreen(vm: MainViewModel, openGuide: () -> Unit, openApps: () -> Uni
         }
 
         OutlinedButton(onClick = openGuide, modifier = Modifier.fillMaxWidth()) { Text("Hướng dẫn và kiểm tra quyền") }
+    }
+}
+
+/** A newer release is published: the user downloads it and installs it over this one. */
+@Composable
+private fun UpdateCard() {
+    val context = LocalContext.current
+    val prefs = (context.applicationContext as DopaDamApp).repository.prefs
+    val config by RemoteConfigStore.config.collectAsStateWithLifecycle()
+    var dismissed by remember { mutableLongStateOf(prefs.getLong("updateDismissed")) }
+    val latest = config ?: return
+    if (!showUpdate(latest.latestCode, latest.latestUrl, BuildConfig.VERSION_CODE, dismissed)) return
+    SectionCard("Có bản mới ${latest.latestName}") {
+        Muted("Tải về rồi cài đè lên, dữ liệu vẫn còn.")
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
+            Button(onClick = {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(latest.latestUrl)))
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(context, "Không tìm thấy trình duyệt để tải.", Toast.LENGTH_LONG).show()
+                }
+            }) { Text("Tải bản mới") }
+            TextButton(onClick = {
+                dismissed = latest.latestCode.toLong()
+                prefs.putLong("updateDismissed", dismissed)
+            }) { Text("Để sau") }
+        }
     }
 }

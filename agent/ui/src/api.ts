@@ -207,6 +207,7 @@ export interface DayStat {
 
 export interface AccountStatus {
   configured: boolean;
+  google: boolean;
   signedIn: boolean;
   email: string | null;
   lastSync: number | null;
@@ -267,9 +268,11 @@ export const api = {
   signUp: (email: string, password: string) => invoke<"signed-in" | "confirm-email">("account_sign_up", { email, password }),
   signInGoogle: () => invoke<void>("account_google"),
   signOut: () => invoke<void>("account_sign_out"),
+  recover: (email: string) => invoke<void>("account_recover", { email }),
   syncNow: () => invoke<{ pushed: number; pulled: number; changed: number }>("sync_now"),
   devices: () => invoke<DeviceRow[]>("account_devices"),
   deleteServerData: (confirmed: boolean) => invoke<void>("delete_server_data", { confirmed }),
+  deleteAccount: (confirmed: boolean) => invoke<void>("delete_account", { confirmed }),
   study: () => invoke<StudyView>("get_study"),
   startStudy: (minutes: number, label: string | null) => invoke<void>("start_study", { minutes, label }),
   stopStudy: (confirmed: boolean) => invoke<void>("stop_study", { confirmed }),

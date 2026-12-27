@@ -2,7 +2,7 @@
 // migration running in PGlite, so the app's sync code can be tested end to end without a project.
 // Usage: node supabase/test/mock-server.mjs [port]   → prints "listening <port>"
 import { PGlite } from "@electric-sql/pglite";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
@@ -30,6 +30,23 @@ for (const file of readdirSync(join(here, "..", "migrations")).sort()) {
 const users = new Map(); // email -> { id, password }
 const tokens = new Map(); // access token -> user id
 const refreshTokens = new Map(); // refresh token -> user id
+const codes = new Map(); // Google sign-in code -> { email, challenge }
+
+/** The one account the fake Google sign-in always returns, created when first needed. */
+async function googleUser() {
+  const email = "google@example.com";
+  if (!users.has(email)) {
+    const id = randomUUID();
+    users.set(email, { id });
+    await db.query("insert into auth.users (id) values ($1)", [id]);
+  }
+  return email;
+}
+
+function forget(userId) {
+  for (const [email, user] of users) if (user.id === userId) users.delete(email);
+  for (const map of [tokens, refreshTokens]) for (const [token, id] of map) if (id === userId) map.delete(token);
+}
 
 function session(userId, email) {
   const access = `at-${randomUUID()}`;
@@ -70,6 +87,19 @@ const quote = (c) => `"${c.replace(/"/g, '""')}"`;
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x");
+    // A browser opens this one, so it carries no apikey. It stands for Google's pages: it sends the browser
+    // straight back with a code.
+    if (url.pathname === "/auth/v1/authorize" && req.method === "GET") {
+      const redirect = url.searchParams.get("redirect_to");
+      const challenge = url.searchParams.get("code_challenge");
+      if (!redirect || !challenge) return send(res, 400, { message: "redirect_to and code_challenge are required" });
+      const code = randomUUID();
+      codes.set(code, { email: await googleUser(), challenge });
+      const back = new URL(redirect);
+      back.searchParams.set("code", code);
+      res.writeHead(302, { location: back.toString() });
+      return res.end();
+    }
     if (!req.headers.apikey) return send(res, 401, { message: "No API key found in request" });
 
     if (url.pathname === "/auth/v1/signup" && req.method === "POST") {
@@ -86,7 +116,7 @@ const server = createServer(async (req, res) => {
       const grant = url.searchParams.get("grant_type");
       if (grant === "password") {
         const user = users.get(body.email);
-        if (!user || user.password !== body.password) {
+        if (!user?.password || user.password !== body.password) {
           return send(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials" });
         }
         return send(res, 200, session(user.id, body.email));
@@ -98,16 +128,37 @@ const server = createServer(async (req, res) => {
         const email = [...users.entries()].find(([, u]) => u.id === id)?.[0];
         return send(res, 200, session(id, email));
       }
+      if (grant === "pkce") {
+        const pending = codes.get(body.auth_code);
+        codes.delete(body.auth_code); // single use
+        const challenge = createHash("sha256").update(body.code_verifier ?? "").digest("base64url");
+        if (!pending || pending.challenge !== challenge || !users.has(pending.email)) {
+          return send(res, 400, { error: "invalid_grant", error_description: "Invalid flow state or code verifier" });
+        }
+        return send(res, 200, session(users.get(pending.email).id, pending.email));
+      }
       return send(res, 400, { error: "unsupported_grant_type" });
     }
+
+    // Always the same answer, so nobody can find out which addresses have an account.
+    if (url.pathname === "/auth/v1/recover" && req.method === "POST") return send(res, 200, {});
 
     const auth = req.headers.authorization?.replace(/^Bearer /, "");
     const userId = auth && tokens.get(auth);
     if (!userId) return send(res, 401, { code: "PGRST301", message: "JWT expired" });
 
+    if (url.pathname === "/auth/v1/user" && req.method === "PUT") {
+      const { password } = await readJson(req);
+      if (!password || password.length < 6) return send(res, 422, { code: 422, msg: "Password should be at least 6 characters." });
+      const [email, user] = [...users.entries()].find(([, u]) => u.id === userId);
+      user.password = password;
+      return send(res, 200, { id: userId, email });
+    }
+
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/);
     if (rpc && req.method === "POST") {
       await asUser(userId, () => db.query(`select public.${rpc[1]}()`));
+      if (rpc[1] === "delete_my_account") forget(userId);
       return send(res, 200, null);
     }
 
