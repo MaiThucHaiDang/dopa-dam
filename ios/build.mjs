@@ -30,7 +30,7 @@ await build({
 
 // Shared look: the design tokens and base styles of the extension.
 for (const file of ["tokens.css", "base.css"]) cpSync(join(extension, "src/ui", file), join(dist, file));
-for (const file of ["index.html", "ios.css", "manifest.webmanifest"]) cpSync(join(root, "public", file), join(dist, file));
+for (const file of ["index.html", "ios.css", "manifest.webmanifest", "android.webmanifest"]) cpSync(join(root, "public", file), join(dist, file));
 cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 
 function walk(dir) {
@@ -49,4 +49,4 @@ const precache = ["./", ...files];
 const sw = readFileSync(join(root, "public/sw.js"), "utf8").replaceAll("__BUILD__", buildId).replaceAll("__FILES__", JSON.stringify(precache));
 writeFileSync(join(dist, "sw.js"), sw);
 
-console.log(`Built DopaDam for iPhone ${buildId} → ios/dist (${files.length + 1} files)`);
+console.log(`Built the DopaDam phone page ${buildId} → ios/dist (${files.length + 1} files)`);

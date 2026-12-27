@@ -128,6 +128,13 @@ cd extension && npm run e2e                        # đầu-cuối trên Chromiu
 
 Hai biến môi trường cho test đầu-cuối trên Linux: `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64` khi Playwright không nhận ra bản phân phối, và `DOPADAM_E2E_CHANNEL=chromium` để dùng Chromium thay cho Edge.
 
+## Bản web cho điện thoại
+
+Địa chỉ: <https://maithuchaidang.github.io/dopa-dam/>. Mã nằm trong `ios/`, mỗi lần `main` đổi thì workflow `ios-pages.yml` tự đưa bản mới lên.
+
+- **Android:** mở bằng Chrome, thêm vào màn hình chính, rồi mở YouTube, Facebook, TikTok… từ DopaDam thay cho biểu tượng gốc. Trang hỏi trước, chọn Vào thì mới mở ứng dụng. Trang web không biết khi ứng dụng gốc được mở thẳng và không tự kéo người dùng ra khi hết giờ; app Android làm được cả hai.
+- **iPhone:** cần thêm ba phím tắt, xem mục iPhone bên dưới.
+
 ## iPhone
 
 Có hai bản. Chưa bản nào được thử trên iPhone thật:

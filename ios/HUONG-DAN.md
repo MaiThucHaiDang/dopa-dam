@@ -21,7 +21,7 @@ Không cần máy Mac, không cần tài khoản nhà phát triển. Cần iPhon
 Trang là một thư mục tệp tĩnh (`ios/dist`), đặt ở đâu có HTTPS cũng được. Cách không tốn tiền là GitHub Pages, ngay từ kho mã này:
 
 1. Trên GitHub, mở kho mã, vào **Settings → Pages**, ở mục **Build and deployment** chọn **Source: GitHub Actions**.
-2. Vào tab **Actions**, chọn workflow **Trang DopaDam cho iPhone**, bấm **Run workflow**.
+2. Vào tab **Actions**, chọn workflow **Trang DopaDam cho dien thoai**, bấm **Run workflow**.
 3. Chạy xong, địa chỉ trang hiện ở Settings → Pages, dạng `https://<tên-tài-khoản>.github.io/<tên-kho>/`. Ghi lại địa chỉ này; dưới đây gọi là **ĐỊA_CHỈ**.
 
 Kho mã để riêng tư thì GitHub Pages cần gói trả phí; khi đó có thể kéo thả thư mục `ios/dist` (tạo bằng `node ios/build.mjs`) lên một dịch vụ lưu trang tĩnh khác.

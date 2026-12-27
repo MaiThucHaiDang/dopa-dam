@@ -89,7 +89,7 @@ Cần kiểm tra với project Supabase thật (làm theo mục "Đồng bộ v�
 - [x] Extension chạy riêng (`npm run check`, `npm run e2e`): bấm "Học 25 phút" trên popup thì trang cảnh báo hiện nhãn phiên học và chỉ cho vào 5 hoặc 10 phút; trong giờ học không đổi được tag; "Kết thúc sớm" hiện bước chờ 60 giây; thêm khung giờ ở trang cài đặt thì hiện trong danh sách.
 - [x] Agent (`cargo test`): bật tay, kết thúc sớm chỉ khi xác nhận, khung giờ khóa thay đổi làm yếu trong lúc chạy, kết thúc sớm thêm ngoại lệ cho hôm nay, xóa khung cần xác nhận; dữ liệu được đánh dấu để đồng bộ.
 - [x] Edge + agent (`node test/e2e/with-agent.mjs`): bật học từ extension được ghi vào agent; agent khóa tag trong giờ học; kết thúc sớm cần xác nhận; khung giờ thêm từ extension nằm trong agent và quay lại extension qua cấu hình.
-- [x] App Android build, lint và unit test đều qua (kiểm tra quy tắc khung giờ và kết thúc sớm).
+- [x] App Android build, lint và unit test đều qua (kiểm tra quy tắc khung giờ và kết thúc sớm). Bản release thu gọn bằng R8 qua đủ 10 bước của `emulator_test.py`.
 - [x] Trên máy ảo Android 14 (`python android/e2e/emulator_test.py`): bấm "Học 25 phút" ở tab Học thì app hiện "Đang học"; mở app gắn tag Giải trí thì cảnh báo khóa nút Vào 30 giây và hiện nhãn phiên học; "Kết thúc sớm" mở bước chờ 60 giây, bấm "Giữ nguyên bảo vệ" thì vẫn đang học. Trang Thống kê và mục Tài khoản hiển thị đúng.
 
 Cần kiểm tra trên thiết bị thật:
@@ -132,7 +132,7 @@ Cần kiểm tra trên phiên Linux thật (phiên riêng không màn hình khô
 - [ ] Hai màn hình hoặc màn hình có tỉ lệ phóng khác 100%: cảnh báo phủ đúng màn hình đang dùng.
 - [ ] Phiên X11 thật với trình quản lý cửa sổ khác Mutter.
 - [ ] Phiên không có nguồn nào (ví dụ Wayland trên KDE): Tổng quan báo chưa có nguồn và trỏ tới Hướng dẫn; tray, thống kê và extension vẫn dùng được.
-- [ ] Extension trong Chrome, Chromium hoặc Brave (không phải snap): Tổng quan báo "Đã nối"; trong trình duyệt snap: extension chạy riêng, không báo lỗi.
+- [ ] Extension trong Chrome, Chromium hoặc Brave (không phải snap): Tổng quan báo "Đã nối"; trong trình duyệt snap: cũng báo "Đã nối" (đã thử với Brave snap 1.101 ở hồ sơ tạm, chưa thử với hồ sơ thật).
 - [ ] Đăng nhập đồng bộ trên Linux: thiết bị hiện là "Máy tính Linux" trong danh sách thiết bị (đã chạy migration `20261116000000_devices_linux.sql` trên project thật).
 
 ### CI trên Linux (`.github/workflows/linux-ci.yml`)
@@ -200,6 +200,13 @@ Cần kiểm tra trên thiết bị thật:
 - [x] Trang web (`cd ios && npm run check`, `npm run e2e`): 55 unit test và 29 kịch bản trong Chromium ở khung 390×844 có cảm ứng: lần đầu khóa 5 giây và nút Vào chưa bấm được; chọn số phút sinh đúng liên kết `shortcuts://`; Thoát ghi nhận và hiện lối về màn hình chính; lần thứ ba khóa 10 giây, lần thứ tư 20 giây; đang học khóa 30 giây với lựa chọn ngắn; khung giờ nguy cơ tăng một cấp; cảnh báo bỏ dở được tính là Thoát; giảm thời gian khóa đòi xác nhận 60 giây; không tràn ngang ở 320 và 390 px; mở được khi mất mạng sau lần đầu.
 - [x] Lõi Swift của ứng dụng gốc (`cd ios/native/DopaDamCore && swift test` trên Linux, Swift 6.2): 111 test, gồm mọi ca của tám tệp ca kiểm thử chung áp dụng cho iPhone.
 - [x] 18 tệp mã giao diện của ứng dụng gốc qua kiểm tra cú pháp (`swiftc -frontend -parse`).
+
+- [x] Trang web ở chế độ Android (`ios/src/android.ts`): 4 unit test và 3 kịch bản trong Chromium với user agent Android: chạm ứng dụng thì hỏi trước, chọn Vào thì hiện liên kết `intent://` mở đúng gói ứng dụng, trong thời gian cho vào thì mở thẳng, hết giờ thì nút mở tự biến mất; thêm và gỡ trang khác.
+
+Cần kiểm tra trên điện thoại Android thật:
+
+- [ ] Nút "Mở YouTube", "Mở Facebook", "Mở TikTok", "Mở Instagram", "Mở X" mở đúng ứng dụng, không phải trang web.
+- [ ] Thêm vào màn hình chính từ Chrome; nhấn giữ biểu tượng thấy lối tắt.
 
 Chưa làm được trên máy phát triển Linux:
 

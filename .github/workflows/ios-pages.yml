@@ -1,9 +1,12 @@
-# Builds the DopaDam page for iPhone (ios/) and publishes it on GitHub Pages.
-# Runs only when started by hand (Actions → "Trang DopaDam cho iPhone" → Run workflow).
+# Builds the DopaDam page for phones (ios/: Android and iPhone) and publishes it on GitHub Pages.
+# Runs on a push to main that changes the page, or by hand (Actions → "Trang DopaDam cho dien thoai" → Run workflow).
 # Needs: Settings → Pages → Source: GitHub Actions. See ios/HUONG-DAN.md.
-name: Trang DopaDam cho iPhone
+name: Trang DopaDam cho dien thoai
 
 on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "!ios/native/**", "extension/src/**", "version.json", ".github/workflows/ios-pages.yml"]
   workflow_dispatch:
 
 permissions:

@@ -70,7 +70,10 @@ const browser = await chromium.launch({
 const problems = []; // console errors and page errors of every page
 let failures = 0;
 let passed = 0;
+// DOPADAM_E2E_ONLY=<regex>: only the tests whose name matches, so parts of the suite can run side by side.
+const only = process.env.DOPADAM_E2E_ONLY ? new RegExp(process.env.DOPADAM_E2E_ONLY) : null;
 async function test(name, fn) {
+  if (only && !only.test(name)) return;
   try {
     await fn();
     passed++;
@@ -650,6 +653,86 @@ try {
     }
     const touch = await p.locator("link[rel=apple-touch-icon]").getAttribute("href");
     assert.equal((await p.request.get(new URL(touch, BASE).href)).status(), 200);
+    await ctx.close();
+  });
+
+  // ---- Android: the page is the gate -------------------------------------
+  const ANDROID = {
+    viewport: { width: 393, height: 851 },
+    userAgent: "Mozilla/5.0 (Linux; Android 14; 23049PCD8G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
+  };
+
+  await test("Android: installable, asks before opening, and Vào leads to the app's intent link", async () => {
+    const ctx = await newContext(ANDROID);
+    const p = await ctx.newPage();
+    await p.goto(BASE);
+    const manifest = await p.evaluate(async () => (await fetch(document.querySelector("link[rel=manifest]").href)).json());
+    assert.equal(manifest.display, "standalone");
+    assert.ok(manifest.shortcuts.some((s) => s.url.endsWith("#/warn?app=TikTok")));
+    assert.ok(!(await p.locator("body").innerText()).includes("iPhone"), "no iPhone wording on Android");
+    await shot(p, "android-1-home.png", true);
+    await p.locator('.gate-app[data-app="YouTube"]').tap();
+    await p.locator(".enter:disabled").waitFor();
+    await shot(p, "android-2-warning.png");
+    await p.locator(".enter:not([disabled])").waitFor({ timeout: 8000 });
+    await p.locator(".enter").tap();
+    await p.getByRole("button", { name: "5 phút", exact: true }).tap();
+    const href = await p.locator("#enter-link").getAttribute("href");
+    assert.match(href, /^intent:.*package=com\.google\.android\.youtube;S\.browser_fallback_url=https/);
+    await shot(p, "android-3-open.png");
+    // Within the 5 minutes: the tile and the icon shortcut open directly and count nothing.
+    await p.goto(BASE);
+    assert.match(await p.locator('.gate-app[data-app="YouTube"]').getAttribute("href"), /^intent:/);
+    const icon = await ctx.newPage();
+    await icon.goto(`${BASE}#/warn?app=YouTube`);
+    await icon.locator("#enter-link").waitFor();
+    assert.equal((await readState(icon)).events.length, 1);
+    // The time runs out: the link goes away by itself, and the next open asks again.
+    const state = await readState(icon);
+    state.allowWindows[0].expiresAt = Date.now() + 1500;
+    await writeState(icon, state);
+    await icon.reload();
+    await icon.locator("#enter-link").waitFor();
+    await icon.getByText("Đã hết thời gian cho vào.").waitFor({ timeout: 6000 });
+    assert.equal(await icon.locator("#enter-link").count(), 0);
+    await icon.locator("#home-link").tap();
+    await icon.locator('.gate-app[data-app="YouTube"]').tap();
+    await icon.getByText("Lần thứ 2 trong 60 phút qua").waitFor();
+    await ctx.close();
+  });
+
+  await test("Android: Thoát goes back to DopaDam without a shortcuts:// link", async () => {
+    const ctx = await newContext(ANDROID);
+    const p = await ctx.newPage();
+    await p.goto(BASE);
+    await p.locator('.gate-app[data-app="TikTok"]').tap();
+    await p.locator(".exit").tap();
+    assert.equal(await p.locator("#home-link").getAttribute("href"), "#/");
+    await p.locator("#home-link").tap();
+    await p.locator("#gate").waitFor();
+    assert.equal((await readState(p)).events[0].decision, "exit");
+    await ctx.close();
+  });
+
+  await test("Android: a site can be added, refused when unsafe, and removed; nothing overflows at 320 px", async () => {
+    const ctx = await newContext({ ...ANDROID, viewport: { width: 320, height: 640 } });
+    const p = await ctx.newPage();
+    await p.goto(BASE);
+    const add = async (name, url) => {
+      if (!(await p.locator("#gate-name").isVisible())) await p.locator("#gate-more summary").tap();
+      await p.locator("#gate-name").fill(name);
+      await p.locator("#gate-url").fill(url);
+      await p.locator("#gate-add button").tap();
+    };
+    await add("Xấu", "javascript:alert(1)");
+    await p.locator("#error").waitFor();
+    await add("Reddit", "reddit.com");
+    await p.locator('.gate-app[data-app="Reddit"]').waitFor();
+    assert.equal(await p.locator("#error").count(), 0);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
+    await p.locator("#gate-more summary").tap();
+    await p.locator("#gate-own button").tap();
+    assert.equal(await p.locator('.gate-app[data-app="Reddit"]').count(), 0);
     await ctx.close();
   });
 

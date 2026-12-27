@@ -7,6 +7,7 @@ import { ERROR_TEXT } from "../../extension/src/shared/messages";
 import { RISK_LINE } from "../../extension/src/shared/riskText";
 import { el, formatClock, formatMinutes, minutesUntil } from "../../extension/src/pages/dom";
 import { localTzOffset } from "../../extension/src/core";
+import { findGateApp, openHref, type Platform } from "./android";
 import { enterLink, exitLink } from "./shortcuts";
 import {
   alternativeEnd,
@@ -18,7 +19,7 @@ import {
   openWarning,
   warningView,
 } from "./session";
-import type { Store } from "./storage";
+import type { KeyValueStore, Store } from "./storage";
 
 const ACTIVITY_MINUTES = Array.from({ length: 9 }, (_, i) => i + 2);
 
@@ -33,7 +34,15 @@ export function isPointerClick(event: MouseEvent): boolean {
   return event.isTrusted && event.detail > 0;
 }
 
-export function mountWarning(root: HTMLElement, app: string, store: Store): () => void {
+export function mountWarning(
+  root: HTMLElement,
+  app: string,
+  store: Store,
+  platform: Platform = "ios",
+  kv: KeyValueStore | null = null,
+): () => void {
+  const android = platform === "android";
+  const gate = android ? findGateApp(kv, app) : null;
   const cleanups: (() => void)[] = [];
   let eventId = "";
   let busy = false;
@@ -53,6 +62,11 @@ export function mountWarning(root: HTMLElement, app: string, store: Store): () =
   /** (Re)opens the warning for this page: the same one when it is back in time, a new one when it was abandoned. */
   function open(): void {
     const { now, tz } = clock();
+    if (android && !eventId && !savedEventId()) {
+      // Opened from an icon while Vào still counts: straight to the app, no new question.
+      const running = store.read().allowWindows.find((w) => w.object === app && w.expiresAt > now);
+      if (running) return renderOpen(running.expiresAt);
+    }
     const result = store.update((d) =>
       openWarning(d, { app, id: eventId || savedEventId(), newId: () => crypto.randomUUID(), now, tz }),
     );
@@ -272,7 +286,7 @@ export function mountWarning(root: HTMLElement, app: string, store: Store): () =
       el("section", {}, [
         el("h1", { class: "question", text: event.activity ?? "Đang nghỉ" }),
         clockText,
-        el("p", { class: "muted", text: "Giữ trang này mở. Hết giờ sẽ có nút về màn hình chính." }),
+        el("p", { class: "muted", text: "Giữ trang này mở. Hết giờ sẽ hiện lời nhắc ở đây." }),
       ]),
     ]);
     const timer = setInterval(() => {
@@ -287,14 +301,47 @@ export function mountWarning(root: HTMLElement, app: string, store: Store): () =
     stopView = () => clearInterval(timer);
   }
 
+  /** Android: the button that starts the app, for as long as the time the user chose runs. */
+  function renderOpen(endsAt: number): void {
+    const left = endsAt - Date.now();
+    if (left <= 0) {
+      setScreen([
+        el("section", {}, [
+          el("h1", { class: "question", id: "done-title", text: "Đã hết thời gian cho vào." }),
+          el("p", { class: "muted", text: `Muốn vào ${app} nữa thì DopaDam sẽ hỏi lại từ đầu.` }),
+          el("a", { class: "big-link", id: "home-link", href: "#/", text: "Về DopaDam" }),
+        ]),
+      ]);
+      return;
+    }
+    const until = new Date(endsAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    setScreen([
+      el("section", {}, [
+        el("h1", { class: "question", id: "done-title" }, ["Vào ", el("span", { class: "app-name", text: app }), ` đến ${until}.`]),
+        gate
+          ? el("a", { class: "big-link", id: "enter-link", href: openHref(gate), text: `Mở ${app}` })
+          : el("p", { text: `Mở ${app} từ màn hình chính.` }),
+        el("p", { class: "muted", text: "Trang web không tự kéo bạn ra được khi hết giờ. Đến giờ, hãy tự quay lại đây." }),
+        el("a", { class: "btn-link", href: "#/", text: "Về DopaDam" }),
+      ]),
+    ]);
+    // Without this the button would keep working after the time is over.
+    const timer = setInterval(() => {
+      if (Date.now() >= endsAt) renderOpen(endsAt);
+    }, 1000);
+    stopView = () => clearInterval(timer);
+  }
+
   /** "Đã thoát." after Thoát or a finished "Làm việc khác": the way back to the Home Screen. */
   function renderExit(finishedActivity = false): void {
     setScreen([
       el("section", {}, [
         el("h1", { class: "question", id: "done-title", text: "Đã thoát." }),
         el("p", { class: "muted", text: finishedActivity ? "Xong rồi. Quay lại việc đang làm nhé." : "Làm tốt lắm." }),
-        el("a", { class: "big-link", id: "home-link", href: exitLink(), text: "Về màn hình chính" }),
-        el("p", { class: "faint", text: "Hoặc vuốt lên để về màn hình chính." }),
+        android
+          ? el("a", { class: "big-link", id: "home-link", href: "#/", text: "Về DopaDam" })
+          : el("a", { class: "big-link", id: "home-link", href: exitLink(), text: "Về màn hình chính" }),
+        el("p", { class: "faint", text: android ? "Hoặc về màn hình chính và cất điện thoại đi." : "Hoặc vuốt lên để về màn hình chính." }),
       ]),
     ]);
   }
@@ -303,6 +350,7 @@ export function mountWarning(root: HTMLElement, app: string, store: Store): () =
   function renderEnter(event: WarningEvent): void {
     const minutes = event.allowMinutes ?? 0;
     const endsAt = enterWindowEnd(event);
+    if (android) return renderOpen(endsAt ?? 0);
     if (endsAt === null || endsAt <= Date.now()) {
       // The window the user chose has passed: opening it now would start a fresh, unasked-for one.
       setScreen([

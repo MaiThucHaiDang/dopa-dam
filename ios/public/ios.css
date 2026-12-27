@@ -1,4 +1,4 @@
-/* DopaDam for iPhone: phone-first layout on top of the shared tokens.css and base.css. */
+/* DopaDam page for phones: phone-first layout on top of the shared tokens.css and base.css. */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -213,6 +213,55 @@ a.big-link:active {
 }
 
 /* ---- Home --------------------------------------------------------------- */
+
+.gate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dd-space-sm);
+}
+
+.gate-app {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-height: 72px;
+  padding: var(--dd-space-sm) var(--dd-space-md);
+  border: 1px solid var(--dd-border);
+  border-radius: var(--dd-radius-md);
+  background: var(--dd-surface-raised);
+  color: var(--dd-text);
+  text-decoration: none;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+}
+
+.gate-app:active {
+  border-color: var(--dd-accent);
+}
+
+.gate-app span {
+  font-size: var(--dd-font-small);
+}
+
+details {
+  display: grid;
+  gap: var(--dd-space-md);
+}
+
+summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--dd-accent);
+  cursor: pointer;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: var(--dd-space-sm);
+}
 
 .page-header {
   display: flex;

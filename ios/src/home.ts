@@ -38,8 +38,22 @@ import {
   describeSuggestion,
   heatShade,
 } from "../../extension/src/shared/riskText";
+import {
+  GATE_APPS,
+  MAX_CUSTOM,
+  canInstall,
+  customApps,
+  gateApps,
+  install,
+  isInstalled,
+  openHref,
+  parseSiteAddress,
+  saveCustomApps,
+  type Platform,
+} from "./android";
+import { warnHash } from "./route";
 import { applySettings, currentSettings, parseOptions } from "./settings";
-import type { Store } from "./storage";
+import type { KeyValueStore, Store } from "./storage";
 
 export const GUIDE_FILE = "HUONG-DAN.md";
 
@@ -66,7 +80,8 @@ export function baseUrl(href: string): string {
   return new URL("./", href).href;
 }
 
-export function mountHome(root: HTMLElement, store: Store): () => void {
+export function mountHome(root: HTMLElement, store: Store, platform: Platform = "ios", kv: KeyValueStore | null = null): () => void {
+  const android = platform === "android";
   let error: string | null = null;
   let modalOpen = false;
 
@@ -132,6 +147,8 @@ export function mountHome(root: HTMLElement, store: Store): () => void {
         : null,
       error ? el("p", { class: "notice", role: "alert", id: "error", text: error }) : null,
 
+      android ? gateCard(state, now, locked) : null,
+
       el("section", { class: "card", id: "today" }, [
         el("h2", { text: "Hôm nay" }),
         el("div", { class: "stats" }, [
@@ -142,7 +159,7 @@ export function mountHome(root: HTMLElement, store: Store): () => void {
             "phút đã cho vào",
           ),
         ]),
-        el("p", { class: "faint", text: "Tính theo số phút đã cho vào: iPhone không đo được thời gian dùng thật." }),
+        el("p", { class: "faint", text: `Tính theo số phút đã cho vào: ${android ? "trang web" : "iPhone"} không đo được thời gian dùng thật.` }),
       ]),
 
       appsCard(state, now),
@@ -163,13 +180,110 @@ export function mountHome(root: HTMLElement, store: Store): () => void {
           }),
         ]),
       ]),
-      installCard(),
+      android ? androidCard() : installCard(),
     ];
     root.replaceChildren(el("main", { class: "page" }, nodes));
   }
 
   function stat(value: string, label: string): HTMLElement {
     return el("div", { class: "stat" }, [el("strong", { text: value }), el("span", { text: label })]);
+  }
+
+  /** Android: the way into every entertainment app. */
+  function gateCard(state: State, now: number, locked: boolean): HTMLElement {
+    const own = customApps(kv);
+    const name = el("input", { id: "gate-name", type: "text", maxlength: "30", placeholder: "vd: Reddit" });
+    const address = el("input", { id: "gate-url", type: "text", inputmode: "url", autocapitalize: "off", placeholder: "vd: reddit.com" });
+    return el("section", { class: "card", id: "gate" }, [
+      el("h2", { text: "Mở qua DopaDam" }),
+      el("p", { class: "muted", text: "Muốn vào ứng dụng nào thì chạm ở đây thay vì biểu tượng gốc. DopaDam hỏi một câu rồi mới mở." }),
+      el(
+        "div",
+        { class: "gate-grid" },
+        gateApps(kv).map((a) => {
+          const running = state.allowWindows.find((w) => w.object === a.name && w.expiresAt > now);
+          return el("a", { class: "gate-app", href: running ? openHref(a) : warnHash(a.name), "data-app": a.name }, [
+            el("strong", { text: a.name }),
+            el("span", { class: "faint", text: running ? `mở được đến ${timeOf(running.expiresAt)}` : "hỏi trước khi mở" }),
+          ]);
+        }),
+      ),
+      el("details", { id: "gate-more" }, [
+        el("summary", { text: "Thêm trang khác" }),
+        el(
+          "form",
+          {
+            id: "gate-add",
+            class: "grid-form",
+            onsubmit: ((e: Event) => {
+              e.preventDefault();
+              const label = name.value.trim();
+              const url = parseSiteAddress(address.value);
+              if (!label || !url) error = "Cần tên và địa chỉ trang, ví dụ reddit.com.";
+              else if ([...GATE_APPS, ...own].some((a) => a.name.toLowerCase() === label.toLowerCase())) error = `Đã có ${label} trong danh sách.`;
+              else if (own.length >= MAX_CUSTOM) error = `Thêm được nhiều nhất ${MAX_CUSTOM} trang.`;
+              else {
+                error = null;
+                saveCustomApps(kv, [...own, { name: label, url }]);
+              }
+              render();
+            }) as EventListener,
+          },
+          [
+            el("label", { class: "field" }, ["Tên", name]),
+            el("label", { class: "field" }, ["Địa chỉ", address]),
+            el("button", { class: "btn-secondary", type: "submit", text: "Thêm" }),
+          ],
+        ),
+        own.length
+          ? el(
+              "ul",
+              { class: "plain-list", id: "gate-own" },
+              own.map((a) =>
+                el("li", {}, [
+                  el("span", { text: a.name }),
+                  el("button", {
+                    class: "btn-quiet small-btn",
+                    type: "button",
+                    disabled: locked,
+                    text: "Gỡ",
+                    onclick: (() => {
+                      saveCustomApps(kv, own.filter((x) => x.name !== a.name));
+                      render();
+                    }) as EventListener,
+                  }),
+                ]),
+              ),
+            )
+          : null,
+      ]),
+    ]);
+  }
+
+  function androidCard(): HTMLElement {
+    return el("section", { class: "card", id: "install" }, [
+      el("h2", { text: "Dùng trên Android" }),
+      canInstall()
+        ? el("button", {
+            class: "btn-primary",
+            id: "install-button",
+            text: "Đưa DopaDam ra màn hình chính",
+            onclick: (() => void install().then(render)) as EventListener,
+          })
+        : null,
+      el("ol", { class: "steps" }, [
+        isInstalled()
+          ? el("li", { text: "Đã đưa DopaDam ra màn hình chính." })
+          : el("li", { text: "Mở trang này bằng Chrome, bấm menu ba chấm → Thêm vào màn hình chính." }),
+        el("li", { text: "Gỡ biểu tượng YouTube, Facebook, TikTok… khỏi màn hình chính (chỉ gỡ biểu tượng, không gỡ ứng dụng) và đặt DopaDam vào đúng chỗ đó." }),
+        el("li", { text: "Nhấn giữ biểu tượng DopaDam để thấy lối tắt YouTube, Facebook, TikTok." }),
+      ]),
+      el("p", {
+        class: "faint",
+        text: "Đây là bản web: nó không biết khi bạn mở thẳng ứng dụng gốc, và không tự kéo bạn ra khi hết giờ. Ứng dụng Android của DopaDam làm được cả hai.",
+      }),
+      el("p", { class: "faint", text: "Dữ liệu chỉ nằm trong trình duyệt trên máy này." }),
+    ]);
   }
 
   function appsCard(state: State, now: number): HTMLElement {
@@ -184,7 +298,7 @@ export function mountHome(root: HTMLElement, store: Store): () => void {
     const rows = [...counts.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
     return el("section", { class: "card", id: "apps" }, [
       el("h2", { text: "Ứng dụng đã hỏi" }),
-      el("p", { class: "muted", text: `Số lần cảnh báo trong ${RETENTION_DAYS} ngày qua. Ứng dụng nào được canh do lối tắt trên iPhone quyết định.` }),
+      el("p", { class: "muted", text: `Số lần cảnh báo trong ${RETENTION_DAYS} ngày qua.${android ? "" : " Ứng dụng nào được canh do lối tắt trên iPhone quyết định."}` }),
       el(
         "ul",
         { class: "plain-list" },
@@ -199,7 +313,7 @@ export function mountHome(root: HTMLElement, store: Store): () => void {
                 el("span", { class: "faint", text: `${c.total} lần (hôm nay ${c.today})` }),
               ]);
             })
-          : [el("li", { class: "faint", text: "Chưa có ứng dụng nào. Mở một ứng dụng đã cài lối tắt để thấy nó ở đây." })],
+          : [el("li", { class: "faint", text: android ? "Chưa có ứng dụng nào. Chạm một ứng dụng ở mục trên để bắt đầu." : "Chưa có ứng dụng nào. Mở một ứng dụng đã cài lối tắt để thấy nó ở đây." })],
       ),
     ]);
   }
@@ -470,7 +584,8 @@ export function mountHome(root: HTMLElement, store: Store): () => void {
   // Keep the page current (study countdown, windows) without disturbing someone who is typing or confirming.
   const refresh = () => {
     const active = document.activeElement;
-    const typing = active instanceof HTMLInputElement || active instanceof HTMLSelectElement;
+    const typing =
+      active instanceof HTMLInputElement || active instanceof HTMLSelectElement || document.querySelector("details[open]") !== null;
     if (!modalOpen && !typing && document.visibilityState === "visible") render();
   };
   const timer = setInterval(refresh, 30_000);
