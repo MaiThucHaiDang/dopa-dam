@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { TAGS, TAG_LABELS, isBlockedTag, type Tag } from "@core";
 import { api, type AppRow } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
-import { useRefresh } from "./MainApp";
+import { Avatar } from "../components/ui";
+import { useRefresh } from "./context";
 
 export function AppsPage() {
   const tick = useRefresh();
@@ -36,23 +37,15 @@ export function AppsPage() {
   }
 
   const row = (app: AppRow) => (
-    <tr key={app.exe}>
-      <td>
-        <div>{app.name}</div>
-        <div className="faint">{app.exe}</div>
-      </td>
-      <td>
-        <select value={app.tag ?? ""} aria-label={`Tag của ${app.name}`} onChange={(e) => setTag(app, e.target.value)}>
-          <option value="">Chưa gán</option>
-          {TAGS.map((t) => (
-            <option key={t} value={t}>
-              {TAG_LABELS[t]}
-            </option>
-          ))}
-        </select>
-      </td>
-      <td>
-        {app.tag && isBlockedTag(app.tag) ? (
+    <li key={app.exe} className={`item-row row-in${app.tag && isBlockedTag(app.tag) ? " guarded" : ""}`}>
+      <Avatar name={app.name} />
+      <span className="item-name">
+        {app.name}
+        <span className="faint">{app.exe}</span>
+      </span>
+      {app.tag && isBlockedTag(app.tag) && (
+        <label className="delay faint" title="Độ trễ riêng (giây). Để trống = theo tag.">
+          trễ
           <input
             className="delay-input"
             type="number"
@@ -61,26 +54,27 @@ export function AppsPage() {
             defaultValue={app.delaySeconds ?? ""}
             placeholder={String(app.effectiveDelay)}
             aria-label={`Độ trễ của ${app.name} (giây)`}
-            title="Độ trễ riêng (giây). Để trống = theo tag."
             onBlur={(e) => setDelay(app, e.target.value)}
           />
-        ) : (
-          <span className="faint">—</span>
-        )}
-      </td>
-    </tr>
+          giây
+        </label>
+      )}
+      <select value={app.tag ?? ""} aria-label={`Tag của ${app.name}`} onChange={(e) => setTag(app, e.target.value)}>
+        <option value="">Chưa gán</option>
+        {TAGS.map((t) => (
+          <option key={t} value={t}>
+            {TAG_LABELS[t]}
+          </option>
+        ))}
+      </select>
+    </li>
   );
 
   return (
-    <div className="page">
-      <h1>Chương trình</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Chương trình gắn tag Giải trí hoặc Game sẽ hiện cảnh báo khi được đưa lên phía trước. Game có độ trễ để kịp tải xong
-        rồi mới cảnh báo; cột độ trễ để trống thì theo tag.
-      </p>
+    <>
       <ErrorBanner error={error} />
-      <div className="row">
-        <input type="text" placeholder="Tìm chương trình" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="row toolbar">
+        <input type="text" placeholder="Tìm chương trình" aria-label="Tìm chương trình" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button
           className="btn-secondary"
           disabled={scanning}
@@ -92,36 +86,33 @@ export function AppsPage() {
             });
           }}
         >
-          {scanning ? "Đang quét…" : "Quét lại danh sách chương trình"}
+          {scanning ? "Đang quét…" : "Quét lại"}
         </button>
       </div>
+      <p className="faint">
+        Gắn tag Giải trí hoặc Game thì tường đá rơi khi chương trình lên phía trước. Game có độ trễ để kịp tải xong rồi mới hỏi.
+      </p>
       {apps === null ? (
         <p className="muted">Đang tải…</p>
+      ) : filtered.length === 0 ? (
+        <p className="card muted">Không tìm thấy chương trình nào.</p>
       ) : (
-        <section className="card">
-          <table className="list">
-            <thead>
-              <tr>
-                <th>Chương trình</th>
-                <th>Tag</th>
-                <th>Độ trễ (giây)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tagged.map(row)}
-              {untagged.length > 0 && (
-                <tr>
-                  <td colSpan={3} className="faint">
-                    Chưa gán tag ({untagged.length})
-                  </td>
-                </tr>
-              )}
-              {untagged.map(row)}
-            </tbody>
-          </table>
-        </section>
+        <>
+          {tagged.length > 0 && (
+            <section className="card">
+              <h2>Đã gán tag ({tagged.length})</h2>
+              <ul className="items">{tagged.map(row)}</ul>
+            </section>
+          )}
+          {untagged.length > 0 && (
+            <section className="card">
+              <h2>Chưa gán tag ({untagged.length})</h2>
+              <ul className="items">{untagged.map(row)}</ul>
+            </section>
+          )}
+        </>
       )}
       {dialog}
-    </div>
+    </>
   );
 }

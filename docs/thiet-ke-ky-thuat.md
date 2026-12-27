@@ -143,10 +143,11 @@ Edge (extension) ──stdio, khung 4 byte độ dài──▶ dopadam.exe (ch�
 | --- | --- | --- |
 | ext → agent | `hello` | `protocol`, `extVersion`, `profileId` |
 | agent → ext | `welcome` | `protocol`, `agentVersion`, `compatible`. Lệch giao thức thì extension chạy riêng, agent báo lệch phiên bản |
-| agent → ext | `config` | Ảnh chụp đầy đủ: `domainRules`, `allowUrls`, `settings`, `allowWindows`, `study`, `studyRules`, `budget`, `protectionEnabled`, `summary` (số lần chặn và Thoát hôm nay). Gửi sau `welcome` và mỗi khi có thay đổi |
+| agent → ext | `config` | Ảnh chụp đầy đủ: `domainRules`, `allowUrls`, `settings`, `allowWindows`, `study`, `studyRules`, `budget`, `protectionEnabled`, `summary` (số lần chặn và Thoát hôm nay), `dam` (`energyToday`, `totalEnergy`, `streak`). Gửi sau `welcome` và mỗi khi có thay đổi |
 | ext → agent | `warning_request` | `requestId`, `eventId` (do trang cảnh báo tạo, nên tải lại trang không bị đếm hai lần), `object` (tên miền khớp luật), `url` |
 | agent → ext | `warning_context` | `requestId`, `skip` (đang được phép thì mở thẳng), `eventId`, `level`, `lockSeconds`, `allowOptions`, `n`, `shownAt`, `decision`, `budget`, `study`, `activities` |
 | ext → agent | `decision` | `requestId`, `eventId`, `decision` (`enter` / `exit` / `alternative`), `allowMinutes`, `activity`, `activityMinutes` |
+| ext → agent | `close_visit` | `requestId`, `object`: "Đóng đập", khoảng được phép kết thúc ngay. Không cần `confirmed` vì chỉ siết chặt |
 | ext → agent | `usage` | `domain`, `url`, `seconds` (mỗi phút, cho tab đang xem); agent quy ra tag, link được phép tính là Học tập |
 | ext → agent | `set_domain_rule` | `requestId`, `pattern`, `tag` (`null` để gỡ), `confirmed` |
 | ext → agent | `add_allow_url`, `remove_allow_url` | `requestId`, `entry` (`{kind, id}` hoặc `{kind, value}`), `confirmed` |

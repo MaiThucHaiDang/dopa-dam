@@ -46,6 +46,69 @@ export interface Overview {
   hostRegistered: boolean;
   hostMissing: boolean;
   autostart: boolean;
+  /** Missing on an older backend: treated as finished. */
+  onboarded?: boolean;
+}
+
+export interface Badge {
+  id: string;
+  title: string;
+  detail: string;
+  have: number;
+  need: number;
+}
+
+/** get_dam: the reward side (water, electricity, streak, rank, badges). */
+export interface DamView {
+  usedMinutes: number;
+  budgetMinutes: number;
+  energyToday: number;
+  totalEnergy: number;
+  streak: number;
+  bestStreak: number;
+  exits28: number;
+  alternatives28: number;
+  studyMinutes28: number;
+  /** Seven days, oldest first. */
+  week: { day: string; minutes: number }[];
+  firstDay: string;
+  studyStartedAt: number | null;
+  rank: { title: string; from: number; nextTitle: string | null; nextFrom: number | null };
+  badges: Badge[];
+}
+
+export interface OpenedMost {
+  object: string;
+  name: string;
+  opens: number;
+  exits: number;
+}
+
+/** A program or site whose gate is open. */
+export interface Visit {
+  object: string;
+  name: string;
+  expiresAt: number;
+}
+
+export interface Look {
+  timer: boolean;
+  milestones: boolean;
+  effects: boolean;
+}
+
+export type HudView =
+  | { kind: "notice"; id: number; title: string; body: string; action: string | null }
+  | { kind: "pill"; appName: string; endsAt: number; totalMs: number }
+  | { kind: "banner"; appName: string; endsAt: number; totalMs: number; minutesLeft: number; line: string }
+  | { kind: "final"; appName: string; endsAt: number; totalMs: number };
+
+export interface TimeUpContext {
+  appName: string;
+  minutes: number;
+  line: string;
+  budget: BudgetView;
+  shownAt: number;
 }
 
 export interface PlatformInfo {
@@ -187,13 +250,6 @@ export interface WarningContext {
   risk: boolean;
 }
 
-export interface Toast {
-  id: number;
-  title: string;
-  body: string;
-  action: string | null;
-}
-
 export interface DayStat {
   day: string;
   enter: number;
@@ -259,7 +315,18 @@ export const api = {
     activity?: string;
     activityMinutes?: number;
   }) => invoke<void>("warning_decide", args),
-  toastCurrent: () => invoke<Toast | null>("toast_current"),
+  hudCurrent: () => invoke<HudView | null>("hud_current"),
+  hudCloseVisit: () => invoke<void>("hud_close_visit"),
+  timeUpCurrent: () => invoke<TimeUpContext | null>("time_up_current"),
+  timeUpDone: (focusMinutes: number | null) => invoke<void>("time_up_done", { focusMinutes }),
+  dam: () => invoke<DamView>("get_dam"),
+  openedMost: () => invoke<OpenedMost[]>("opened_most"),
+  visits: () => invoke<Visit[]>("get_visits"),
+  closeVisit: (object: string) => invoke<void>("close_visit", { object }),
+  look: () => invoke<Look>("get_look"),
+  setLook: (look: Look) => invoke<void>("set_look", { look }),
+  setOnboarded: () => invoke<void>("set_onboarded"),
+  setFirstBudget: (minutes: number) => invoke<void>("set_first_budget", { minutes }),
   toastDismiss: (open: string | null) => invoke<void>("toast_dismiss", { open }),
   quitAgent: (confirmed: boolean) => invoke<void>("quit_agent", { confirmed }),
   stats: (days: number) => invoke<DayStat[]>("get_stats", { days }),

@@ -1,6 +1,14 @@
 // Shared plumbing of the dam drawings: DPR-aware sizing, a frame loop that rests when hidden, and the token colours.
 
+let motionOff = false;
+
+/** A page whose user turned effects off: drawings mounted from now on are still. */
+export function setMotionOff(off: boolean): void {
+  motionOff = off;
+}
+
 export function reducedMotion(): boolean {
+  if (motionOff) return true;
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 

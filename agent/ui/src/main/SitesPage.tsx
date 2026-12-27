@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { TAGS, TAG_LABELS, describeAllowEntry, normalizeDomainInput, parseAllowUrl, type Tag } from "@core";
 import { api, type SitesView } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
-import { useRefresh } from "./MainApp";
+import { Avatar } from "../components/ui";
+import { FlipList } from "../lib/anim";
+import { useRefresh } from "./context";
 
 const SUGGESTIONS = ["youtube.com", "facebook.com", "tiktok.com", "instagram.com", "x.com", "reddit.com", "netflix.com", "twitch.tv"];
 
@@ -25,11 +27,8 @@ export function SitesPage() {
   const existing = new Set(view?.domainRules.map((r) => r.pattern));
 
   return (
-    <div className="page">
-      <h1>Trang web</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Extension trình duyệt chặn các trang này trước khi tải. Danh sách dùng chung với extension khi extension đã nối với agent.
-      </p>
+    <>
+      <p className="faint">Extension trình duyệt chặn các trang này trước khi tải. Danh sách dùng chung khi extension đã nối với ứng dụng.</p>
       <ErrorBanner error={error} />
 
       <section className="card">
@@ -66,36 +65,24 @@ export function SitesPage() {
             </button>
           ))}
         </div>
-        <table className="list">
-          <thead>
-            <tr>
-              <th>Tên miền</th>
-              <th>Tag</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {view?.domainRules.map((r) => (
-              <tr key={r.pattern}>
-                <td>{r.pattern}</td>
-                <td>
-                  <select value={r.tag} aria-label={`Tag của ${r.pattern}`} onChange={(e) => setSite(r.pattern, e.target.value as Tag)}>
-                    {TAGS.map((t) => (
-                      <option key={t} value={t}>
-                        {TAG_LABELS[t]}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td className="actions">
-                  <button className="btn-quiet small-btn" onClick={() => setSite(r.pattern, null)}>
-                    Gỡ
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <FlipList className="items" items={view?.domainRules ?? []} keyOf={(r) => r.pattern}>
+          {(r) => (
+            <div className="item-row">
+              <Avatar name={r.pattern} />
+              <span className="item-name">{r.pattern}</span>
+              <select value={r.tag} aria-label={`Tag của ${r.pattern}`} onChange={(e) => setSite(r.pattern, e.target.value as Tag)}>
+                {TAGS.map((t) => (
+                  <option key={t} value={t}>
+                    {TAG_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+              <button className="btn-quiet small-btn" onClick={() => setSite(r.pattern, null)}>
+                Gỡ
+              </button>
+            </div>
+          )}
+        </FlipList>
       </section>
 
       <section className="card">
@@ -122,27 +109,19 @@ export function SitesPage() {
             Thêm
           </button>
         </form>
-        <table className="list">
-          <tbody>
-            {view && view.allowUrls.length === 0 && (
-              <tr>
-                <td className="faint">Chưa có link nào.</td>
-              </tr>
-            )}
-            {view?.allowUrls.map((entry) => (
-              <tr key={describeAllowEntry(entry)}>
-                <td>{describeAllowEntry(entry)}</td>
-                <td className="actions">
-                  <button className="btn-quiet small-btn" onClick={() => void submit("Gỡ link được phép.", () => api.removeAllowUrl(entry))}>
-                    Gỡ
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {view && view.allowUrls.length === 0 && <p className="faint">Chưa có link nào.</p>}
+        <FlipList className="items" items={view?.allowUrls ?? []} keyOf={describeAllowEntry}>
+          {(entry) => (
+            <div className="item-row">
+              <span className="item-name">{describeAllowEntry(entry)}</span>
+              <button className="btn-quiet small-btn" onClick={() => void submit("Gỡ link được phép.", () => api.removeAllowUrl(entry))}>
+                Gỡ
+              </button>
+            </div>
+          )}
+        </FlipList>
       </section>
       {dialog}
-    </div>
+    </>
   );
 }

@@ -1,14 +1,14 @@
+// "Mức cản trở": how long Vào stays locked, the daily budget and the game delay. Loosening waits for FR14.
 import { useCallback, useEffect, useState } from "react";
 import { api, type Overview, type Settings } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
-import { AccountSection } from "./AccountSection";
-import { useNavigate, useRefresh } from "./MainApp";
+import { PageHead } from "../components/ui";
+import { useRefresh } from "./context";
 
 const LEVELS = ["Cấp 0 · lần đầu trong giờ", "Cấp 1 · lần 2–3", "Cấp 2 · từ lần 4", "Cấp 3 · đang học hoặc vượt ngân sách"];
 
-export function SettingsPage() {
+export function FrictionPage({ onBack }: { onBack: () => void }) {
   const tick = useRefresh();
-  const navigate = useNavigate();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [draft, setDraft] = useState<{ locks: string[]; budget: string; game: string; ent: string } | null>(null);
@@ -48,12 +48,11 @@ export function SettingsPage() {
 
   return (
     <div className="page">
-      <h1>Cài đặt</h1>
+      <PageHead title="Mức cản trở" sub="Tường dày bao nhiêu, hồ chứa được bao nhiêu phút." onBack={onBack} />
       {locked && <p className="notice">Đang trong phiên học: mức cản trở và tag bị khóa đến hết phiên.</p>}
       <ErrorBanner error={error} />
-
       <section className="card">
-        <h2>Mức cản trở</h2>
+        <h2>Khóa nút Vào và ngân sách</h2>
         <p className="muted">Số giây khóa nút Vào ở mỗi cấp. Tăng thì áp dụng ngay, giảm thì cần xác nhận.</p>
         <form
           className="grid-form"
@@ -88,50 +87,13 @@ export function SettingsPage() {
             <input type="number" min={0} max={120} disabled={locked} value={draft.ent} onChange={(e) => setDraft({ ...draft, ent: e.target.value })} />
           </label>
           <div>
-            <button className="btn-primary" type="submit" disabled={locked}>
+            <button className="btn-primary big" type="submit" disabled={locked}>
               Lưu
             </button>
           </div>
         </form>
       </section>
 
-      <AccountSection />
-
-      <section className="card">
-        <h2>Bảo vệ</h2>
-        <div className="row">
-          <button
-            className="btn-secondary"
-            onClick={() =>
-              void submit("Tắt bảo vệ trên máy tính: chương trình và trang web sẽ mở thẳng.", (confirmed) =>
-                api.setProtection(!overview.protectionEnabled, confirmed),
-              )
-            }
-          >
-            {overview.protectionEnabled ? "Tắt bảo vệ" : "Bật lại bảo vệ"}
-          </button>
-          <button
-            className="btn-secondary"
-            onClick={() =>
-              void submit("Không tự chạy DopaDam khi mở máy: lần sau bật máy sẽ không được bảo vệ.", (confirmed) =>
-                api.setAutostart(!overview.autostart, confirmed),
-              )
-            }
-          >
-            {overview.autostart ? "Tắt tự chạy khi đăng nhập máy tính" : "Bật tự chạy khi đăng nhập máy tính"}
-          </button>
-          <button className="btn-quiet" onClick={() => void submit("Xóa toàn bộ nhật ký chặn và thời gian dùng.", (c) => api.clearLog(c))}>
-            Xóa nhật ký
-          </button>
-        </div>
-      </section>
-
-      {/* Same page as the tray menu's "Thoát DopaDam…": a desktop without a tray icon has no other way. */}
-      <div className="row">
-        <button className="btn-quiet" onClick={() => navigate("/quit")}>
-          Thoát DopaDam…
-        </button>
-      </div>
       {dialog}
     </div>
   );

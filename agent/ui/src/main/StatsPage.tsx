@@ -1,10 +1,13 @@
 // FR08: bar charts per day or week, counting every synced device.
 import { useEffect, useMemo, useState } from "react";
-import { api, type DayStat } from "../api";
+import { api, type DamView, type DayStat, type OpenedMost } from "../api";
 import { BarChart, type Series } from "../components/BarChart";
+import { Avatar, Meter, PageHead, Segments } from "../components/ui";
+import { reservoirs, streakLine } from "../display";
+import { Layers } from "../lib/anim";
+import type { StatsView } from "../routes";
 import { weeklyProgress, MIN_INTERCEPTIONS, type Verdict, type WeeklyProgress } from "../progress";
-import { useRefresh } from "./MainApp";
-import { RiskCard } from "./RiskCard";
+import { useData, useNavigate, useRefresh } from "./context";
 
 type Range = "days" | "weeks";
 
@@ -83,7 +86,55 @@ function ProgressCard({ p }: { p: WeeklyProgress }) {
   );
 }
 
-export function StatsPage() {
+/** Seven small reservoirs: how full each day got. */
+function WeekCard({ dam }: { dam: DamView }) {
+  return (
+    <section className="card">
+      <h2>Bảy ngày qua</h2>
+      <ul className="week">
+        {reservoirs(dam.week, dam.budgetMinutes, dam.firstDay).map((r) => (
+          <li key={r.day} className={`${r.over ? "over" : ""}${r.before ? " before" : ""}`} aria-label={`${r.name}: ${r.before ? "chưa dùng" : `${r.minutes} phút`}`}>
+            <span className="week-minutes">{r.before ? "–" : `${r.minutes}′`}</span>
+            <span className="week-tank">
+              <span style={{ transform: `scaleY(${r.fill})` }} />
+            </span>
+            <span>{r.name}</span>
+          </li>
+        ))}
+      </ul>
+      <p>{streakLine(dam)}</p>
+    </section>
+  );
+}
+
+function OpenedMostCard({ most }: { most: OpenedMost[] }) {
+  const top = Math.max(1, ...most.map((m) => m.opens));
+  return (
+    <section className="card">
+      <h2>Hay gõ cửa nhất</h2>
+      {most.length === 0 && <p className="muted">Chưa có lần nào. Đập đang buồn ngủ.</p>}
+      {most.map((m) => (
+        <div key={m.object} className="knock row-in">
+          <Avatar name={m.name} />
+          <div>
+            <div className="split">
+              <strong>{m.name}</strong>
+              <span className="muted">
+                {m.opens} lần · quay đầu {m.opens ? Math.round((m.exits / m.opens) * 100) : 0}%
+              </span>
+            </div>
+            <Meter value={m.opens / top} label={`${m.name}: ${m.opens} lần`} />
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export function StatsPage({ view }: { view: StatsView }) {
+  const navigate = useNavigate();
+  const [dam] = useData(api.dam);
+  const [most] = useData(api.openedMost);
   const tick = useRefresh();
   const [stats, setStats] = useState<DayStat[] | null>(null);
   const [budget, setBudget] = useState(0);
@@ -110,20 +161,36 @@ export function StatsPage() {
 
   return (
     <div className="page">
-      <h1>Thống kê</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Gộp mọi thiết bị đã đồng bộ. Mục tiêu: tỉ lệ Thoát tăng dần, số giây đến lúc Thoát giảm dần.
-      </p>
-      {stats.length > 0 && <ProgressCard p={weeklyProgress(stats, stats[stats.length - 1].day)} />}
-      <RiskCard />
-      <div className="row" role="group" aria-label="Khoảng thời gian">
-        <button className={range === "days" ? "btn-primary small-btn" : "btn-secondary small-btn"} onClick={() => setRange("days")}>
-          14 ngày
-        </button>
-        <button className={range === "weeks" ? "btn-primary small-btn" : "btn-secondary small-btn"} onClick={() => setRange("weeks")}>
-          4 tuần
-        </button>
-      </div>
+      <PageHead title="Thống kê" sub="Gộp mọi thiết bị đã đồng bộ, 4 tuần gần nhất." />
+      <Segments<StatsView>
+        label="Thống kê"
+        value={view}
+        options={[
+          ["summary", "Tổng quan"],
+          ["charts", "Biểu đồ"],
+        ]}
+        onChange={(v) => navigate({ tab: "stats", view: v })}
+      />
+      <Layers id={view} className="swap">
+        {view === "summary" ? (
+          <div className="stack">
+            {dam && <WeekCard dam={dam} />}
+            <div className="columns">
+              {stats.length > 0 && <ProgressCard p={weeklyProgress(stats, stats[stats.length - 1].day)} />}
+              <OpenedMostCard most={most ?? []} />
+            </div>
+          </div>
+        ) : (
+          <div className="stack">
+            <Segments<Range>
+              label="Khoảng thời gian"
+              value={range}
+              options={[
+                ["days", "14 ngày"],
+                ["weeks", "4 tuần"],
+              ]}
+              onChange={setRange}
+            />
       <BarChart title="Lần bị chặn và lựa chọn" categories={categories} series={DECISIONS} values={decisions} unit="lần" />
       <BarChart
         title="Số giây trung bình đến lúc bấm Thoát"
@@ -141,6 +208,9 @@ export function StatsPage() {
         unit="phút"
         reference={range === "days" && budget > 0 ? { value: budget, label: `Ngân sách ${budget} phút (Giải trí + Game)` } : undefined}
       />
+          </div>
+        )}
+      </Layers>
     </div>
   );
 }

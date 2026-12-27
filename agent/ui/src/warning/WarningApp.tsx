@@ -2,31 +2,55 @@
 // the countdown and only responds to a real mouse click.
 import { useEffect, useRef, useState } from "react";
 import { breath } from "../../../../extension/src/ui/dam/layout";
-import { api, isCmdError, onEvent, type WarningContext } from "../api";
-import { DamWall } from "../components/Dam";
+import { api, isCmdError, onEvent, type TimeUpContext, type WarningContext } from "../api";
+import { Beaver, DamWall } from "../components/Dam";
+import { warningLine } from "../lines";
+import { useLookSync } from "../lib/motion";
+import { TimeUp } from "./TimeUp";
 
 function minutesUntil(at: number): number {
   return Math.max(0, Math.ceil((at - Date.now()) / 60_000));
 }
 
+type Shown = { kind: "warning"; ctx: WarningContext } | { kind: "timeup"; ctx: TimeUpContext } | null;
+
+/** The full screen window: the question when a program is opened, or "time is up" after a visit. */
 export function WarningApp() {
-  const [ctx, setCtx] = useState<WarningContext | null>(null);
+  const [shown, setShown] = useState<Shown>(null);
+  useLookSync();
 
   useEffect(() => {
-    void api.warningCurrent().then((c) => c && setCtx(c));
-    const un = onEvent<WarningContext>("warning:show", setCtx);
-    return () => void un.then((f) => f());
+    // The newest wins: an event never gets overwritten by the slower answer of the first question.
+    const warning = (ctx: WarningContext) => setShown({ kind: "warning", ctx });
+    const timeUp = (ctx: TimeUpContext) => setShown({ kind: "timeup", ctx });
+    const later = (next: Shown) => setShown((now) => (now && next && now.ctx.shownAt >= next.ctx.shownAt ? now : next));
+    void api.warningCurrent().then(
+      (ctx) => ctx && later({ kind: "warning", ctx }),
+      () => undefined,
+    );
+    void api.timeUpCurrent().then(
+      (ctx) => ctx && later({ kind: "timeup", ctx }),
+      () => undefined,
+    );
+    const a = onEvent<WarningContext>("warning:show", warning);
+    const b = onEvent<TimeUpContext>("timeup:show", timeUp);
+    return () => {
+      void a.then((f) => f());
+      void b.then((f) => f());
+    };
   }, []);
 
   // A fresh component per warning resets the countdown and the chosen step.
   return (
     <div className="warning">
-      {ctx ? (
+      {shown?.kind === "warning" && (
         <>
-          <DamWall key={`wall-${ctx.eventId}`} />
-          <Warning key={ctx.eventId} ctx={ctx} />
+          <DamWall key={`wall-${shown.ctx.eventId}`} />
+          <Beaver key={`guard-${shown.ctx.eventId}`} mood="stern" size={128} className="warning-guard" />
+          <Warning key={shown.ctx.eventId} ctx={shown.ctx} />
         </>
-      ) : null}
+      )}
+      {shown?.kind === "timeup" && <TimeUp key={shown.ctx.shownAt} ctx={shown.ctx} />}
     </div>
   );
 }
@@ -92,9 +116,9 @@ function Warning({ ctx }: { ctx: WarningContext }) {
       </p>
       {step === "choice" ? (
         <section style={{ display: "grid", gap: "var(--dd-space-lg)" }}>
-          <h1 className="question">Bạn mở {ctx.appName} để làm gì?</h1>
+          <h1 className="question">{warningLine(ctx.countThisHour, ctx.study.active, ctx.budget.over, Math.floor(ctx.shownAt / 1000))}</h1>
           <p className="muted" style={{ margin: 0, fontSize: "var(--dd-font-large)" }}>
-            Dành vài giây trả lời câu hỏi này trong đầu.
+            Bạn mở <strong className="app-name">{ctx.appName}</strong> để làm gì?
           </p>
           <div className="primary-actions">
             <button ref={exitButton} className="btn-primary exit" onClick={() => void decide("exit")}>

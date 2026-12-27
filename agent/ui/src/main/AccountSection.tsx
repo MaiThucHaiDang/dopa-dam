@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, isCmdError, type AccountStatus, type DeviceRow } from "../api";
 import { useSubmit } from "../components/Confirm";
-import { useRefresh } from "./MainApp";
+import { useRefresh } from "./context";
 
 const PLATFORM: Record<string, string> = { android: "Điện thoại Android", windows: "Máy tính Windows", linux: "Máy tính Linux", extension: "Extension" };
 
@@ -46,8 +46,7 @@ export function AccountSection() {
 
   if (!status) return null;
   return (
-    <section className="card">
-      <h2>Tài khoản và đồng bộ</h2>
+    <section className="card" aria-label="Tài khoản">
       {!status.configured ? (
         <p className="muted">
           Đăng nhập chưa mở. Khi máy chủ sẵn sàng, mục này tự hiện, không cần cài lại.

@@ -16,6 +16,17 @@ export interface SceneProps {
 
 export const LEVEL_MS = 800;
 
+/** Where an overlay can draw on the finished picture: a point of the dam's crest, `t` from 0 (left) to 1. */
+export interface SceneFrame {
+  width: number;
+  height: number;
+  /** Frame time, 0 when still. */
+  now: number;
+  crest(t: number): { x: number; y: number };
+}
+
+export type SceneOverlay = (ctx: CanvasRenderingContext2D, frame: SceneFrame) => void;
+
 export interface Scene {
   update(props: SceneProps): void;
   destroy(): void;
@@ -23,7 +34,7 @@ export interface Scene {
 
 const clampLevel = (v: number) => Math.max(0, Math.min(1.2, v));
 
-export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps): Scene {
+export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overlay?: SceneOverlay): Scene {
   const still = reducedMotion();
   const colors = palette();
   let props = initial;
@@ -274,6 +285,7 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps): Scen
       ctx.arc(x, y, 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    overlay?.(ctx, { width: w, height: h, now, crest: (t) => ({ x: crestX(t), y: crestY(t) }) });
   }
 
   return {

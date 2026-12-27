@@ -14,7 +14,7 @@ import {
   heatIntensity,
   suggestionToWindow,
 } from "../risk";
-import { useRefresh } from "./MainApp";
+import { useRefresh } from "./context";
 
 const ROW_NAMES = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -94,7 +94,7 @@ export function RiskCard() {
 
   return (
     <section className="card" aria-label="Giờ nguy cơ">
-      <h2>Giờ nguy cơ</h2>
+      <h2>Bạn hay mở giải trí lúc nào?</h2>
       <p className="muted" style={{ margin: 0 }}>
         4 tuần gần nhất. Ô càng đậm, bạn càng hay mở giải trí vào giờ đó.
       </p>

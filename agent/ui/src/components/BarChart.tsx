@@ -1,6 +1,7 @@
 // Small SVG bar chart (stacked or single series) with a hover tooltip, legend and a table view.
 // Series colors come from the validated categorical slots in app.css (--dd-series-N), in fixed order.
 import { useMemo, useState } from "react";
+import { useTween } from "../lib/anim";
 
 export interface Series {
   key: string;
@@ -41,6 +42,9 @@ function topRounded(x: number, y: number, w: number, h: number, r: number): stri
 export function BarChart({ title, categories, series, values, unit, format = (v) => String(Math.round(v)), reference }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
+  // Bars grow from the values shown before.
+  const flat = useTween(values.flatMap((row) => row.map((v) => v ?? 0)));
+  const shown = values.map((row, s) => row.map((v, c) => (v === null ? null : (flat[s * categories.length + c] ?? v))));
   const totals = useMemo(
     () => categories.map((_, c) => series.reduce((sum, _s, s) => sum + (values[s][c] ?? 0), 0)),
     [categories, series, values],
@@ -111,7 +115,7 @@ export function BarChart({ title, categories, series, values, unit, format = (v)
               const x = PAD.left + band * c + (band - barW) / 2;
               let base = 0;
               const parts = series
-                .map((s, si) => ({ s, v: values[si][c] ?? 0 }))
+                .map((s, si) => ({ s, v: shown[si][c] ?? 0 }))
                 .filter((p) => p.v > 0);
               return (
                 <g key={cat}>

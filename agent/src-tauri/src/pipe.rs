@@ -210,6 +210,14 @@ pub fn handle_message(state: &Shared, client: u64, msg: &Value) -> Option<Value>
             usage(state, msg, now);
             None
         }
+        // "Đóng đập" on a website: ending a visit early only tightens, so it needs no confirmation.
+        "close_visit" => {
+            let object = str_field(msg, "object").filter(|o| !o.is_empty());
+            if let Some(object) = object {
+                crate::guard::close_visit(state, Some(object));
+            }
+            Some(result(&request_id, object.map(|_| ()).ok_or(ErrorCode::Invalid)))
+        }
         "set_domain_rule" => {
             let pattern = str_field(msg, "pattern").unwrap_or("").to_lowercase();
             let tag = str_field(msg, "tag");

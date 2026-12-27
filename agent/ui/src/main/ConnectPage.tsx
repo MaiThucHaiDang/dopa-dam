@@ -1,18 +1,92 @@
 import { useState } from "react";
-import { shellExtensionState, type PlatformInfo } from "../api";
+import { api, shellExtensionState } from "../api";
+import { ErrorBanner, useSubmit } from "../components/Confirm";
+import { PageHead, Switch } from "../components/ui";
+import { useData } from "./context";
 import { ShellExtensionPanel } from "./ShellExtensionPanel";
 import { usePlatform } from "./usePlatform";
 
-export function GuidePage() {
+export function ConnectPage({ onBack }: { onBack: () => void }) {
   const [reloads, setReloads] = useState(0);
   const platform = usePlatform(reloads);
   const linux = platform.os === "linux";
+  const [o, reload] = useData(api.overview, reloads);
+  const { submit, error, dialog } = useSubmit(reload);
+  const [hostMessage, setHostMessage] = useState<string | null>(null);
+  const linked = o?.extensions.filter((e) => e.compatible) ?? [];
+  const mismatched = o?.extensions.find((e) => !e.compatible);
   return (
     <div className="page">
-      <h1>Hướng dẫn</h1>
+      <PageHead title="Kết nối và hướng dẫn" sub="Cho đập thấy chương trình và trang web, và gọi người gác mỗi lần đăng nhập." onBack={onBack} />
+      <ErrorBanner error={error} />
+
+      {o && (
+        <section className="card">
+          <h2>Trình duyệt</h2>
+          <p>
+            <span className={`dot${linked.length ? " on" : ""}`} />
+            {linked.length
+              ? `Đã nối ${linked.length} profile trình duyệt (extension ${linked[0].extVersion ?? "?"}). Trang web dùng chung bộ đếm với máy tính.`
+              : "Chưa có extension nào nối với DopaDam. Mở trình duyệt có cài extension DopaDam để nối."}
+          </p>
+          {mismatched && (
+            <p className="notice">
+              Có extension khác phiên bản (extension {mismatched.extVersion ?? "?"}, ứng dụng {o.version}). Hãy build lại cả hai cùng một phiên bản.
+            </p>
+          )}
+          {!o.hostRegistered && (
+            <div className="split">
+              <span className="muted">
+                Chưa đăng ký cầu nối với trình duyệt.{linux && " Trình duyệt cài bằng snap không cần đăng ký."}
+              </span>
+              <button
+                className="btn-secondary small-btn"
+                onClick={() =>
+                  void api.registerHost().then(
+                    () => {
+                      setHostMessage("Đã đăng ký. Khởi động lại trình duyệt để extension nối vào.");
+                      reload();
+                    },
+                    (e) => setHostMessage(String(e)),
+                  )
+                }
+              >
+                Đăng ký lại
+              </button>
+            </div>
+          )}
+          {hostMessage && <p className="faint">{hostMessage}</p>}
+        </section>
+      )}
+
+      {o && (
+        <section className="card">
+          <Switch
+            title="Tự chạy khi đăng nhập máy tính"
+            detail="Tắt thì lần sau bật máy sẽ không được bảo vệ."
+            checked={o.autostart}
+            onChange={(on) =>
+              void submit("Không tự chạy DopaDam khi mở máy: lần sau bật máy sẽ không được bảo vệ.", (confirmed) => api.setAutostart(on, confirmed))
+            }
+          />
+        </section>
+      )}
+
+      {linux && shellExtensionState(platform) !== "none" && (
+        <section className="card">
+          <h2>Tiện ích GNOME</h2>
+          {shellExtensionState(platform) === "ok" && (
+            <p>
+              <span className="dot on" />
+              Đã nối với GNOME Shell.
+            </p>
+          )}
+          <ShellExtensionPanel platform={platform} onChanged={() => setReloads((n) => n + 1)} />
+        </section>
+      )}
 
       {linux ? (
-        <LinuxInstall platform={platform} onChanged={() => setReloads((n) => n + 1)} />
+        <LinuxInstall />
       ) : (
       <section className="card">
         <h2>Cài extension cho Edge</h2>
@@ -29,11 +103,11 @@ export function GuidePage() {
           <li>
             Trong thẻ DopaDam, bật <strong>Cho phép trong InPrivate</strong> để cửa sổ InPrivate cũng được bảo vệ.
           </li>
-          <li>Khởi động lại Edge. Trang Tổng quan sẽ báo "Đã nối" khi extension tìm thấy agent.</li>
+          <li>Khởi động lại Edge. Mục Trình duyệt ở đầu trang sẽ báo "Đã nối" khi extension tìm thấy agent.</li>
         </ol>
         <p className="muted">
           Dùng nhiều profile Edge thì cài extension ở từng profile; tất cả dùng chung một bộ đếm qua agent. Trình duyệt khác
-          (Chrome, Cốc Cốc…) không có extension: gán tag Giải trí cho chúng ở mục Chương trình để không lách qua được.
+          (Chrome, Cốc Cốc…) không có extension: gán tag Giải trí cho chúng ở mục Canh giữ để không lách qua được.
         </p>
       </section>
       )}
@@ -82,7 +156,7 @@ export function GuidePage() {
       <section className="card">
         <h2>Khi có trục trặc</h2>
         <ul className="steps">
-          <li>Extension không nối: ở Tổng quan bấm "Đăng ký lại" rồi khởi động lại trình duyệt.</li>
+          <li>Extension không nối: ở đầu trang này bấm "Đăng ký lại" rồi khởi động lại trình duyệt.</li>
           {linux ? (
             <>
               <li>
@@ -90,8 +164,8 @@ export function GuidePage() {
                 để hiện khay.
               </li>
               <li>
-                Tổng quan báo chưa nối với GNOME Shell: đăng xuất rồi đăng nhập lại sau khi cài tiện ích. Vẫn chưa nối thì bấm
-                "Cài lại tiện ích" ở Tổng quan, hoặc chạy <code>gnome-extensions info dopadam@dang</code> để xem GNOME báo gì.
+                Trang Đập báo chưa nối với GNOME Shell: đăng xuất rồi đăng nhập lại sau khi cài tiện ích. Vẫn chưa nối thì bấm
+                "Cài lại tiện ích" ở trang này, hoặc chạy <code>gnome-extensions info dopadam@dang</code> để xem GNOME báo gì.
               </li>
             </>
           ) : (
@@ -102,12 +176,12 @@ export function GuidePage() {
           )}
         </ul>
       </section>
+      {dialog}
     </div>
   );
 }
 
-function LinuxInstall({ platform, onChanged }: { platform: PlatformInfo; onChanged: () => void }) {
-  const showPanel = shellExtensionState(platform) !== "none";
+function LinuxInstall() {
   return (
     <>
       <section className="card">
@@ -131,12 +205,11 @@ function LinuxInstall({ platform, onChanged }: { platform: PlatformInfo; onChang
         </p>
         <ol className="steps">
           <li>
-            Ở trang Tổng quan (hoặc ngay dưới đây) bấm <strong>Cài tiện ích GNOME</strong>. Không cần sudo.
+            Ở mục Tiện ích GNOME phía trên bấm <strong>Cài tiện ích GNOME</strong>. Không cần sudo.
           </li>
           <li>Đăng xuất rồi đăng nhập lại. Trên Wayland, GNOME Shell chỉ nạp tiện ích mới khi đăng nhập.</li>
-          <li>Mở DopaDam. Trang Tổng quan sẽ báo đã nối với GNOME Shell.</li>
+          <li>Mở DopaDam. Mục Tiện ích GNOME sẽ báo đã nối với GNOME Shell.</li>
         </ol>
-        {showPanel && <ShellExtensionPanel platform={platform} onChanged={onChanged} />}
         <p className="muted">
           Phiên X11 không cần tiện ích: agent tự theo dõi cửa sổ qua X11. Nếu cả hai đều không có (ví dụ Wayland với KDE, Sway
           hay Hyprland), DopaDam vẫn chạy khay hệ thống, cài đặt, thống kê, chế độ Học, đồng bộ và cầu nối trình duyệt, nhưng
@@ -166,7 +239,7 @@ function LinuxInstall({ platform, onChanged }: { platform: PlatformInfo; onChang
             Bấm <strong>Load unpacked</strong> (Tải tiện ích đã giải nén) và chọn thư mục <code>extension/dist</code>.
           </li>
           <li>Trong thẻ DopaDam, bật cho phép chạy ở chế độ ẩn danh để cửa sổ ẩn danh cũng được bảo vệ.</li>
-          <li>Khởi động lại trình duyệt. Trang Tổng quan sẽ báo "Đã nối" khi extension tìm thấy agent.</li>
+          <li>Khởi động lại trình duyệt. Mục Trình duyệt ở đầu trang sẽ báo "Đã nối" khi extension tìm thấy agent.</li>
         </ol>
         <p className="muted">
           Hỗ trợ Edge, Chrome, Chromium và Brave khi thư mục cấu hình của chúng có trong <code>~/.config</code>. Trình duyệt
