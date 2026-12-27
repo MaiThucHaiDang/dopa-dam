@@ -37,6 +37,23 @@ Lần đầu mở: 4 bước (giới thiệu, chọn app, ngân sách, quyền).
 
 Máy tắt hiệu ứng động (animator scale 0) hoặc người dùng tắt trong cài đặt thì mọi cảnh hiện ở trạng thái cuối.
 
+## Chuyển động
+
+Mượt, không phô trương. Chỉ đổi vị trí, tỉ lệ và độ trong suốt, dưới 300 ms, bắt đầu nhanh và dừng êm, không nảy, lúc nào cũng ngắt được.
+
+- **Quay lại** (vuốt mép hoặc nút): trang đang mở thu nhỏ quanh giữa, bo góc, mờ và trong dần theo ngón tay; trang phía sau rõ nét. Android: `ui/Motion.kt` (làm mờ từ Android 12, máy cũ hơn chỉ trong dần). Trang web: `ios/src/motion.ts`. Máy tính: thu nhỏ và trong dần, không làm mờ.
+- **Vào trang con:** trang mới vào từ bên phải một đoạn ngắn. **Đổi tab:** trang cũ tắt trước, trang mới hiện lên.
+- **Nút** lún nhẹ khi bấm; **con số và thanh đo** chạy tới giá trị mới thay vì nhảy.
+
+## Phiên xem trên các nền tảng
+
+| | Đếm giờ | Mốc | 10 giây cuối | Hết giờ |
+| --- | --- | --- | --- | --- |
+| Android | Viên kéo được và thông báo | Biển thả từ trên | Đập mờ trên màn hình | Vỡ đập, mở DopaDam |
+| Máy tính | Cửa sổ nhỏ góc trên phải (`hud/`, `visit.rs`) | Cùng cửa sổ, lớn ra | Cùng cửa sổ | Vỡ đập kín màn hình, chương trình thu nhỏ |
+| Trình duyệt | Viên kéo được trên trang (`content/visit.ts`) | Biển trên trang | Đập dâng dưới trang | Tab chuyển sang `timeup.html` |
+| iPhone | Trong app và thông báo; iOS không cho vẽ đè lên app khác | Thông báo | Trong app | Màn hình "Hết giờ" khi mở lại |
+
 ## Tiến độ
 
 - [x] Bộ màu, phông Be Vietnam Pro
@@ -47,3 +64,7 @@ Máy tắt hiệu ứng động (animator scale 0) hoặc người dùng tắt t
 - [x] Test, máy ảo, phát hành Android (2.0.0)
 - [x] Trang web điện thoại: tab và chủ đề đập (`extension/src/ui/dam/`, dùng chung)
 - [x] Extension và app máy tính: cảnh báo, tổng quan theo chủ đề đập
+- [x] Chuyển động mượt trên Android, trang web, máy tính
+- [x] Máy tính: năm mục, lần đầu mở, cửa sổ đếm giờ, màn hình Hết giờ, điện và huy hiệu
+- [x] Extension: viên đếm giờ trên trang, trang Hết giờ
+- [x] iPhone: năm tab, điện, phiên xem, màn hình Hết giờ

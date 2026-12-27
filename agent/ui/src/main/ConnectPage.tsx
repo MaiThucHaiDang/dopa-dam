@@ -188,7 +188,7 @@ function LinuxInstall() {
         <h2>Cài DopaDam trên Linux</h2>
         <ol className="steps">
           <li>
-            Cài file <code>.deb</code>: <code>sudo apt install ./DopaDam_2.0.0_amd64.deb</code>. Đây là lệnh duy nhất cần
+            Cài file <code>.deb</code>: <code>sudo apt install ./DopaDam_2.1.0_amd64.deb</code>. Đây là lệnh duy nhất cần
             gõ trong terminal.
           </li>
           <li>Mở DopaDam từ menu ứng dụng. Biểu tượng DopaDam hiện ở khay hệ thống.</li>

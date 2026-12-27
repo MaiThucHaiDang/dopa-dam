@@ -1,6 +1,6 @@
 [package]
 name = "dopadam"
-version = "2.0.0"
+version = "2.1.0"
 description = "DopaDam agent for Windows and Linux"
 authors = ["Dang"]
 edition = "2021"

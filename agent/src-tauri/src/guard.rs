@@ -325,6 +325,7 @@ fn present_warning(state: &Shared, fg: &Foreground, context: &WarningContext) {
 }
 
 /// Whether the full-screen window still has something to show.
+#[cfg(target_os = "linux")]
 fn wall_up(state: &Shared) -> bool {
     let g = state.guard();
     g.warning.is_some() || g.time_up.is_some()

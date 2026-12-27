@@ -264,11 +264,13 @@ try {
     assert.ok(ui, "no main page");
     assert.ok(pages.some((p) => p.url.includes("#/warning")), "no warning page");
     assert.ok(pages.some((p) => p.url.includes("#/toast")), "no toast page");
-    const text = await until(async () => {
-      const t = await cdpEvaluate(ui.webSocketDebuggerUrl, "document.body.innerText");
-      return t && t.includes("Tổng quan") ? t : null;
-    }, "the overview page text");
-    assert.match(text, /Tổng quan/);
+    const shows = (words) =>
+      until(async () => (await cdpEvaluate(ui.webSocketDebuggerUrl, "document.body.innerText"))?.includes(words) || null, `the words "${words}"`);
+    // A first start opens the introduction; skipping it leads to the five sections.
+    await shows("Xây đập chắn dòng dopamine");
+    await cdpEvaluate(ui.webSocketDebuggerUrl, "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Bỏ qua').click()");
+    await shows("Đập đang canh");
+    await shows("Canh giữ");
     const platform = await cdpEvaluate(ui.webSocketDebuggerUrl, "window.__TAURI_INTERNALS__.invoke('get_platform')");
     console.log(`        get_platform: ${JSON.stringify(platform)}`);
     assert.equal(platform.os, "windows");
