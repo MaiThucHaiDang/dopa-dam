@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -175,10 +176,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun NavHostController.goTab(route: String) = navigate(route) {
-    popUpTo(MainActivity.ROUTE_OVERVIEW) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
+/** A tab always opens on its first page, whatever was open in it before. */
+private fun NavHostController.goTab(route: String) {
+    if (route == MainActivity.ROUTE_OVERVIEW && popBackStack(route, inclusive = false)) return
+    navigate(route) {
+        popUpTo(MainActivity.ROUTE_OVERVIEW)
+        launchSingleTop = true
+    }
 }
 
 @Composable
@@ -216,7 +220,8 @@ private fun App(vm: MainViewModel, requestedRoute: String?, onRouteHandled: () -
                         selected = selected,
                         onClick = { nav.goTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
-                        label = { Text(tab.label, maxLines = 1) },
+                        // Five labels share the width: their size does not follow the phone's text size.
+                        label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = with(LocalDensity.current) { 11.5.dp.toSp() }) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Tokens.Accent, selectedTextColor = Tokens.Text, indicatorColor = Tokens.AccentSoft,
                             unselectedIconColor = Tokens.TextMuted, unselectedTextColor = Tokens.TextMuted,

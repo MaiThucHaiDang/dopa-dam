@@ -4,9 +4,13 @@ import { ERROR_TEXT, sendRequest, type DecideResponse, type WarningInit } from "
 import type { Decision } from "../background/state";
 import { resumeVisibleMs } from "../core/countdown";
 import { RISK_LINE } from "../shared/riskText";
+import { waterLevel } from "../ui/dam/energy";
+import { breath } from "../ui/dam/layout";
+import { mountScene } from "../ui/dam/scene";
+import { mountWall } from "../ui/dam/wall";
 import { byId, el, formatClock, formatMinutes, minutesUntil, show } from "./dom";
 
-type View = "loading" | "choice" | "alternative" | "timer" | "message";
+type View = "choice" | "alternative" | "timer" | "message";
 
 const target = location.hash.slice(1);
 const eventId = currentEventId();
@@ -21,8 +25,16 @@ const exitButton = byId<HTMLButtonElement>("exit");
 const enterButton = byId<HTMLButtonElement>("enter");
 const allowOptions = byId("allow-options");
 const allowButtons = byId("allow-buttons");
+const screen = document.querySelector("main")!;
+// The wall starts falling with the first frame; nothing waits for it.
+const wall = mountWall(byId<HTMLCanvasElement>("wall"));
+let level = 0.5;
+let pictured = false;
+/** Set once the background has recorded this warning; a choice made before then waits for it. */
+let markReady: () => void = () => undefined;
+const ready = new Promise<void>((resolve) => (markReady = resolve));
 
-let view: View = "loading";
+let view: View = "choice";
 let busy = false;
 let unlocked = false;
 let chosenActivity: string | null = null;
@@ -42,7 +54,19 @@ function setView(next: View): void {
   show(sections.alternative, next === "alternative");
   show(sections.timer, next === "timer");
   show(sections.message, next === "message");
+  screen.classList.remove("leaving");
+  if (next === "timer" || next === "message") showPicture();
   if (next === "choice") exitButton.focus();
+}
+
+/** Behind the timer and the messages: the dam picture instead of the wall. */
+function showPicture(): void {
+  if (pictured) return;
+  pictured = true;
+  wall.destroy();
+  const canvas = el("canvas", { class: "scene-backdrop" });
+  byId("backdrop").replaceChildren(canvas);
+  mountScene(canvas, { level, energy: 2, active: false });
 }
 
 function showMessage(title: string, body = "", canReopen = false): void {
@@ -73,13 +97,21 @@ async function decide(decision: Decision, extra: Record<string, unknown> = {}): 
   if (busy) return;
   busy = true;
   try {
+    await ready;
     const res = await sendRequest<DecideResponse>({ type: "warning:decide", eventId, decision, ...extra });
     if (!res.ok) {
       showMessage("Chưa làm được", ERROR_TEXT[res.error]);
       return;
     }
-    if (res.action === "navigate") location.replace(res.url);
-    else if (res.action === "timer") startTimer(res.endsAt, chosenActivity);
+    // The choice is already recorded; the wall now gets out of the way.
+    screen.classList.add("leaving");
+    if (res.action === "navigate") {
+      await wall.openGate();
+      location.replace(res.url);
+      return;
+    }
+    await wall.lift();
+    if (res.action === "timer") startTimer(res.endsAt, chosenActivity);
     else showMessage("Đã thoát", "Làm tốt lắm. Có thể đóng tab này.", true);
   } finally {
     busy = false;
@@ -118,6 +150,7 @@ function startCountdown(lockSeconds: number, elapsedMs: number): void {
     const seconds = Math.ceil(remaining / 1000);
     enterButton.textContent = seconds > 0 ? `Vào (${seconds})` : "Vào";
     enterButton.disabled = seconds > 0;
+    enterButton.style.setProperty("--fill", String(lockMs > 0 ? 1 - remaining / lockMs : 1));
     unlocked = seconds <= 0;
   };
   render();
@@ -199,6 +232,7 @@ function startTimer(endsAt: number, activity: string | null): void {
 
 function renderFooter(init: Extract<WarningInit, { skip: false }>): void {
   const { usedMinutes, budgetMinutes } = init.budget;
+  level = waterLevel(usedMinutes, budgetMinutes);
   byId("budget").textContent =
     budgetMinutes > 0
       ? `Hôm nay: ${Math.round(usedMinutes)} / ${budgetMinutes} phút giải trí`
@@ -282,6 +316,8 @@ async function main(): Promise<void> {
     return;
   }
   keepAlive();
+  markReady();
+  sections.choice.dataset.ready = "true";
   document.title = `DopaDam · ${init.host}`;
   byId("host").textContent = init.host;
   byId("meta").textContent = `Lần thứ ${init.countThisHour} trong 60 phút qua · nút Vào khóa ${init.lockSeconds} giây`;
@@ -296,10 +332,20 @@ async function main(): Promise<void> {
   } else if (init.decision === "exit") {
     showMessage("Đã thoát", "Có thể đóng tab này.", true);
   } else {
-    setView("choice");
     startCountdown(init.lockSeconds, init.elapsedMs);
   }
 }
+
+// The address already names the site, so the question is complete before the background answers.
+try {
+  byId("host").textContent = new URL(target).hostname.replace(/^www\./, "");
+} catch {
+  // Not an address: main() explains.
+}
+exitButton.focus();
+setInterval(() => {
+  if (view === "choice") byId("breath").textContent = breath(performance.now()).inhaling ? "Hít vào…" : "Thở ra…";
+}, 250);
 
 void main().catch((err) => {
   console.error(err);

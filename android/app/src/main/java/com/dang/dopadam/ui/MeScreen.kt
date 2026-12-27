@@ -98,7 +98,7 @@ fun BadgesScreen(vm: MainViewModel, onBack: () -> Unit) {
             Muted(rank.next?.let { "${dam.totalEnergy} / ${it.from} kWh tới ${it.title}" } ?: "${dam.totalEnergy} kWh. Hết cấp để lên rồi.")
             Muted("Thoát được 1 kWh (tối đa 12 lần mỗi ngày), làm việc khác 2 kWh, học 25 phút 3 kWh.")
         }
-        for (pair in earned(dam).chunked(2)) {
+        for (pair in earned(dam).sortedByDescending { it.earned }.chunked(2)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (b in pair) BadgeCard(b, Modifier.weight(1f))
             }

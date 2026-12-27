@@ -14,6 +14,11 @@ export function ToastApp() {
   if (!toast) return null;
   return (
     <div className="toast">
+      <svg className="toast-dam" viewBox="0 0 48 64" aria-hidden="true">
+        <path className="water" d="M0 26q6-4 12 0t12 0V64H0z" />
+        <path className="stone" d="M19 14h10c0 20 6 36 16 50H16z" />
+        <path className="joint" d="M20 26h11M19 38h15M18 50h21" />
+      </svg>
       <strong>{toast.title}</strong>
       <p className="muted">{toast.body}</p>
       <div className="row" style={{ justifyContent: "flex-end" }}>

@@ -300,6 +300,21 @@ function render(v: OptionsView): void {
 
 // ---- Static controls -------------------------------------------------------
 
+/** One section per view; the address names the view ("options.html#study"). */
+function showView(): void {
+  const views = [...document.querySelectorAll<HTMLElement>(".view")];
+  const wanted = location.hash.slice(1);
+  const name = views.some((v) => v.dataset.view === wanted) ? wanted : views[0].dataset.view!;
+  for (const v of views) v.classList.toggle("current", v.dataset.view === name);
+  for (const link of document.querySelectorAll<HTMLElement>("[data-nav]")) {
+    if (link.dataset.nav === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", showView);
+showView();
+
 byId("study-buttons").replaceChildren(
   ...MANUAL_STUDY_MINUTES.map((m) =>
     el("button", {

@@ -1,5 +1,13 @@
 DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó không cấm, chỉ chen vào một nhịp để bạn kịp nghĩ.
 
+## Mới trong 2.0
+
+- **Diện mạo mới theo chủ đề đập thủy điện.** Mở app giải trí thì tường đá rơi xuống; Thoát thì tường kéo lên; Vào thì cửa xả mở.
+- **Thấy giờ đang trôi.** Đồng hồ nhỏ nổi trên màn hình và trên thanh thông báo, con đập nhỏ báo mốc 10, 5, 1 phút, 10 giây cuối đập nứt dần, hết giờ thì vỡ và đưa bạn ra.
+- **Năm tab rõ ràng:** Đập, Canh giữ, Tập trung, Thống kê, Tôi. Mỗi mục cài đặt có trang riêng.
+- **Điện và huy hiệu:** mỗi lần quay đầu, làm việc khác hay học xong đều phát điện, xây dần đập đất thành nhà máy thủy điện.
+- **Ngoài app:** widget "Đập hôm nay" và ô "Tập trung 25 phút" trong bảng Cài đặt nhanh của Android.
+
 ## Tải file nào
 
 | Thiết bị | File |

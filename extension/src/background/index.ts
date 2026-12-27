@@ -349,8 +349,8 @@ async function decide(
     }
     default: {
       const tab = sender.tab;
-      // Answer first; closing the tab would otherwise drop the response.
-      if (tab?.id !== undefined) setTimeout(() => void closeOrBlank(tab.id!, tab.windowId), 50);
+      // Answer first; closing the tab would otherwise drop the response. The wait also lets the wall lift.
+      if (tab?.id !== undefined) setTimeout(() => void closeOrBlank(tab.id!, tab.windowId), 500);
       return { ok: true, action: "closed" };
     }
   }

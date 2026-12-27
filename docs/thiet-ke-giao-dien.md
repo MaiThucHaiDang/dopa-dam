@@ -19,8 +19,10 @@ Giọng điệu: nghiêm khắc nhưng hài. Không chê bai người dùng.
 | Đập | Cảnh đập sống, mực nước, điện, chuỗi ngày, phiên đang chạy, một nút học nhanh | |
 | Canh giữ | Ứng dụng, Trang web, Giờ nguy cơ (3 thẻ con) | |
 | Tập trung | Đồng hồ tuabin, chọn thời lượng, nhãn | Lịch học cố định |
-| Thống kê | Tổng quan, Thời gian, Giờ nguy cơ (3 thẻ con) | |
+| Thống kê | Tổng quan, Biểu đồ (2 thẻ con) | |
 | Tôi | Danh sách mục cài đặt | Tài khoản, Mức cản trở, Đếm ngược và hiệu ứng, Quyền và hướng dẫn, Dữ liệu, Huy hiệu, Giới thiệu |
+
+Ngoài app: widget "Đập hôm nay" và ô Cài đặt nhanh "Tập trung 25 phút".
 
 Lần đầu mở: 4 bước (giới thiệu, chọn app, ngân sách, quyền).
 
@@ -38,10 +40,10 @@ Máy tắt hiệu ứng động (animator scale 0) hoặc người dùng tắt t
 ## Tiến độ
 
 - [x] Bộ màu, phông Be Vietnam Pro
-- [ ] Bộ vẽ: nước, tường đá, vết nứt, vỡ đập, tuabin, cảnh đập
-- [ ] Màn hình cảnh báo mới, phiên cho vào (viên đếm giờ, mốc, 10 giây cuối, vỡ đập), màn hình Hết giờ
-- [ ] Năm tab và trang con, lần đầu mở
-- [ ] Điện, cấp đập, chuỗi ngày, huy hiệu; app hay mở nhất
+- [x] Bộ vẽ: nước, tường đá, vết nứt, vỡ đập, tuabin, cảnh đập, Hải Ly (`ui/dam/`)
+- [x] Màn hình cảnh báo mới, phiên cho vào (viên đếm giờ, mốc, 10 giây cuối, vỡ đập), màn hình Hết giờ
+- [x] Năm tab và trang con, lần đầu mở
+- [x] Điện, cấp đập, chuỗi ngày, huy hiệu; app hay mở nhất
 - [ ] Test, máy ảo, phát hành Android
-- [ ] Trang web điện thoại: tab và chủ đề đập
-- [ ] Extension và app máy tính: trang cảnh báo theo chủ đề đập
+- [x] Trang web điện thoại: tab và chủ đề đập (`extension/src/ui/dam/`, dùng chung)
+- [x] Extension và app máy tính: cảnh báo, tổng quan theo chủ đề đập

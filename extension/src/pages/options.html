@@ -10,19 +10,58 @@
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
-    <main class="page">
-      <header class="page-header">
-        <img src="icons/icon-48.png" alt="" width="40" height="40" />
-        <div>
-          <h1>DopaDam</h1>
-          <p class="muted" id="status-line">&nbsp;</p>
+    <div class="shell">
+      <nav class="sidebar" aria-label="Mục">
+        <div class="brand">
+          <img src="icons/icon-48.png" alt="" width="36" height="36" />
+          <div>
+            <h1>DopaDam</h1>
+            <p class="muted" id="status-line">&nbsp;</p>
+          </div>
         </div>
-      </header>
-
+        <a href="#sites" data-nav="sites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18" /></svg>Trang web</a>
+        <a href="#study" data-nav="study"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 100 16 8 8 0 000-16z M12 8v4l3 2" /></svg>Chế độ Học</a>
+        <a href="#friction" data-nav="friction"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M7 20c0-6 2-9 2-14h4c0 5 2 9 6 14" /></svg>Mức cản trở</a>
+        <a href="#risk" data-nav="risk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M3 20h18" /></svg>Giờ nguy cơ</a>
+        <a href="#data" data-nav="data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z" /></svg>Bảo vệ và nhật ký</a>
+      </nav>
+      <main class="page">
       <p id="study-lock" class="notice hidden"></p>
       <p id="agent-line" class="notice hidden"></p>
       <p id="error" class="notice hidden" role="alert"></p>
 
+      <div class="view" data-view="sites">
+      <section class="card">
+        <h2>Trang web</h2>
+        <p class="muted">Trang gắn tag Giải trí hoặc Game sẽ bị chặn trước khi tải. Áp dụng cho mọi tên miền con.</p>
+        <form id="add-domain" class="row">
+          <input id="domain-input" type="text" placeholder="vd: instagram.com" aria-label="Tên miền" />
+          <select id="domain-tag" aria-label="Tag"></select>
+          <button class="btn-primary" type="submit">Thêm</button>
+        </form>
+        <div id="suggestions" class="suggestions"></div>
+        <table class="list domain-table">
+          <thead>
+            <tr><th>Tên miền</th><th>Tag</th><th></th></tr>
+          </thead>
+          <tbody id="domain-list"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Link được phép</h2>
+        <p class="muted">
+          Video hoặc playlist YouTube (hay một đường dẫn cụ thể) dùng để học thì không bị chặn. Bấm sang video khác vẫn bị
+          chặn như thường. Thêm link cần xác nhận, kể cả trong giờ học.
+        </p>
+        <form id="add-allow" class="row">
+          <input id="allow-input" type="text" placeholder="Dán link video hoặc playlist" aria-label="Link được phép" />
+          <button class="btn-primary" type="submit">Thêm</button>
+        </form>
+        <ul id="allow-list" class="plain-list"></ul>
+      </section>
+      </div>
+      <div class="view" data-view="study">
       <section class="card" id="study">
         <h2>Chế độ Học</h2>
         <p class="muted">
@@ -56,37 +95,8 @@
         </form>
         <p class="faint">Giờ kết thúc sớm hơn giờ bắt đầu nghĩa là khung kéo qua nửa đêm.</p>
       </section>
-
-      <section class="card">
-        <h2>Trang web</h2>
-        <p class="muted">Trang gắn tag Giải trí hoặc Game sẽ bị chặn trước khi tải. Áp dụng cho mọi tên miền con.</p>
-        <form id="add-domain" class="row">
-          <input id="domain-input" type="text" placeholder="vd: instagram.com" aria-label="Tên miền" />
-          <select id="domain-tag" aria-label="Tag"></select>
-          <button class="btn-primary" type="submit">Thêm</button>
-        </form>
-        <div id="suggestions" class="suggestions"></div>
-        <table class="list domain-table">
-          <thead>
-            <tr><th>Tên miền</th><th>Tag</th><th></th></tr>
-          </thead>
-          <tbody id="domain-list"></tbody>
-        </table>
-      </section>
-
-      <section class="card">
-        <h2>Link được phép</h2>
-        <p class="muted">
-          Video hoặc playlist YouTube (hay một đường dẫn cụ thể) dùng để học thì không bị chặn. Bấm sang video khác vẫn bị
-          chặn như thường. Thêm link cần xác nhận, kể cả trong giờ học.
-        </p>
-        <form id="add-allow" class="row">
-          <input id="allow-input" type="text" placeholder="Dán link video hoặc playlist" aria-label="Link được phép" />
-          <button class="btn-primary" type="submit">Thêm</button>
-        </form>
-        <ul id="allow-list" class="plain-list"></ul>
-      </section>
-
+      </div>
+      <div class="view" data-view="friction">
       <section class="card">
         <h2>Mức cản trở</h2>
         <p class="muted">Số giây khóa nút Vào ở mỗi cấp và ngân sách giải trí mỗi ngày. Tăng thì áp dụng ngay, giảm thì cần xác nhận.</p>
@@ -99,7 +109,8 @@
           <div><button class="btn-primary" type="submit">Lưu</button></div>
         </form>
       </section>
-
+      </div>
+      <div class="view" data-view="risk">
       <section class="card" id="risk">
         <h2>Giờ nguy cơ</h2>
         <p id="risk-agent" class="muted hidden"></p>
@@ -114,7 +125,8 @@
           <ul id="risk-list" class="plain-list"></ul>
         </div>
       </section>
-
+      </div>
+      <div class="view" data-view="data">
       <section class="card">
         <h2>Bảo vệ và nhật ký</h2>
         <div class="row">
@@ -122,7 +134,10 @@
           <button id="clear-log" class="btn-quiet">Xóa nhật ký</button>
         </div>
       </section>
-    </main>
+      </div>
+
+      </main>
+    </div>
     <script src="options.js"></script>
   </body>
 </html>

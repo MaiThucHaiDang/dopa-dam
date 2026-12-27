@@ -2,7 +2,7 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,7 @@ cpSync(join(root, "src/content/lecture.css"), join(dist, "lecture.css"));
 for (const file of ["warning.html", "options.html", "popup.html", "blank.html", "warning.css", "options.css"]) {
   cpSync(join(root, "src/pages", file), join(dist, file));
 }
-for (const file of ["tokens.css", "base.css"]) cpSync(join(root, "src/ui", file), join(dist, file));
+for (const file of ["tokens.css", "base.css", "dam/dam.css"]) cpSync(join(root, "src/ui", file), join(dist, basename(file)));
 cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 
 const manifest = JSON.parse(readFileSync(join(root, "src/manifest.json"), "utf8"));

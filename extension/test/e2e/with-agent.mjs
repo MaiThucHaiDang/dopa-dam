@@ -259,7 +259,7 @@ async function openBlocked(url) {
   const page = await context.newPage();
   await page.goto(url).catch(() => undefined);
   await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
-  await page.locator("#choice").waitFor({ state: "visible" });
+  await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
   return page;
 }
 
@@ -351,7 +351,7 @@ try {
     assert.equal(await popup.locator("#progress").isHidden(), true, "the weekly progress card must not show when the agent is connected");
     await popup.close();
     const options = await context.newPage();
-    await options.goto(`${EXT}/options.html`);
+    await options.goto(`${EXT}/options.html#risk`);
     await options.locator("#risk-agent").waitFor({ state: "visible", timeout: 5000 });
     assert.equal(
       await options.locator("#risk-agent").textContent(),
@@ -410,7 +410,7 @@ try {
     assert.match(await page.locator("#meta").textContent(), /Lần thứ 2 .* khóa 20 giây/);
     assert.equal(await page.locator("#risk-note").isVisible(), true);
     await page.reload();
-    await page.locator("#choice").waitFor({ state: "visible" });
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
     assert.equal(await page.locator("#risk-note").isVisible(), true);
     assert.match(await page.locator("#meta").textContent(), /Lần thứ 2 .* khóa 20 giây/);
     await page.close();
@@ -525,7 +525,7 @@ try {
     const page = await context.newPage();
     await page.goto(watchUrl("v=NotAllowed")).catch(() => undefined);
     await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
-    await page.locator("#choice").waitFor({ state: "visible" });
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
     await page.waitForFunction(() => !document.querySelector("#enter").disabled, null, { timeout: 5000 });
     await page.locator("#enter").click();
     await page.locator("#allow-buttons").getByRole("button", { name: "5 phút", exact: true }).click();

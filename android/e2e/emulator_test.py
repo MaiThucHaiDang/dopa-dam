@@ -83,7 +83,8 @@ def overlay_visible():
     """True when a visible accessibility overlay window (type 2032) owned by DopaDam is on screen."""
     dump = shell("dumpsys window windows", check=False)
     for block in re.split(r"\n\s*Window #\d+ ", dump):
-        if f"package={PKG}" in block and re.search(r"ty=(2032|ACCESSIBILITY_OVERLAY)", block) and "mViewVisibility=0x0" in block:
+        # Only the wall: the timer pill is a small overlay of its own.
+        if f"package={PKG}" in block and "fillxfill" in block and re.search(r"ty=(2032|ACCESSIBILITY_OVERLAY)", block) and "mViewVisibility=0x0" in block:
             return True
     return False
 

@@ -1,6 +1,6 @@
 // Entry point: picks the screen from the URL hash and registers the service worker for offline use.
 import { platformOf, watchInstall } from "./android";
-import { mountHome } from "./home";
+import { mountHome, type HomeView } from "./home";
 import { parseRoute } from "./route";
 import { localTzOffset } from "../../extension/src/core";
 import { settle } from "./session";
@@ -22,19 +22,26 @@ if (platform === "android") {
 }
 
 let unmount: (() => void) | null = null;
+/** The tabbed screen while it is shown: switching tabs keeps it (and its picture) alive. */
+let home: HomeView | null = null;
 
 function show(): void {
-  unmount?.();
-  unmount = null;
   const route = parseRoute(location.hash);
   document.title = route.name === "warn" ? `DopaDam · ${route.app}` : "DopaDam";
   if (route.name === "warn") {
+    unmount?.();
+    home = null;
     unmount = mountWarning(root!, route.app, store, platform, kv);
   } else {
     // Warnings that were left without a choice count as Thoát the next time the page loads.
     const now = Date.now();
     store.update((d) => settle(d, now, localTzOffset(now)));
-    unmount = mountHome(root!, store, platform, kv);
+    if (home) home.navigate();
+    else {
+      unmount?.();
+      home = mountHome(root!, store, platform, kv);
+      unmount = home.unmount;
+    }
   }
   window.scrollTo(0, 0);
 }

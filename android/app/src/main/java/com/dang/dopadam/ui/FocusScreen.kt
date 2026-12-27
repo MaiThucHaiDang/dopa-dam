@@ -92,14 +92,14 @@ fun FocusScreen(vm: MainViewModel, openSchedule: () -> Unit) {
         }
         if (running) {
             SectionCard("Thêm giờ") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (m in MANUAL_STUDY_MINUTES) OutlinedButton(onClick = { vm.startStudy(m, study.label) }) { Text("$m phút") }
                 }
             }
             Muted("Trong lúc này tường khóa 30 giây, chỉ mở 5 hoặc 10 phút, và mọi cài đặt làm yếu đập đều bị khóa.")
             TextButton(onClick = vm::stopStudy, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Kết thúc sớm", color = Tokens.TextMuted) }
         } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 for (m in MANUAL_STUDY_MINUTES) FilterChip(selected = minutes == m, onClick = { minutes = m }, label = { Text("$m phút") })
             }
             Slider(value = minutes.toFloat(), onValueChange = { minutes = (it / 5).toInt() * 5 }, valueRange = 10f..DIAL_MINUTES)

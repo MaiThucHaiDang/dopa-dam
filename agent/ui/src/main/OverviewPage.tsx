@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { api, describeFocusSource, shellExtensionState, type Overview } from "../api";
+import { dayEnergy, waterComment, waterLevel } from "../../../../extension/src/ui/dam/energy";
+import { api, describeFocusSource, shellExtensionState, type DayStat, type Overview } from "../api";
+import { DamScene } from "../components/Dam";
 import { usePlatform } from "./usePlatform";
 import { useNavigate, useRefresh } from "./MainApp";
 import { ShellExtensionPanel } from "./ShellExtensionPanel";
@@ -14,10 +16,16 @@ export function OverviewPage() {
   const [o, setO] = useState<Overview | null>(null);
   const [reloads, setReloads] = useState(0);
   const platform = usePlatform(`${tick}:${reloads}`);
+  const [today, setToday] = useState<DayStat | null>(null);
   const [hostMessage, setHostMessage] = useState<string | null>(null);
 
   useEffect(() => {
     void api.overview().then(setO);
+    // The last entry is today; without it only the exits of the overview are counted.
+    void api.stats(1).then(
+      (days) => setToday(days.at(-1) ?? null),
+      () => setToday(null),
+    );
   }, [tick]);
 
   if (!o) return null;
@@ -26,6 +34,8 @@ export function OverviewPage() {
   const used = Math.round(o.budget.usedMinutes);
   const linked = o.extensions.filter((e) => e.compatible);
   const mismatched = o.extensions.filter((e) => !e.compatible);
+  const level = waterLevel(o.budget.usedMinutes, o.budget.budgetMinutes);
+  const kwh = dayEnergy({ exits: o.exitsToday, alternatives: today?.alternative ?? 0, studyMinutes: 0 });
 
   return (
     <div className="page">
@@ -42,20 +52,31 @@ export function OverviewPage() {
         </p>
       )}
 
-      <section className="card">
-        <h2>Hôm nay</h2>
-        <div className="stats">
+      <section className="hero">
+        <div className="hero-picture">
+          <DamScene level={level} energy={kwh} active={o.study.active} />
+          <div className="hero-status">
+            <h2>Hôm nay</h2>
+            <p className="hero-minutes">
+              <strong>{used}</strong>
+              {o.budget.budgetMinutes > 0 ? ` / ${o.budget.budgetMinutes} phút giải trí` : " phút giải trí"}
+            </p>
+            <p className="muted">{waterComment(level)}</p>
+          </div>
+        </div>
+        <div className="hero-figures">
           <div className="stat">
             <div className="muted">Bị chặn</div>
             <div className="value">{o.warningsToday}</div>
           </div>
           <div className="stat">
             <div className="muted">Chọn Thoát</div>
-            <div className="value">{o.exitsToday}</div>
+            <div className="value accent">{o.exitsToday}</div>
           </div>
           <div className="stat">
-            <div className="muted">Giải trí</div>
-            <div className="value">{o.budget.budgetMinutes > 0 ? `${used} / ${o.budget.budgetMinutes}` : used} phút</div>
+            <div className="muted">Điện từ lựa chọn tốt</div>
+            <div className="value power">{kwh} kWh</div>
+            <div className="faint">1 kWh mỗi lần Thoát</div>
           </div>
         </div>
       </section>

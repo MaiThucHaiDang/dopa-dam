@@ -37,6 +37,7 @@ Cần kiểm tra trên máy thật:
 - [x] Chạy lại `android/e2e/emulator_test.py` trên máy ảo Android 14 với bản mới: đủ 10 bước, gồm cả phiên học và xác nhận khi kết thúc sớm. Bấm "Xóa nhật ký" khi đang trong phiên học thì app báo "Đang trong phiên học nên không chỉnh được". Thẻ "Tiến bộ tuần này" hiện đúng trên màn hình Thống kê.
 
 - [x] Máy ảo Android 14 có Chrome 113 và app YouTube thật (`python android/e2e/web_test.py`, 6 bước): mở thẳng app YouTube thì hiện câu hỏi; `example.com` không bị hỏi; `youtube.com` và `tiktok.com` trong Chrome bị hỏi; Thoát đưa tab về trang trắng và không hỏi lại; Vào 5 phút chỉ mở đúng trang đó. Câu hỏi được vẽ sau 11 đến 46 ms.
+- [x] Trọn một lần vào (`python android/e2e/visit_test.py`, bản debug với "phút" rút còn 14 giây, 6 bước): đồng hồ nổi và thông báo đếm ngược, mốc 1 phút, 10 giây cuối không lấy tiêu điểm, vỡ đập rồi về màn hình Hết giờ, không tính là lần mở mới, mở lại thì gặp tường.
 - [x] Đồng hồ "Làm việc khác" (`python android/e2e/timer_test.py`): lời nhắc đến đúng giờ khi máy ngủ sâu và tiến trình đã bị tắt.
 
 - [x] Đăng nhập trên máy ảo với server giả và Chrome thật (`python android/e2e/signin_test.py`, 4 bước): tạo tài khoản bằng email, điện thoại và tag có trên server, sai mật khẩu báo đúng, nút Google mở trình duyệt rồi quay về app đã đăng nhập.

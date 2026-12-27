@@ -1,7 +1,9 @@
 // Full-screen warning over a blocked program. Thoát is always one keypress away; Vào unlocks after
 // the countdown and only responds to a real mouse click.
 import { useEffect, useRef, useState } from "react";
+import { breath } from "../../../../extension/src/ui/dam/layout";
 import { api, isCmdError, onEvent, type WarningContext } from "../api";
+import { DamWall } from "../components/Dam";
 
 function minutesUntil(at: number): number {
   return Math.max(0, Math.ceil((at - Date.now()) / 60_000));
@@ -17,7 +19,16 @@ export function WarningApp() {
   }, []);
 
   // A fresh component per warning resets the countdown and the chosen step.
-  return <div className="warning">{ctx ? <Warning key={ctx.eventId} ctx={ctx} /> : null}</div>;
+  return (
+    <div className="warning">
+      {ctx ? (
+        <>
+          <DamWall key={`wall-${ctx.eventId}`} />
+          <Warning key={ctx.eventId} ctx={ctx} />
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 function Warning({ ctx }: { ctx: WarningContext }) {
@@ -75,15 +86,10 @@ function Warning({ ctx }: { ctx: WarningContext }) {
 
   return (
     <main className="warning-inner">
+      <div className="plaque">
       <p className="muted" style={{ margin: 0 }}>
         Lần thứ {ctx.countThisHour} trong 60 phút qua · nút Vào khóa {ctx.lockSeconds} giây
       </p>
-      {ctx.risk && (
-        <p className="muted" style={{ margin: 0 }}>
-          Đây là khung giờ bạn hay mở giải trí nên thời gian chờ dài hơn một cấp.
-        </p>
-      )}
-
       {step === "choice" ? (
         <section style={{ display: "grid", gap: "var(--dd-space-lg)" }}>
           <h1 className="question">Bạn mở {ctx.appName} để làm gì?</h1>
@@ -100,9 +106,16 @@ function Warning({ ctx }: { ctx: WarningContext }) {
             </button>
           </div>
           <div className="enter-area">
-            <button className="btn-quiet enter" tabIndex={-1} disabled={!unlocked} onClick={pointerOnly(() => setShowOptions(true))}>
+            <button
+              className="btn-quiet enter gauge"
+              style={{ "--fill": ctx.lockSeconds > 0 ? 1 - remaining / ctx.lockSeconds : 1 } as React.CSSProperties}
+              tabIndex={-1}
+              disabled={!unlocked}
+              onClick={pointerOnly(() => setShowOptions(true))}
+            >
               {unlocked ? "Vào" : `Vào (${remaining})`}
             </button>
+            <Breath />
             {showOptions && (
               <>
                 <p className="faint">Vào trong bao lâu?</p>
@@ -168,6 +181,12 @@ function Warning({ ctx }: { ctx: WarningContext }) {
         </section>
       )}
 
+      {ctx.risk && (
+        <p className="muted" style={{ margin: 0 }}>
+          Đây là khung giờ bạn hay mở giải trí nên thời gian chờ dài hơn một cấp.
+        </p>
+      )}
+
       {error && (
         <p className="notice" role="alert">
           {error}
@@ -186,7 +205,22 @@ function Warning({ ctx }: { ctx: WarningContext }) {
           </span>
         )}
       </footer>
+      </div>
     </main>
+  );
+}
+
+/** The breathing cue, in step with the water behind the wall. */
+function Breath() {
+  const [inhaling, setInhaling] = useState(() => breath(performance.now()).inhaling);
+  useEffect(() => {
+    const timer = setInterval(() => setInhaling(breath(performance.now()).inhaling), 250);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <p className="breath" aria-hidden="true">
+      {inhaling ? "Hít vào…" : "Thở ra…"}
+    </p>
   );
 }
 

@@ -40,3 +40,19 @@ export function parseRoute(hash: string): Route {
 export function warnHash(app: string): string {
   return `#/warn?app=${encodeURIComponent(app)}`;
 }
+
+export type Tab = "dam" | "guard" | "focus" | "stats" | "me";
+
+/** Path of each tab's hash; the warning keeps its own "#/warn?…". */
+export const TAB_HASH: Record<Tab, string> = { dam: "#/", guard: "#/canh-giu", focus: "#/tap-trung", stats: "#/thong-ke", me: "#/toi" };
+
+export const ME_PAGES = ["can-tro", "nhat-ky", "cai-dat-may", "gioi-thieu"] as const;
+export type MePage = (typeof ME_PAGES)[number];
+
+/** The tab (and for "Tôi" the sub-screen) a home hash names; anything unknown is the first tab. */
+export function parseTab(hash: string): { tab: Tab; page: MePage | null } {
+  const parts = hash.replace(/^#/, "").split("?")[0].split("/").filter(Boolean);
+  const tab = (Object.keys(TAB_HASH) as Tab[]).find((t) => TAB_HASH[t].slice(2) === (parts[0] ?? "")) ?? "dam";
+  const page = tab === "me" ? (ME_PAGES.find((p) => p === parts[1]) ?? null) : null;
+  return { tab, page };
+}

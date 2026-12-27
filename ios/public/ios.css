@@ -22,6 +22,10 @@ button {
   min-height: 44px;
 }
 
+:root {
+  --tabbar: 62px;
+}
+
 /* 16px or more, so Safari does not zoom into a field. */
 input,
 select,
@@ -68,15 +72,21 @@ code {
 .page {
   display: grid;
   gap: var(--dd-space-md);
+  align-content: start;
+  /* Room for the fixed tab bar. */
+  padding-bottom: calc(var(--tabbar) + var(--dd-space-lg) + env(safe-area-inset-bottom, 0px));
+  animation: dd-fade 0.2s ease-out;
 }
 
+/* Anchored at the top, so nothing that appears later moves Thoát. */
 .screen {
+  position: relative;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--dd-space-lg);
-  animation: dd-fade 0.2s ease-out;
+  padding-top: calc(17dvh + env(safe-area-inset-top, 0px));
+}
+
+.screen.result {
+  padding-top: calc(var(--dd-space-lg) + env(safe-area-inset-top, 0px));
 }
 
 @keyframes dd-fade {
@@ -132,19 +142,30 @@ code {
 }
 
 .enter-area {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--dd-space-sm);
-  margin-top: var(--dd-space-sm);
 }
 
 .enter {
-  justify-self: start;
-  min-width: 120px;
+  min-width: 140px;
+}
+
+.enter-area .allow-buttons {
+  width: 100%;
+}
+
+.enter-area > div:last-child {
+  width: 100%;
 }
 
 .allow-buttons,
 .activities,
-.row {
+.row,
+.chips,
+.choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--dd-space-sm);
@@ -184,7 +205,7 @@ code {
 .footer {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--dd-space-sm) var(--dd-space-md);
+  gap: var(--dd-space-xs) var(--dd-space-md);
   align-items: center;
   color: var(--dd-text-muted);
   font-size: var(--dd-font-small);
@@ -212,7 +233,171 @@ a.big-link:active {
   filter: brightness(0.92);
 }
 
-/* ---- Home --------------------------------------------------------------- */
+/* ---- Tabs -------------------------------------------------------------- */
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--dd-surface);
+  border-top: 2px solid var(--dd-stone-dark);
+}
+
+.tabbar a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: var(--tabbar);
+  color: var(--dd-text-faint);
+  text-decoration: none;
+  font-size: 12px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.tabbar a[aria-current="page"] {
+  color: var(--dd-accent);
+  box-shadow: inset 0 3px 0 var(--dd-accent);
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.error-bar {
+  position: fixed;
+  left: var(--dd-space-md);
+  right: var(--dd-space-md);
+  bottom: calc(var(--tabbar) + var(--dd-space-sm) + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  border-left-color: var(--dd-danger);
+  background: var(--dd-danger-soft);
+}
+
+.center {
+  text-align: center;
+}
+
+/* ---- Đập ---------------------------------------------------------------- */
+
+.page-dam {
+  padding-top: 0;
+}
+
+.hero {
+  position: relative;
+  margin: 0 calc(-1 * var(--dd-space-md));
+  height: max(300px, 46dvh);
+  border-bottom: 3px solid var(--dd-stone-dark);
+}
+
+.hero.tall {
+  height: max(340px, 62dvh);
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-status {
+  position: absolute;
+  top: calc(var(--dd-space-md) + env(safe-area-inset-top, 0px));
+  left: var(--dd-space-md);
+  right: var(--dd-space-md);
+  text-shadow: 0 1px 8px var(--dd-bg);
+}
+
+.hero-brand {
+  color: var(--dd-accent);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: var(--dd-font-small);
+}
+
+.hero-status h1 {
+  font-size: var(--dd-font-large);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-status strong {
+  font-size: 56px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+
+#water-comment {
+  color: var(--dd-text-muted);
+  max-width: 18em;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dd-space-sm);
+}
+
+.figure {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--dd-space-sm);
+  align-items: center;
+  padding: var(--dd-space-md);
+  background: var(--dd-surface);
+  border: 1px solid var(--dd-border);
+  border-radius: var(--dd-radius-md);
+}
+
+.figure strong {
+  font-size: var(--dd-font-large);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.figure span {
+  grid-column: 1 / -1;
+  font-size: var(--dd-font-small);
+}
+
+.figure-bolt .icon,
+.figure-bolt strong,
+.power {
+  color: var(--dd-power);
+}
+
+.figure-shield .icon {
+  color: var(--dd-accent);
+}
+
+.running li {
+  padding: var(--dd-space-sm) var(--dd-space-md);
+  background: var(--dd-accent-soft);
+  border-radius: var(--dd-radius-md);
+}
+
+#gate {
+  display: grid;
+  gap: var(--dd-space-sm);
+}
+
+#gate h2 {
+  font-size: var(--dd-font-large);
+}
 
 .gate-grid {
   display: grid;
@@ -220,14 +405,17 @@ a.big-link:active {
   gap: var(--dd-space-sm);
 }
 
+/* Each app is a stone of the wall. */
 .gate-app {
   display: grid;
   gap: 2px;
   align-content: center;
   min-height: 72px;
   padding: var(--dd-space-sm) var(--dd-space-md);
-  border: 1px solid var(--dd-border);
-  border-radius: var(--dd-radius-md);
+  border: 2px solid var(--dd-stone-dark);
+  border-top-color: var(--dd-stone);
+  border-left-color: var(--dd-stone);
+  border-radius: var(--dd-radius-sm);
   background: var(--dd-surface-raised);
   color: var(--dd-text);
   text-decoration: none;
@@ -239,16 +427,131 @@ a.big-link:active {
   border-color: var(--dd-accent);
 }
 
+.gate-app.open {
+  border-color: var(--dd-accent);
+  background: var(--dd-accent-soft);
+}
+
 .gate-app span {
   font-size: var(--dd-font-small);
+}
+
+/* ---- Tập trung ---------------------------------------------------------- */
+
+.focus {
+  justify-items: stretch;
+}
+
+.dial {
+  justify-self: center;
+  width: min(250px, 100%);
+  aspect-ratio: 1;
+}
+
+.dial canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.focus-clock {
+  text-align: center;
+  font-size: 48px;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.choices button {
+  flex: 1 1 80px;
+  min-height: 52px;
+  background: transparent;
+  color: var(--dd-text-muted);
+  border-color: var(--dd-border);
+}
+
+.choices button[aria-checked="true"] {
+  background: var(--dd-accent-soft);
+  border-color: var(--dd-accent);
+  color: var(--dd-text);
+}
+
+#study-start {
+  min-height: 56px;
+  font-size: var(--dd-font-large);
+}
+
+/* ---- Thống kê, Tôi ------------------------------------------------------ */
+
+progress {
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--dd-surface-raised);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--dd-surface-raised);
+}
+
+progress::-webkit-progress-value {
+  background: var(--dd-power);
+}
+
+progress::-moz-progress-bar {
+  background: var(--dd-power);
+}
+
+.menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--dd-space-sm);
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-space-md);
+  min-height: 68px;
+  padding: var(--dd-space-sm) var(--dd-space-md);
+  background: var(--dd-surface);
+  border: 1px solid var(--dd-border);
+  border-radius: var(--dd-radius-md);
+  color: var(--dd-text);
+  text-decoration: none;
+}
+
+.menu a > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.menu .icon:first-child {
+  color: var(--dd-accent);
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
 }
 
 details[open] > * + * {
   margin-top: var(--dd-space-md);
 }
 
-a.btn-primary {
+a.btn-primary,
+a.btn-secondary {
   display: block;
+  padding: 12px 16px;
+  border-radius: var(--dd-radius-md);
   text-align: center;
   text-decoration: none;
 }
@@ -271,11 +574,11 @@ summary {
 .page-header {
   display: flex;
   align-items: center;
-  gap: var(--dd-space-md);
+  gap: var(--dd-space-sm);
 }
 
-.page-header img {
-  border-radius: var(--dd-radius-md);
+.page-header h1 {
+  font-size: var(--dd-font-title);
 }
 
 .card {
@@ -295,7 +598,7 @@ summary {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: var(--dd-space-sm);
 }
 
@@ -456,4 +759,14 @@ summary {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+#gate-list li > span:last-child {
+  flex: none;
+}
+
+/* The header already names the sub-screen. */
+.page-me #friction > h2,
+.page-me #install > h2 {
+  display: none;
 }

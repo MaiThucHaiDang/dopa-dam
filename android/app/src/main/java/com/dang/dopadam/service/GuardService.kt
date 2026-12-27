@@ -276,7 +276,10 @@ class GuardService : AccessibilityService() {
         if (!screenOn) return
         for (window in windows.values.toList()) if (now >= window.expiresAt && window.obj != current?.obj) closeWindow(window.obj)
         evaluate(now)
-        if (now - lastFlush >= 60_000) flushUsage(now)
+        if (now - lastFlush >= 60_000) {
+            flushUsage(now)
+            DamWidget.refresh(this)
+        }
         // While the phone is in use, sync about once a minute (the worker covers the rest).
         val app = application as DopaDamApp
         app.appScope.launch { app.sync.maybeSync() }

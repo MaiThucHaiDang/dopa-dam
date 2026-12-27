@@ -7,25 +7,29 @@
     <link rel="icon" href="icons/icon-32.png" />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="dam.css" />
     <link rel="stylesheet" href="warning.css" />
   </head>
   <body>
+    <div class="backdrop" id="backdrop" aria-hidden="true"><canvas id="wall" class="wall-canvas"></canvas></div>
     <main class="screen">
+      <div class="plaque">
       <p class="meta" id="meta">&nbsp;</p>
 
-      <section id="choice" class="hidden">
+      <section id="choice">
         <h1 class="question">Bạn mở <span id="host"></span> để làm gì?</h1>
         <p class="muted subtitle">Dành vài giây trả lời câu hỏi này trong đầu.</p>
-        <p id="risk-note" class="muted hidden"></p>
-
         <div class="primary-actions">
           <button id="exit" class="btn-primary exit" autofocus>Thoát</button>
           <p class="faint">Enter hoặc Esc cũng là Thoát</p>
           <button id="show-alternative" class="btn-link">Làm việc khác thay vì vào</button>
         </div>
 
+        <p id="risk-note" class="muted hidden"></p>
+
         <div class="enter-area">
-          <button id="enter" class="btn-quiet enter" tabindex="-1" disabled>Vào</button>
+          <button id="enter" class="btn-quiet enter gauge" tabindex="-1" disabled>Vào</button>
+          <p id="breath" class="breath" aria-hidden="true">Hít vào…</p>
           <div id="allow-options" class="allow-options hidden">
             <p class="faint">Vào trong bao lâu?</p>
             <div id="allow-buttons" class="allow-buttons"></div>
@@ -64,6 +68,7 @@
         <span id="budget"></span>
         <span id="study" class="chip hidden"></span>
       </footer>
+      </div>
     </main>
     <script src="warning.js"></script>
   </body>

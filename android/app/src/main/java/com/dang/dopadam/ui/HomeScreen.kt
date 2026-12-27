@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -98,7 +99,7 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scene = maxHeight * 0.47f
+        val scene = maxOf(maxHeight * 0.47f, 270.dp)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(scene)) {
                 DamScene(dam.level.toFloat(), dam.energyToday / BRIGHT_DAY_KWH, studying, mood, Modifier.fillMaxSize())
@@ -119,7 +120,7 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
                             style = MaterialTheme.typography.titleMedium, color = Tokens.TextMuted, modifier = Modifier.padding(bottom = 9.dp),
                         )
                     }
-                    Text(lakeLine(dam.level, studying, dam.budgetMinutes > 0), modifier = Modifier.fillMaxWidth(0.46f), style = MaterialTheme.typography.bodyMedium, color = Tokens.Foam)
+                    Text(lakeLine(dam.level, studying, dam.budgetMinutes > 0), modifier = Modifier.fillMaxWidth(0.46f), style = MaterialTheme.typography.bodyMedium.copy(shadow = Shadow(Color(0xCC04121A), blurRadius = 14f)), color = Tokens.Foam)
                 }
             }
             Column(

@@ -181,3 +181,8 @@ select:disabled {
   justify-content: flex-end;
   flex-wrap: wrap;
 }
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--dd-accent);
+}

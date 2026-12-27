@@ -102,6 +102,9 @@ async function newContext(extra = {}) {
   return ctx;
 }
 
+/** Screenshot of the moment, without waiting (the page clock may be faked). */
+const shot0 = (page, name) => page.screenshot({ path: join(SHOTS, name) });
+
 /** Screenshot after the short fade-in of a screen has finished. */
 async function shot(page, name, fullPage = false) {
   await page.waitForTimeout(350);
@@ -251,6 +254,7 @@ try {
     await page.locator("h1.question").waitFor();
     assert.equal(await metaLine(page), "Lần thứ 2 trong 60 phút qua · nút Vào khóa 10 giây");
     await page.locator(".exit").tap();
+    await page.locator("#done-title").waitFor();
     assert.equal(await page.locator("#done-title").textContent(), "Đã thoát.");
     const link = page.locator("a.big-link");
     assert.equal(await link.getAttribute("href"), "shortcuts://run-shortcut?name=DopaDam%20Tho%C3%A1t");
@@ -427,6 +431,7 @@ try {
     assert.equal(state.events[0].decision, null);
     state.pendingCloses[0].closedAt -= 20_000;
     await writeState(b, state);
+    await b.goto(`${BASE}#/thong-ke`);
     await b.reload();
     await b.locator("#today").waitFor();
     state = await readState(b);
@@ -440,7 +445,7 @@ try {
     const ctx = await newContext();
     const p = await ctx.newPage();
     await p.clock.install({ time: Date.now() });
-    await p.goto(BASE);
+    await p.goto(`${BASE}#/toi/can-tro`);
     await p.locator("#friction").waitFor();
     const level0 = p.locator("#friction input[data-level='0']");
     const level1 = p.locator("#friction input[data-level='1']");
@@ -474,7 +479,7 @@ try {
   await test("cancelling the confirmation keeps the protection", async () => {
     const ctx = await newContext();
     const p = await ctx.newPage();
-    await p.goto(BASE);
+    await p.goto(`${BASE}#/toi/can-tro`);
     await p.locator("#friction input[data-level='2']").fill("3");
     await p.locator("#friction button[type=submit]").tap();
     await p.locator(".modal").waitFor();
@@ -488,25 +493,35 @@ try {
   await test("study session: settings and the log are locked, ending early needs the confirmation", async () => {
     const ctx = await newContext();
     const now = Date.now();
-    const p = await openWith(ctx, { study: { manual: [{ id: "m", start: now - 60_000, end: now + 25 * 60_000, label: "Học" }], rules: [] }, riskWindows: [{ id: "r", days: [1], start: "20:00", end: "22:00" }] });
+    const p = await openWith(ctx, { study: { manual: [{ id: "m", start: now - 60_000, end: now + 25 * 60_000, label: "Học" }], rules: [] }, riskWindows: [{ id: "r", days: [1], start: "20:00", end: "22:00" }] }, "#/toi/can-tro");
     await p.locator("#friction").waitFor();
     assert.equal(await p.locator("#friction input[data-level='0']").isDisabled(), true);
+    await p.goto(`${BASE}#/toi/nhat-ky`);
     assert.equal(await p.locator("#clear-log").isDisabled(), true);
+    await p.goto(`${BASE}#/canh-giu`);
     assert.equal(await p.locator("#risk-list button").isDisabled(), true);
+    await p.locator(".tabbar a[data-tab=focus]").tap();
     await p.locator("#study-stop").tap();
     await p.locator(".modal").waitFor();
     assert.match(await p.locator(".modal").textContent(), /Kết thúc giờ học/);
     await ctx.close();
   });
 
-  await test("starting a study session and a weekly rule from the home screen", async () => {
+  await test("starting a study session and a weekly rule from the focus tab", async () => {
     const ctx = await newContext();
     const p = await ctx.newPage();
-    await p.goto(BASE);
+    await p.goto(`${BASE}#/tap-trung`);
+    assert.equal(await p.locator("#focus-clock").textContent(), "25:00");
+    await p.locator("#study-buttons button", { hasText: "90 phút" }).tap();
+    assert.equal(await p.locator("#focus-clock").textContent(), "90:00");
+    await p.locator("#study-buttons button", { hasText: "25 phút" }).tap();
     await p.locator("#study-label").fill("Ôn thi");
-    await p.locator("#study-buttons button", { hasText: "Học 25 phút" }).tap();
+    await shot(p, "focus.png", true);
+    await p.locator("#study-start").tap();
     await p.locator("#study-stop").waitFor();
     assert.match(await p.locator("#study-status").textContent(), /^Đang học: Ôn thi \(bật tay\), đến \d\d:\d\d\.$/);
+    assert.match(await p.locator("#focus-clock").textContent(), /^2[45]:\d\d$/);
+    await shot(p, "focus-running.png");
     await p.locator("#add-rule button[type=submit]").tap();
     await p.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).study.rules.length === 1, [STORAGE_KEY]);
     assert.match(await p.locator("#study-rules").textContent(), /19:30–22:00/);
@@ -527,25 +542,65 @@ try {
     allowWindows: [{ object: "Instagram", expiresAt: now + 10 * 60_000, headsUpSent: false }],
   };
 
-  await test("home: today, apps, progress, risk hours, settings and the install note", async () => {
+  const goTab = async (p, hash) => {
+    await p.goto(BASE + hash);
+    await p.locator(".tabbar").waitFor();
+  };
+  const HASHES = ["#/", "#/canh-giu", "#/tap-trung", "#/thong-ke", "#/toi", "#/toi/can-tro", "#/toi/nhat-ky", "#/toi/cai-dat-may", "#/toi/gioi-thieu"];
+
+  await test("tabs: the dam, what is guarded, statistics and the install note each have their place", async () => {
     const p = await openWith(dataCtx, rich);
-    await p.locator("#install").waitFor();
+    await p.locator("#today-status").waitFor();
+    assert.match(await p.locator("#today-status").textContent(), /^Hôm nay \d+ \/ 90 phút$/);
+    assert.match(await p.locator("#energy-today").textContent(), /kWh/);
+    assert.match(await p.locator("#streak").textContent(), /ngày/);
+    assert.match(await p.locator("#running").textContent(), /Instagram/);
+    assert.equal(await p.locator("#friction, #risk, #weekly, #gate").count(), 0, "nothing else on the first tab");
+    await shot(p, "tab-dam.png");
+    await goTab(p, "#/canh-giu");
+    assert.match(await p.locator("#risk-list").textContent(), /22:00–24:00 · thứ 2 đến thứ 6/);
+    assert.match(await p.locator("#risk-suggestion-text").textContent(), /Hay mở nhất:|Chưa có khung giờ nào nổi bật/);
+    await shot(p, "tab-guard.png", true);
+    await goTab(p, "#/thong-ke");
     assert.match(await p.locator("#apps").textContent(), /Instagram/);
     assert.match(await p.locator("#apps").textContent(), /đã cho vào đến \d\d:\d\d/);
     assert.match(await p.locator("#progress").textContent(), /Tiến bộ tuần này/);
+    assert.match(await p.locator("#today").textContent(), /Tính theo số phút đã cho vào/);
     assert.equal(await p.locator("#heatmap .heat-cell").count(), 7 * 24);
     assert.ok((await p.locator("#heatmap .heat-cell[data-shade='4']").count()) >= 1);
-    assert.match(await p.locator("#risk-suggestion-text").textContent(), /Hay mở nhất:|Chưa có khung giờ nào nổi bật/);
-    assert.match(await p.locator("#risk-list").textContent(), /22:00–24:00 · thứ 2 đến thứ 6/);
+    await shot(p, "tab-stats.png", true);
+    await goTab(p, "#/toi/cai-dat-may");
     assert.equal(await p.locator("#base-url").textContent(), BASE);
     assert.match(await p.locator("#install").textContent(), /HUONG-DAN\.md/);
-    assert.match(await p.locator("#today").textContent(), /Tính theo số phút đã cho vào/);
-    await shot(p, "home.png", true);
-    await shot(p, "home-top.png");
+    await shot(p, "me-install.png");
   });
 
-  await test("home: removing a risk window goes through the confirmation", async () => {
+  await test("tabs: every tab and sub-screen is reachable by tapping, with back buttons", async () => {
+    const ctx = await newContext();
+    const p = await openWith(ctx, rich);
+    for (const [tab, title] of [["guard", "Canh giữ"], ["focus", "Tập trung"], ["stats", "Thống kê"], ["me", "Tôi"]]) {
+      await p.locator(`.tabbar a[data-tab=${tab}]`).tap();
+      await p.locator(".page-header h1", { hasText: title }).waitFor();
+      assert.equal(await p.locator(`.tabbar a[data-tab=${tab}]`).getAttribute("aria-current"), "page");
+      assert.equal(await p.locator(".tabbar a[aria-current]").count(), 1);
+    }
+    await shot(p, "tab-me.png");
+    for (const [page, id] of [["can-tro", "#friction"], ["nhat-ky", "#log"], ["cai-dat-may", "#install"], ["gioi-thieu", "#about"]]) {
+      await p.locator(`.menu a[data-page=${page}]`).tap();
+      await p.locator(id).waitFor();
+      if (page === "can-tro") await shot(p, "me-friction.png", true);
+      await p.locator("a.back").tap();
+      await p.locator(".menu").waitFor();
+    }
+    await p.locator(".tabbar a[data-tab=dam]").tap();
+    await p.locator("#today-status").waitFor();
+    assert.equal(await p.locator("canvas.scene").count(), 1);
+    await ctx.close();
+  });
+
+  await test("canh giữ: removing a risk window goes through the confirmation", async () => {
     const p = dataCtx.pages().at(-1);
+    await goTab(p, "#/canh-giu");
     await p.locator("#risk-list button", { hasText: "Gỡ" }).tap();
     await p.locator(".modal").waitFor();
     assert.match(await p.locator(".modal").textContent(), /Gỡ khung giờ nguy cơ 22:00–24:00/);
@@ -554,40 +609,118 @@ try {
     assert.equal((await readState(p)).riskWindows.length, 1);
   });
 
-  await test("home: clearing the log goes through the confirmation", async () => {
+  await test("nhật ký: clearing the log goes through the confirmation", async () => {
     const p = dataCtx.pages().at(-1);
+    await goTab(p, "#/toi/nhat-ky");
     await p.locator("#clear-log").tap();
     await p.locator(".modal").waitFor();
     assert.equal((await readState(p)).events.length, 60);
     await p.locator(".modal button", { hasText: "Giữ nguyên bảo vệ" }).tap();
   });
 
+  // ---- The wall ------------------------------------------------------------------------------------------------
+  await test("Thoát is usable within 100 ms of opening the warning, while the wall is still falling", async () => {
+    const ctx = await newContext();
+    await ctx.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const b = document.querySelector(".exit");
+        if (!b) return;
+        observer.disconnect();
+        const shownAt = performance.now();
+        const r = b.getBoundingClientRect();
+        window.__exit = {
+          delay: performance.now() - shownAt,
+          onTop: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b,
+          disabled: b.disabled,
+          wall: document.querySelector(".wall-canvas")?.dataset.state,
+          top: r.top,
+        };
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const p = await ctx.newPage();
+    await p.goto(warnUrl("Zalo"), { waitUntil: "commit" });
+    await p.waitForFunction(() => window.__exit);
+    const found = await p.evaluate(() => window.__exit);
+    assert.ok(found.onTop && !found.disabled && found.delay < 100, JSON.stringify(found));
+    assert.equal(found.wall, "falling");
+    await p.waitForTimeout(450);
+    await shot0(p, "warn-falling.png");
+    await p.waitForFunction(() => document.querySelector(".wall-canvas").dataset.state === "standing", null, { timeout: 4000 });
+    assert.equal(await p.locator(".exit").evaluate((b) => b.getBoundingClientRect().top), found.top, "Thoát never moves");
+    assert.match(await p.locator(".breath").textContent(), /^(Hít vào|Thở ra)…$/);
+    await p.locator(".exit").tap();
+    await p.waitForFunction(() => document.querySelector(".wall-canvas")?.dataset.state === "lifting", null, { polling: 20 });
+    assert.equal((await readState(p)).events[0].decision, "exit", "recorded before the wall has gone");
+    await p.locator("#done-title").waitFor();
+    await ctx.close();
+  });
+
+  await test("Vào opens the gate, and when the time is over on the open page the dam bursts", async () => {
+    const ctx = await newContext();
+    const p = await ctx.newPage();
+    await p.clock.install({ time: Date.now() });
+    await p.goto(warnUrl("Zalo"));
+    await p.clock.runFor(6000);
+    await waitUnlocked(p);
+    await enterButton(p).tap();
+    await shot0(p, "warn-options-standing.png");
+    await p.locator(".allow-buttons button", { hasText: /^5 phút$/ }).tap();
+    assert.equal(await p.locator(".wall-canvas").getAttribute("data-state"), "opening");
+    await p.clock.runFor(700);
+    await p.locator("a.big-link").waitFor();
+    assert.equal(await p.locator(".wall-canvas").getAttribute("data-state"), "open");
+    await p.clock.runFor(5 * 60_000);
+    await p.waitForFunction(() => document.querySelector(".wall-canvas")?.dataset.state !== "open");
+    await p.clock.runFor(2000);
+    await p.locator("#burst-line").waitFor();
+    assert.equal(await p.locator("#done-title").textContent(), "Vỡ đập! Hết giờ rồi.");
+    assert.equal(await p.locator(".wall-canvas").getAttribute("data-state"), "burst");
+    assert.equal(await p.locator("#enter-link").count(), 0);
+    await shot0(p, "warn-burst.png");
+    await ctx.close();
+  });
+
+  await test("reduced motion: the wall and its exits are at their final state at once", async () => {
+    const ctx = await newContext({ reducedMotion: "reduce" });
+    const p = await ctx.newPage();
+    await p.goto(warnUrl("Zalo"));
+    await p.locator(".wall-canvas").waitFor();
+    assert.equal(await p.locator(".wall-canvas").getAttribute("data-state"), "standing");
+    await p.locator(".exit").tap();
+    await p.locator("#done-title").waitFor({ timeout: 300 });
+    await p.goto(BASE);
+    await p.locator("canvas.scene").waitFor();
+    await ctx.close();
+  });
+
   // ---- Layout ------------------------------------------------------------------------------------------------
   for (const width of [320, 390]) {
-    await test(`no horizontal overflow at ${width} px on home and on the warning`, async () => {
+    await test(`no horizontal overflow at ${width} px on every tab and on the warning`, async () => {
       const ctx = await newContext({ viewport: { width, height: 700 } });
       const p = await openWith(ctx, rich);
-      await p.locator("#install").waitFor();
       const check = (where) =>
         p.evaluate(() => ({
           doc: document.documentElement.scrollWidth,
           body: document.body.scrollWidth,
           client: document.documentElement.clientWidth,
           wide: [...document.querySelectorAll("body *")]
-            .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
+            .filter((e) => !e.closest("svg") && e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
             .map((e) => e.tagName + "." + e.className)
             .slice(0, 5),
         })).then((r) => {
           assert.ok(r.doc <= r.client && r.body <= r.client, `${where} at ${width}: ${JSON.stringify(r)}`);
           assert.deepEqual(r.wide, [], `${where} at ${width}`);
         });
-      await check("home");
+      for (const hash of HASHES) {
+        await goTab(p, hash);
+        await check(hash);
+        if (width === 320) await shot(p, `narrow-${hash.replace(/[#/]+/g, "-") || "dam"}.png`);
+      }
       const longApp = rich.events[2].object;
       await p.goto(warnUrl(longApp));
       await p.locator("h1.question").waitFor();
       await check("warning");
       // Also with the minute options and after the choice.
-      await p.evaluate(() => {});
       await waitUnlocked(p);
       await enterButton(p).tap();
       await check("warning options");
@@ -602,15 +735,16 @@ try {
   await test("tap targets are at least 44 px and fields at least 16 px", async () => {
     const ctx = await newContext();
     const p = await openWith(ctx, rich);
-    await p.locator("#install").waitFor();
-    const small = await p.evaluate(() =>
-      [...document.querySelectorAll("button, a.big-link, input:not([type=checkbox]), select")]
-        .filter((e) => e.getBoundingClientRect().height > 0)
-        .map((e) => ({ tag: e.tagName, text: (e.textContent || e.id || e.type).slice(0, 20), h: e.getBoundingClientRect().height, font: parseFloat(getComputedStyle(e).fontSize) }))
-        .filter((e) => e.h < 43.5 || (["INPUT", "SELECT"].includes(e.tag) && e.font < 16)),
-    );
-    assert.deepEqual(small, []);
-    assert.equal(await p.evaluate(() => getComputedStyle(document.body).minHeight !== "0px"), true);
+    for (const hash of HASHES) {
+      await goTab(p, hash);
+      const small = await p.evaluate(() =>
+        [...document.querySelectorAll("button, a.big-link, a.btn-link, a.btn-secondary, .tabbar a, .menu a, a.back, input:not([type=checkbox]), select")]
+          .filter((e) => e.getBoundingClientRect().height > 0)
+          .map((e) => ({ tag: e.tagName, text: (e.textContent || e.id || e.type).slice(0, 20), h: e.getBoundingClientRect().height, font: parseFloat(getComputedStyle(e).fontSize) }))
+          .filter((e) => e.h < 43.5 || (["INPUT", "SELECT"].includes(e.tag) && e.font < 16)),
+      );
+      assert.deepEqual(small, [], hash);
+    }
     await ctx.close();
   });
 
@@ -619,7 +753,7 @@ try {
     const ctx = await newContext();
     const p = await ctx.newPage();
     await p.goto(BASE);
-    await p.locator("#install").waitFor();
+    await p.locator("#today-status").waitFor();
     await p.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("service worker never became ready")), 10_000))]));
     // The service worker takes control of the page on the next load.
     await p.reload();
@@ -628,7 +762,7 @@ try {
     assert.ok(cached >= 10, `cached files: ${cached}`);
     await ctx.setOffline(true);
     await p.reload();
-    await p.locator("#install").waitFor();
+    await p.locator("#today-status").waitFor();
     await p.goto(warnUrl("Offline App"));
     await p.locator("h1.question").waitFor();
     assert.equal(await p.locator("h1.question .app-name").textContent(), "Offline App");
@@ -670,7 +804,7 @@ try {
     assert.equal(manifest.display, "standalone");
     assert.ok(manifest.shortcuts.some((s) => s.url.endsWith("#/warn?app=TikTok")));
     assert.ok(!(await p.locator("body").innerText()).includes("iPhone"), "no iPhone wording on Android");
-    await shot(p, "android-1-home.png", true);
+    await shot(p, "android-1-home.png");
     await p.locator('.gate-app[data-app="YouTube"]').tap();
     await p.locator(".enter:disabled").waitFor();
     await shot(p, "android-2-warning.png");
@@ -693,7 +827,7 @@ try {
     await writeState(icon, state);
     await icon.reload();
     await icon.locator("#enter-link").waitFor();
-    await icon.getByText("Đã hết thời gian cho vào.").waitFor({ timeout: 6000 });
+    await icon.getByText("Vỡ đập! Hết giờ rồi.").waitFor({ timeout: 6000 });
     assert.equal(await icon.locator("#enter-link").count(), 0);
     await icon.locator("#home-link").tap();
     await icon.locator('.gate-app[data-app="YouTube"]').tap();
@@ -707,6 +841,7 @@ try {
     await p.goto(BASE);
     await p.locator('.gate-app[data-app="TikTok"]').tap();
     await p.locator(".exit").tap();
+    await p.locator("#home-link").waitFor();
     assert.equal(await p.locator("#home-link").getAttribute("href"), "#/");
     await p.locator("#home-link").tap();
     await p.locator("#gate").waitFor();
@@ -717,30 +852,31 @@ try {
   await test("Android: a site can be added, refused when unsafe, and removed; nothing overflows at 320 px", async () => {
     const ctx = await newContext({ ...ANDROID, viewport: { width: 320, height: 640 } });
     const p = await ctx.newPage();
-    await p.goto(BASE);
+    await p.goto(`${BASE}#/canh-giu`);
     const add = async (name, url) => {
-      if (!(await p.locator("#gate-name").isVisible())) await p.locator("#gate-more summary").tap();
       await p.locator("#gate-name").fill(name);
       await p.locator("#gate-url").fill(url);
       await p.locator("#gate-add button").tap();
     };
     // Picking from the list needs no typing, and leads to the app itself.
-    await p.locator("#gate-more summary").tap();
     await p.getByRole("button", { name: "+ Reddit", exact: true }).tap();
+    await p.locator("#gate-own li", { hasText: "Reddit" }).waitFor();
+    // It shows up among the tiles of the first tab, and back here it can be removed.
+    await p.locator(".tabbar a[data-tab=dam]").tap();
     await p.locator('.gate-app[data-app="Reddit"]').waitFor();
-    assert.ok(await p.locator("#gate-offered").isVisible(), "the list stays open for the next pick");
+    await p.locator(".tabbar a[data-tab=guard]").tap();
     assert.equal(await p.getByRole("button", { name: "+ Reddit", exact: true }).count(), 0);
     await shot(p, "android-4-add.png");
     await p.locator("#gate-own button").tap();
-    assert.equal(await p.locator('.gate-app[data-app="Reddit"]').count(), 0);
+    assert.equal(await p.locator("#gate-own li").count(), 0);
     await add("Xấu", "javascript:alert(1)");
     await p.locator("#error").waitFor();
     await add("Báo", "vnexpress.net");
-    await p.locator('.gate-app[data-app="Báo"]').waitFor();
+    await p.locator("#gate-own li", { hasText: "Báo" }).waitFor();
     assert.equal(await p.locator("#error").count(), 0);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal overflow");
     await p.locator("#gate-own button").tap();
-    assert.equal(await p.locator('.gate-app[data-app="Báo"]').count(), 0);
+    assert.equal(await p.locator("#gate-own li").count(), 0);
     await ctx.close();
   });
 

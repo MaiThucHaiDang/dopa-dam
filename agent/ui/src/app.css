@@ -34,6 +34,9 @@ body {
 }
 
 .nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-space-sm);
   text-align: left;
   background: transparent;
   color: var(--dd-text-muted);
@@ -42,12 +45,24 @@ body {
 }
 
 .nav-item[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--dd-accent);
   background: var(--dd-accent-soft);
   color: var(--dd-text);
 }
 
 .nav-item:hover {
   color: var(--dd-text);
+}
+
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .content {
@@ -68,6 +83,67 @@ body {
 .card {
   display: grid;
   gap: var(--dd-space-md);
+  border-top-color: var(--dd-stone);
+}
+
+/* Overview: the dam, with today's figures beside it. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: var(--dd-space-md);
+}
+
+.hero-picture {
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+  border: 2px solid var(--dd-stone-dark);
+  border-radius: var(--dd-radius-lg);
+}
+
+.hero-picture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-status {
+  position: absolute;
+  top: var(--dd-space-md);
+  left: var(--dd-space-lg);
+  text-shadow: 0 1px 8px var(--dd-bg);
+}
+
+.hero-status p {
+  margin: 0;
+}
+
+.hero-status h2 {
+  font-size: var(--dd-font-base);
+  color: var(--dd-accent);
+}
+
+.hero-minutes strong {
+  font-size: 48px;
+  line-height: 1.1;
+}
+
+.hero-figures {
+  display: grid;
+  gap: var(--dd-space-sm);
+}
+
+.hero-figures .stat {
+  display: grid;
+  align-content: center;
+}
+
+.value.accent {
+  color: var(--dd-accent);
+}
+
+.value.power {
+  color: var(--dd-power);
 }
 
 .card > p {
@@ -198,15 +274,18 @@ code {
   overflow-y: auto;
 }
 
+/* Anchored at the top, so nothing that appears later moves Thoát. */
 .warning-inner {
+  position: relative;
   min-height: 100%;
-  max-width: 720px;
+  max-width: 660px;
   margin: 0 auto;
-  padding: var(--dd-space-xl) var(--dd-space-md);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--dd-space-lg);
+  padding: 16vh var(--dd-space-md) var(--dd-space-lg);
+  box-sizing: border-box;
+}
+
+.warning-inner .plaque {
+  padding: var(--dd-space-lg) var(--dd-space-xl);
 }
 
 .question {
@@ -229,14 +308,15 @@ code {
 
 .exit {
   font-size: var(--dd-font-title);
-  padding: 16px 56px;
+  min-width: min(340px, 100%);
+  padding: 20px 56px;
   border-radius: var(--dd-radius-lg);
 }
 
 .enter {
   font-size: var(--dd-font-small);
-  padding: 6px 14px;
-  min-width: 96px;
+  padding: 8px 14px;
+  min-width: 140px;
 }
 
 .activities button[aria-checked="true"] {
@@ -255,22 +335,45 @@ code {
   padding-top: var(--dd-space-md);
 }
 
-/* Toast window */
+/* Toast window: a small dam card. */
 .toast {
   height: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--dd-border);
-  border-left: 4px solid var(--dd-accent);
+  border: 2px solid var(--dd-stone);
+  border-bottom-color: var(--dd-stone-dark);
   background: var(--dd-surface);
-  padding: 12px 14px;
+  padding: 10px 14px 10px 10px;
   display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
-  gap: 4px;
+  gap: 2px 12px;
 }
 
 .toast p {
   margin: 0;
   font-size: var(--dd-font-small);
+}
+
+.toast-dam {
+  grid-row: 1 / -1;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--dd-radius-sm);
+  background: var(--dd-bg);
+}
+
+.toast-dam .water {
+  fill: var(--dd-water-deep);
+  stroke: var(--dd-accent);
+}
+
+.toast-dam .stone {
+  fill: var(--dd-stone);
+}
+
+.toast-dam .joint {
+  stroke: var(--dd-stone-dark);
+  stroke-width: 1.5;
 }
 
 /* Charts: categorical slots validated against the dark surface (dataviz validate_palette, all checks pass). */
@@ -441,4 +544,18 @@ code {
   gap: var(--dd-space-sm);
   border-top: 1px solid var(--dd-border);
   padding-top: var(--dd-space-xs);
+}
+
+/* The gauge and the breathing cue side by side. */
+.enter-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-sm) var(--dd-space-lg);
+}
+
+.enter-area > div,
+.enter-area > p.faint,
+.enter-area > .row {
+  width: 100%;
 }

@@ -84,7 +84,7 @@ async function openBlocked(path) {
   const page = await context.newPage();
   await page.goto(`${SITE}${path}`).catch(() => undefined);
   await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
-  await page.locator("#choice").waitFor({ state: "visible" });
+  await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
   return page;
 }
 
@@ -287,7 +287,7 @@ try {
     const page = await openBlocked2("/reload");
     const before = (await send({ type: "popup:get" })).warningsToday;
     await page.reload();
-    await page.locator("#choice").waitFor({ state: "visible" });
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
     const after = (await send({ type: "popup:get" })).warningsToday;
     assert.equal(after, before);
     await page.close();
@@ -317,6 +317,32 @@ try {
     await modal.locator("button", { hasText: "Giữ nguyên bảo vệ" }).click();
     await page.waitForTimeout(300);
     assert.equal(await page.locator("#domain-list tr", { hasText: "youtube.com" }).count(), 1);
+    await page.close();
+  });
+
+  await test("the options page shows one section at a time, picked from the side", async () => {
+    const page = await context.newPage();
+    await page.goto(`${EXT}/options.html`);
+    for (const view of ["sites", "study", "friction", "risk", "data"]) {
+      await page.locator(`[data-nav=${view}]`).click();
+      await page.locator(`.view[data-view=${view}]`).waitFor({ state: "visible" });
+      assert.equal(await page.locator(".view:visible").count(), 1);
+      assert.equal(await page.locator(`[data-nav=${view}]`).getAttribute("aria-current"), "page");
+      if (process.env.DOPADAM_E2E_SHOTS) await page.screenshot({ path: join(process.env.DOPADAM_E2E_SHOTS, `options-${view}.png`) });
+    }
+    await page.close();
+  });
+
+  await test("Thoát is ready on the first frame, over the wall", async () => {
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:${PORT}/first-frame`).catch(() => undefined);
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
+    const box = await page.locator("#exit").boundingBox();
+    assert.ok(box, "visible at once");
+    assert.equal(await page.locator("#exit").isEnabled(), true);
+    await page.locator("#choice[data-ready]").waitFor();
+    assert.deepEqual(await page.locator("#exit").boundingBox(), box, "Thoát does not move");
+    assert.ok(await page.locator("#wall").getAttribute("data-state"));
     await page.close();
   });
 
@@ -464,7 +490,7 @@ try {
 
     const page = await context.newPage();
     await page.setViewportSize({ width: 1000, height: 900 });
-    await page.goto(`${EXT}/options.html`);
+    await page.goto(`${EXT}/options.html#risk`);
     const risk = page.locator("#risk");
     await risk.locator("#heatmap .heat-cell").first().waitFor();
     assert.equal(await risk.locator("#heatmap .heat-cell").count(), 7 * 24);
@@ -518,7 +544,7 @@ try {
 
   await test("risk hours: removing a window asks for the 60-second confirmation", async () => {
     const page = await context.newPage();
-    await page.goto(`${EXT}/options.html`);
+    await page.goto(`${EXT}/options.html#risk`);
     const item = page.locator("#risk-list li");
     assert.equal(await item.count(), 1);
     await item.locator("button", { hasText: "Gỡ" }).click();
@@ -554,7 +580,7 @@ async function openBlocked2(path) {
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${PORT}${path}`).catch(() => undefined);
   await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
-  await page.locator("#choice").waitFor({ state: "visible" });
+  await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
   return page;
 }
 

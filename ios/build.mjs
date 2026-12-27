@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { appConfigProblem } from "./app-config.mjs";
 
@@ -36,7 +36,7 @@ await build({
 });
 
 // Shared look: the design tokens and base styles of the extension.
-for (const file of ["tokens.css", "base.css"]) cpSync(join(extension, "src/ui", file), join(dist, file));
+for (const file of ["tokens.css", "base.css", "dam/dam.css"]) cpSync(join(extension, "src/ui", file), join(dist, basename(file)));
 for (const file of ["index.html", "reset.html", "ios.css", "manifest.webmanifest", "android.webmanifest"]) cpSync(join(root, "public", file), join(dist, file));
 cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 

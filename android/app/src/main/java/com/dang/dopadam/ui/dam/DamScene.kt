@@ -14,12 +14,16 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.dang.dopadam.ui.theme.Tokens
 import kotlin.math.PI
@@ -38,6 +42,16 @@ fun DamScene(level: Float, power: Float, spinning: Boolean, mood: Mood, modifier
     val path = remember { Path() }
     val face = remember { Path() }
     Canvas(modifier) { scene(shown, power, spinning, mood, seconds, stones, path, face) }
+}
+
+/** One still picture of the scene, for the home screen widget. */
+fun paintDam(width: Int, height: Int, density: Float, level: Float, energy: Int): ImageBitmap {
+    val image = ImageBitmap(width, height)
+    val mood = if (level >= 1f) Mood.PANIC else if (energy > 0 && level < 0.5f) Mood.HAPPY else Mood.STERN
+    CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), Size(width.toFloat(), height.toFloat())) {
+        scene(level.coerceIn(0f, 1.15f), energy / 12f, false, mood, 1.7f, stoneLayout(11, 5, 21), Path(), Path())
+    }
+    return image
 }
 
 private fun DrawScope.ridge(path: Path, base: Float, height: Float, seed: Int, color: Color, foot: Float) {

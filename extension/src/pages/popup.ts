@@ -1,6 +1,10 @@
 import { MANUAL_STUDY_MINUTES } from "../core";
 import { ERROR_TEXT, sendRequest, type PopupView, type SimpleResponse } from "../shared/messages";
+import { waterLevel } from "../ui/dam/energy";
+import { mountScene } from "../ui/dam/scene";
 import { byId, el, minutesUntil, show } from "./dom";
+
+const scene = mountScene(byId<HTMLCanvasElement>("scene"), { level: 0, energy: 0, active: false });
 
 async function main(): Promise<void> {
   const v = await sendRequest<PopupView>({ type: "popup:get" });
@@ -16,6 +20,7 @@ async function main(): Promise<void> {
   show(byId("study"), studying);
   show(byId("study-start"), !studying);
   show(byId("study-stop"), studying);
+  scene.update({ level: waterLevel(v.budget.usedMinutes, v.budget.budgetMinutes), energy: v.exitsToday, active: studying });
   renderProgress(v);
   byId("agent").textContent = v.agent.connected ? "Đã nối với agent trên máy" : "Chạy riêng (chưa nối agent)";
 }

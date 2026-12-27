@@ -1,6 +1,7 @@
 // The agent's main window: overview, study mode, stats, programs, websites, settings, guide.
 import { createContext, useContext, useEffect, useState } from "react";
 import { onEvent } from "../api";
+import { Icon } from "../components/Icon";
 import { AppsPage } from "./AppsPage";
 import { GuidePage } from "./GuidePage";
 import { OverviewPage } from "./OverviewPage";
@@ -73,6 +74,7 @@ export function MainApp() {
                 aria-current={route === n.route ? "page" : undefined}
                 onClick={() => setRoute(n.route)}
               >
+                <Icon name={n.route as Exclude<Route, "/quit">} />
                 {n.label}
               </button>
             ))}

@@ -6,6 +6,11 @@ import type { Result } from "../../extension/src/background/logic";
 import { ERROR_TEXT } from "../../extension/src/shared/messages";
 import { RISK_LINE } from "../../extension/src/shared/riskText";
 import { el, formatClock, formatMinutes, minutesUntil } from "../../extension/src/pages/dom";
+import { waterLevel } from "../../extension/src/ui/dam/energy";
+import { breath } from "../../extension/src/ui/dam/layout";
+import { mountScene, type Scene } from "../../extension/src/ui/dam/scene";
+import { mountWall, type Wall } from "../../extension/src/ui/dam/wall";
+import { budgetView } from "../../extension/src/background/logic";
 import { localTzOffset } from "../../extension/src/core";
 import { findGateApp, openHref, type Platform } from "./android";
 import { enterLink, exitLink } from "./shortcuts";
@@ -20,6 +25,23 @@ import {
   warningView,
 } from "./session";
 import type { KeyValueStore, Store } from "./storage";
+
+/** Said when the dam bursts: strict, a bit funny, never an insult. */
+export const BURST_LINES = [
+  "Đập đã báo trước rồi, nước thì không biết thương lượng.",
+  "Hết giờ là hết giờ. Cái cửa xả này không nhận năn nỉ.",
+  "Video tiếp theo vẫn ở đó. Buổi tối của bạn thì không.",
+  "Nước tràn tới mắt cá rồi, lên bờ thôi.",
+  "Tổ máy số 1 xin phép nhắc: bạn còn việc đang đợi.",
+  "Lướt thêm chút nữa là phải phát áo phao đó.",
+];
+
+/** The same warning keeps the same line, also after a redraw. */
+export function burstLine(key: string): string {
+  let sum = 0;
+  for (const c of key) sum += c.charCodeAt(0);
+  return BURST_LINES[sum % BURST_LINES.length];
+}
 
 const ACTIVITY_MINUTES = Array.from({ length: 9 }, (_, i) => i + 2);
 
@@ -93,14 +115,50 @@ export function mountWarning(
 
   // ---- Rendering ---------------------------------------------------------
 
+  // The wall (or, without one, the dam picture) stays on screen while the panels in front of it change.
+  const backdrop = el("div", { class: "backdrop", "aria-hidden": "true" });
+  const main = el("main", { class: "screen" });
+  root.replaceChildren(el("div", { class: "warnscreen" }, [backdrop, main]));
+  let wall: Wall | null = null;
+  let scene: Scene | null = null;
+
+  function showWall(standing = false): Wall {
+    if (wall) return wall;
+    scene?.destroy();
+    scene = null;
+    const canvas = el("canvas", { class: "wall-canvas" });
+    backdrop.replaceChildren(canvas);
+    wall = mountWall(canvas, { standing });
+    return wall;
+  }
+
+  function showScene(): void {
+    wall?.destroy();
+    wall = null;
+    const budget = budgetView(store.read(), Date.now(), clock().tz);
+    const props = { level: waterLevel(budget.usedMinutes, budget.budgetMinutes), energy: 2, active: false };
+    if (scene) return scene.update(props);
+    const canvas = el("canvas", { class: "scene-backdrop" });
+    backdrop.replaceChildren(canvas);
+    scene = mountScene(canvas, props);
+  }
+
   function setScreen(children: (Node | null | false)[], footer?: Node): void {
     stopView?.();
     stopView = null;
-    root.replaceChildren(el("main", { class: "screen" }, [...children, footer]));
+    main.classList.remove("leaving");
+    main.replaceChildren(el("div", { class: "plaque" }, [...children, footer]));
+  }
+
+  /** A screen after the wall has gone: the dam picture behind a panel. */
+  function setResult(children: (Node | null | false)[], keepWall = false): void {
+    if (!keepWall || !wall) showScene();
+    setScreen(children);
+    main.classList.add("result");
   }
 
   function failure(error: keyof typeof ERROR_TEXT): void {
-    setScreen([
+    setResult([
       el("section", {}, [
         el("h1", { class: "question", text: "Chưa làm được" }),
         el("p", { class: "muted", text: ERROR_TEXT[error] }),
@@ -120,7 +178,7 @@ export function mountWarning(
     const { now, tz } = clock();
     const view = warningView(store.read(), event, now, tz);
 
-    const enterButton = el("button", { class: "btn-quiet enter", tabindex: "-1", disabled: true, text: "Vào" });
+    const enterButton = el("button", { class: "btn-quiet enter gauge", tabindex: "-1", disabled: true, text: "Vào" });
     const allowOptions = el("div", { class: "hidden" }, [
       el("p", { class: "faint", text: "Vào trong bao lâu?" }),
       el(
@@ -132,7 +190,7 @@ export function mountWarning(
             tabindex: "-1",
             text: formatMinutes(minutes),
             onclick: ((e: MouseEvent) => {
-              if (unlocked && isPointerClick(e)) decide(() => store.update((d) => decideEnter(d, eventId, minutes, Date.now(), clock().tz)), "enter");
+              if (unlocked && isPointerClick(e)) void decide(() => store.update((d) => decideEnter(d, eventId, minutes, Date.now(), clock().tz)), "enter");
             }) as EventListener,
           }),
         ),
@@ -143,12 +201,20 @@ export function mountWarning(
     const exitButton = el("button", {
       class: "btn-primary exit",
       text: "Thoát",
-      onclick: (() => decide(() => store.update((d) => decideExit(d, eventId, Date.now())), "exit")) as EventListener,
+      onclick: (() => void decide(() => store.update((d) => decideExit(d, eventId, Date.now())), "exit")) as EventListener,
     });
     const risk = view.risk ? el("p", { class: "muted", text: RISK_LINE }) : null;
     const budget = view.budget;
     const study = view.study.active && view.study.endsAt !== null ? view.study : null;
 
+    showWall();
+    main.classList.remove("result");
+    const cue = el("p", { class: "breath", "aria-hidden": "true" });
+    const breathe = () => {
+      const { inhaling } = breath(performance.now());
+      cue.textContent = inhaling ? "Hít vào…" : "Thở ra…";
+    };
+    breathe();
     setScreen(
       [
         el("p", { class: "meta", text: `Lần thứ ${view.countThisHour} trong 60 phút qua · nút Vào khóa ${view.lockSeconds} giây` }),
@@ -160,7 +226,7 @@ export function mountWarning(
             exitButton,
             el("button", { class: "btn-link", text: "Làm việc khác thay vì vào", onclick: (() => renderAlternative(event)) as EventListener }),
           ]),
-          el("div", { class: "enter-area" }, [enterButton, allowOptions]),
+          el("div", { class: "enter-area" }, [enterButton, cue, allowOptions]),
         ]),
       ],
       el("footer", { class: "footer" }, [
@@ -213,6 +279,7 @@ export function mountWarning(
       const seconds = Math.ceil(remaining / 1000);
       enterButton.textContent = seconds > 0 ? `Vào (${seconds})` : "Vào";
       enterButton.disabled = seconds > 0;
+      enterButton.style.setProperty("--fill", String(view.lockSeconds > 0 ? Math.min(1, 1 - remaining / (view.lockSeconds * 1000)) : 1));
       unlocked = seconds <= 0;
     };
     render();
@@ -227,8 +294,10 @@ export function mountWarning(
       render();
       if (unlocked) clearInterval(timer);
     }, 200);
+    const breathing = setInterval(breathe, 250);
     stopView = () => {
       clearInterval(timer);
+      clearInterval(breathing);
       document.removeEventListener("keydown", onKey, { capture: true });
     };
   }
@@ -252,6 +321,7 @@ export function mountWarning(
       { id: "activity-minutes" },
       ACTIVITY_MINUTES.map((m) => el("option", { value: m, text: String(m), selected: m === 5 })),
     );
+    showWall();
     setScreen([
       el("section", {}, [
         el("h1", { class: "question", text: "Làm gì thay vào đó?" }),
@@ -268,7 +338,7 @@ export function mountWarning(
                 return;
               }
               const activity = chosen;
-              decide(() => store.update((d) => decideAlternative(d, eventId, activity, Number(select.value), Date.now())), "alternative");
+              void decide(() => store.update((d) => decideAlternative(d, eventId, activity, Number(select.value), Date.now())), "alternative");
             }) as EventListener,
           }),
           el("button", { class: "btn-secondary", text: "Quay lại", onclick: (() => renderChoice(event)) as EventListener }),
@@ -282,7 +352,7 @@ export function mountWarning(
     if (endsAt === null) return renderExit();
     if (endsAt <= Date.now()) return renderExit(true);
     const clockText = el("p", { class: "clock", text: formatClock(endsAt - Date.now()) });
-    setScreen([
+    setResult([
       el("section", {}, [
         el("h1", { class: "question", text: event.activity ?? "Đang nghỉ" }),
         clockText,
@@ -301,40 +371,62 @@ export function mountWarning(
     stopView = () => clearInterval(timer);
   }
 
+  /** The time chosen at Vào ran out: final screen, with the dam bursting first when it happens on the open page. */
+  async function timeUp(live: boolean): Promise<void> {
+    stopView?.();
+    stopView = null;
+    if (live) {
+      main.classList.add("leaving");
+      await showWall(true).burst();
+      if (disposed) return;
+    }
+    setResult(
+      [
+        el("section", {}, [
+          el("h1", { class: "question danger", id: "done-title", text: "Vỡ đập! Hết giờ rồi." }),
+          el("p", { id: "burst-line", text: burstLine(eventId || app) }),
+          el("p", { class: "muted", text: `Muốn vào ${app} nữa thì DopaDam sẽ hỏi lại từ đầu.` }),
+          android
+            ? el("a", { class: "big-link", id: "home-link", href: "#/", text: "Về DopaDam" })
+            : el("a", { class: "big-link", id: "home-link", href: exitLink(), text: "Về màn hình chính" }),
+        ]),
+      ],
+      live,
+    );
+  }
+
+  /** Calls timeUp as soon as the window is over, while this screen is the one shown. */
+  function watchEnd(endsAt: number): void {
+    const timer = setInterval(() => {
+      if (Date.now() >= endsAt) void timeUp(true);
+    }, 500);
+    stopView = () => clearInterval(timer);
+  }
+
   /** Android: the button that starts the app, for as long as the time the user chose runs. */
   function renderOpen(endsAt: number): void {
-    const left = endsAt - Date.now();
-    if (left <= 0) {
-      setScreen([
-        el("section", {}, [
-          el("h1", { class: "question", id: "done-title", text: "Đã hết thời gian cho vào." }),
-          el("p", { class: "muted", text: `Muốn vào ${app} nữa thì DopaDam sẽ hỏi lại từ đầu.` }),
-          el("a", { class: "big-link", id: "home-link", href: "#/", text: "Về DopaDam" }),
-        ]),
-      ]);
-      return;
-    }
+    if (endsAt <= Date.now()) return void timeUp(false);
     const until = new Date(endsAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-    setScreen([
-      el("section", {}, [
-        el("h1", { class: "question", id: "done-title" }, ["Vào ", el("span", { class: "app-name", text: app }), ` đến ${until}.`]),
-        gate
-          ? el("a", { class: "big-link", id: "enter-link", href: openHref(gate), text: `Mở ${app}` })
-          : el("p", { text: `Mở ${app} từ màn hình chính.` }),
-        el("p", { class: "muted", text: "Trang web không tự kéo bạn ra được khi hết giờ. Đến giờ, hãy tự quay lại đây." }),
-        el("a", { class: "btn-link", href: "#/", text: "Về DopaDam" }),
-      ]),
-    ]);
+    setResult(
+      [
+        el("section", {}, [
+          el("h1", { class: "question", id: "done-title" }, ["Vào ", el("span", { class: "app-name", text: app }), ` đến ${until}.`]),
+          gate
+            ? el("a", { class: "big-link", id: "enter-link", href: openHref(gate), text: `Mở ${app}` })
+            : el("p", { text: `Mở ${app} từ màn hình chính.` }),
+          el("p", { class: "muted", text: "Trang web không tự kéo bạn ra được khi hết giờ. Đến giờ, hãy tự quay lại đây." }),
+          el("a", { class: "btn-link", href: "#/", text: "Về DopaDam" }),
+        ]),
+      ],
+      true,
+    );
     // Without this the button would keep working after the time is over.
-    const timer = setInterval(() => {
-      if (Date.now() >= endsAt) renderOpen(endsAt);
-    }, 1000);
-    stopView = () => clearInterval(timer);
+    watchEnd(endsAt);
   }
 
   /** "Đã thoát." after Thoát or a finished "Làm việc khác": the way back to the Home Screen. */
   function renderExit(finishedActivity = false): void {
-    setScreen([
+    setResult([
       el("section", {}, [
         el("h1", { class: "question", id: "done-title", text: "Đã thoát." }),
         el("p", { class: "muted", text: finishedActivity ? "Xong rồi. Quay lại việc đang làm nhé." : "Làm tốt lắm." }),
@@ -351,32 +443,31 @@ export function mountWarning(
     const minutes = event.allowMinutes ?? 0;
     const endsAt = enterWindowEnd(event);
     if (android) return renderOpen(endsAt ?? 0);
-    if (endsAt === null || endsAt <= Date.now()) {
-      // The window the user chose has passed: opening it now would start a fresh, unasked-for one.
-      setScreen([
-        el("section", {}, [
-          el("h1", { class: "question", text: "Đã hết thời gian cho vào." }),
-          el("p", { class: "muted" }, [`Mở lại ${app}: lần mở kế tiếp sẽ hỏi lại.`]),
-        ]),
-      ]);
-      return;
-    }
-    setScreen([
+    // The window the user chose has passed: opening it now would start a fresh, unasked-for one.
+    if (endsAt === null || endsAt <= Date.now()) return void timeUp(false);
+    setResult([
       el("section", {}, [
         el("h1", { class: "question", id: "done-title" }, ["Vào ", el("span", { class: "app-name", text: app }), ` ${formatMinutes(minutes)}.`]),
         el("a", { class: "big-link", id: "enter-link", href: enterLink(app, minutes), text: `Mở ${app} · ${formatMinutes(minutes)}` }),
         el("p", { class: "muted", text: `Nếu không có gì xảy ra: mở lại ${app}; lần mở kế tiếp sẽ hỏi lại.` }),
       ]),
-    ]);
+    ], true);
+    watchEnd(endsAt);
   }
 
-  function decide(run: () => Result<{ event: WarningEvent }>, kind: "exit" | "enter" | "alternative"): void {
+  /** The choice is recorded at once; the wall then gets out of the way (or opens its gate) before the result. */
+  async function decide(run: () => Result<{ event: WarningEvent }>, kind: "exit" | "enter" | "alternative"): Promise<void> {
     if (busy || disposed) return;
     busy = true;
     try {
       const res = run();
       if (!res.ok) return failure(res.error);
       const event = res.event;
+      stopView?.();
+      stopView = null;
+      main.classList.add("leaving");
+      await (kind === "enter" ? wall?.openGate() : wall?.lift());
+      if (disposed) return;
       if (kind === "exit") renderExit();
       else renderFor(event);
     } finally {
@@ -389,6 +480,8 @@ export function mountWarning(
   return () => {
     disposed = true;
     stopView?.();
+    wall?.destroy();
+    scene?.destroy();
     for (const c of cleanups) c();
     // A page that is replaced (navigation inside the app) is leaving too.
     away();

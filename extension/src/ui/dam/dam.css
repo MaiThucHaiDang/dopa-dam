@@ -1,0 +1,89 @@
+/* The warning in front of the stone wall, shared by the phone page, the extension and the desktop window. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--dd-bg);
+}
+
+.wall-canvas,
+.scene-backdrop {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* After the wall: the dam picture along the foot of the screen, behind the result. */
+.scene-backdrop {
+  position: absolute;
+  bottom: 0;
+  height: 46%;
+}
+
+/* A plaque of dressed stone bolted onto the wall. */
+.plaque {
+  position: relative;
+  display: grid;
+  gap: var(--dd-space-md);
+  padding: var(--dd-space-lg) var(--dd-space-md);
+  background: color-mix(in srgb, var(--dd-surface) 96%, transparent);
+  border: 2px solid var(--dd-stone);
+  border-top-color: var(--dd-stone-light);
+  border-bottom-color: var(--dd-stone-dark);
+  border-radius: var(--dd-radius-md);
+  box-shadow:
+    0 0 0 5px var(--dd-stone-dark),
+    0 18px 40px rgb(0 0 0 / 0.55);
+}
+
+.plaque::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  /* Four rivets. */
+  background:
+    radial-gradient(circle 3.5px at 4px 4px, var(--dd-stone-light) 90%, transparent) 0 0,
+    radial-gradient(circle 3.5px at calc(100% - 4px) 4px, var(--dd-stone-light) 90%, transparent) 0 0,
+    radial-gradient(circle 3.5px at 4px calc(100% - 4px), var(--dd-stone-light) 90%, transparent) 0 0,
+    radial-gradient(circle 3.5px at calc(100% - 4px) calc(100% - 4px), var(--dd-stone-light) 90%, transparent) 0 0;
+}
+
+.screen.leaving .plaque,
+.warning-inner.leaving .plaque {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease-in;
+}
+
+/* The countdown on Vào: a sluice gauge that fills with water. */
+.gauge {
+  --fill: 0;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(to right, var(--dd-accent-soft) calc(var(--fill) * 100%), transparent 0);
+}
+
+.gauge.btn-quiet:disabled {
+  color: var(--dd-text-muted);
+  border-style: solid;
+  border-color: var(--dd-border);
+}
+
+.breath {
+  margin: 0;
+  color: var(--dd-accent);
+  font-size: var(--dd-font-base);
+  letter-spacing: 0.04em;
+}
+
+.question.danger {
+  color: var(--dd-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.leaving .plaque,
+  .warning-inner.leaving .plaque {
+    transition: none;
+  }
+}

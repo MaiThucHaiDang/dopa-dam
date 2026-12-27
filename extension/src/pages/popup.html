@@ -7,7 +7,24 @@
     <link rel="stylesheet" href="base.css" />
     <style>
       body {
-        width: 320px;
+        width: 340px;
+      }
+      .hero {
+        position: relative;
+        margin: calc(-1 * var(--dd-space-md)) calc(-1 * var(--dd-space-md)) 0;
+        height: 150px;
+        border-bottom: 3px solid var(--dd-stone-dark);
+      }
+      .hero canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .hero header {
+        position: absolute;
+        top: var(--dd-space-sm);
+        left: var(--dd-space-md);
+        text-shadow: 0 1px 6px var(--dd-bg);
       }
       main {
         padding: var(--dd-space-md);
@@ -24,6 +41,16 @@
         display: grid;
         grid-template-columns: 1fr auto;
         gap: 6px var(--dd-space-md);
+        padding: var(--dd-space-md);
+        background: var(--dd-surface);
+        border: 1px solid var(--dd-border);
+        border-radius: var(--dd-radius-md);
+      }
+      dd#budget {
+        color: var(--dd-accent);
+      }
+      dd#exits {
+        color: var(--dd-power);
       }
       dt {
         color: var(--dd-text-muted);
@@ -56,10 +83,13 @@
   </head>
   <body>
     <main>
-      <header>
-        <img src="icons/icon-32.png" alt="" width="28" height="28" />
-        <h1 style="font-size: var(--dd-font-large)">DopaDam</h1>
-      </header>
+      <div class="hero">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <header>
+          <img src="icons/icon-32.png" alt="" width="24" height="24" />
+          <h1 style="font-size: var(--dd-font-large)">DopaDam</h1>
+        </header>
+      </div>
       <p id="protection" class="muted"></p>
       <p id="study" class="chip hidden"></p>
       <section id="study-start" class="hidden" aria-label="Chế độ Học">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FALLBACK_APP, parseRoute, queryValue, warnHash } from "../src/route";
+import { FALLBACK_APP, parseRoute, queryValue, warnHash, ME_PAGES, TAB_HASH, parseTab } from "../src/route";
 
 describe("parseRoute", () => {
   it("treats an empty hash and unknown routes as home", () => {
@@ -45,5 +45,15 @@ describe("queryValue", () => {
   it("returns null for a missing key and empty for a key without value", () => {
     expect(queryValue("a=1", "b")).toBeNull();
     expect(queryValue("a", "a")).toBe("");
+  });
+});
+
+describe("tabs", () => {
+  it("names the five tabs and the sub-screens of Tôi", () => {
+    for (const tab of Object.keys(TAB_HASH) as (keyof typeof TAB_HASH)[]) expect(parseTab(TAB_HASH[tab])).toEqual({ tab, page: null });
+    for (const page of ME_PAGES) expect(parseTab(`#/toi/${page}`)).toEqual({ tab: "me", page });
+    expect(parseTab("")).toEqual({ tab: "dam", page: null });
+    expect(parseTab("#/toi/khong-co")).toEqual({ tab: "me", page: null });
+    expect(parseTab("#/la-gi")).toEqual({ tab: "dam", page: null });
   });
 });

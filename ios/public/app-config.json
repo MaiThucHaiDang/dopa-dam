@@ -3,8 +3,8 @@
   "supabaseAnonKey": "",
   "google": false,
   "android": {
-    "versionCode": 10000,
-    "versionName": "1.0.0",
-    "url": "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v1.0.0/DopaDam-android.apk"
+    "versionCode": 20000,
+    "versionName": "2.0.0",
+    "url": "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v2.0.0/DopaDam-android.apk"
   }
 }
