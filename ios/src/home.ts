@@ -130,8 +130,15 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   };
 
   /** Runs a change; when it weakens protection, runs the 60-second confirmation and runs it again. */
+  let asking: AbortController | null = null;
+  /** Something was typed or ticked and not saved yet: the regular refresh leaves the form alone. */
+  let dirty = false;
+  const onInput = () => (dirty = true);
+  root.addEventListener("input", onInput);
+
   async function submit(change: (d: State, now: number, tz: number, confirmed: boolean) => Result, action: string): Promise<boolean> {
     error = null;
+    dirty = false;
     const run = (confirmed: boolean) => {
       const { now, tz } = clock();
       return store.update((d) => change(d, now, tz, confirmed));
@@ -139,7 +146,9 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     let res = run(false);
     if (!res.ok && res.error === "needs-confirm") {
       modalOpen = true;
-      const ok = await confirmWeakening(action);
+      asking = new AbortController();
+      const ok = await confirmWeakening(action, undefined, asking.signal);
+      asking = null;
       modalOpen = false;
       if (!ok) {
         render();
@@ -165,7 +174,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       if (fromList) history.back();
       else location.replace(TAB_HASH.me);
     },
-    cancelled: () => render(),
+    cancelled: () => dirty || render(),
   });
 
   /** Unmounted: a transition still pending must not draw over the warning. */
@@ -857,14 +866,14 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   const refresh = () => {
     const active = document.activeElement;
     const typing = active instanceof HTMLInputElement || active instanceof HTMLSelectElement;
-    if (!modalOpen && !typing && document.visibilityState === "visible") render();
+    if (!modalOpen && !typing && !dirty && document.visibilityState === "visible") render();
   };
   const timer = setInterval(refresh, 30_000);
   const second = setInterval(() => {
     if (document.visibilityState === "visible") tickFocus();
   }, 1000);
   const onVisible = () => {
-    if (document.visibilityState === "visible" && !modalOpen) render();
+    if (document.visibilityState === "visible" && !modalOpen && !dirty) render();
   };
   document.addEventListener("visibilitychange", onVisible);
 
@@ -875,6 +884,8 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   return {
     navigate() {
       const from = route;
+      asking?.abort();
+      dirty = false;
       swipe.reset();
       route = parseTab(location.hash);
       error = null;
@@ -894,6 +905,8 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     },
     unmount() {
       gone = true;
+      asking?.abort();
+      root.removeEventListener("input", onInput);
       swipe.destroy();
       clearInterval(timer);
       clearInterval(second);

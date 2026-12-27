@@ -396,9 +396,10 @@ export function mountWarning(
   }
 
   /** Calls timeUp as soon as the window is over, while this screen is the one shown. */
-  function watchEnd(endsAt: number): void {
+  function watchEnd(endsAt: number, tick?: () => void): void {
     const timer = setInterval(() => {
       if (Date.now() >= endsAt) void timeUp(true);
+      else tick?.();
     }, 500);
     stopView = () => clearInterval(timer);
   }
@@ -445,14 +446,23 @@ export function mountWarning(
     if (android) return renderOpen(endsAt ?? 0);
     // The window the user chose has passed: opening it now would start a fresh, unasked-for one.
     if (endsAt === null || endsAt <= Date.now()) return void timeUp(false);
+    // The shortcut counts from the moment it is tapped: it gets what is left, or one Vào would become two.
+    const link = el("a", { class: "big-link", id: "enter-link" });
+    const refresh = () => {
+      const left = Math.min(minutes, Math.max(1, Math.round((endsAt - Date.now()) / 60_000)));
+      link.href = enterLink(app, left);
+      link.textContent = `Mở ${app} · ${formatMinutes(left)}`;
+    };
+    refresh();
+    link.addEventListener("click", refresh);
     setResult([
       el("section", {}, [
         el("h1", { class: "question", id: "done-title" }, ["Vào ", el("span", { class: "app-name", text: app }), ` ${formatMinutes(minutes)}.`]),
-        el("a", { class: "big-link", id: "enter-link", href: enterLink(app, minutes), text: `Mở ${app} · ${formatMinutes(minutes)}` }),
+        link,
         el("p", { class: "muted", text: `Nếu không có gì xảy ra: mở lại ${app}; lần mở kế tiếp sẽ hỏi lại.` }),
       ]),
     ], true);
-    watchEnd(endsAt);
+    watchEnd(endsAt, refresh);
   }
 
   /** The choice is recorded at once; the wall then gets out of the way (or opens its gate) before the result. */

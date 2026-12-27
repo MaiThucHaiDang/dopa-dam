@@ -748,6 +748,22 @@ try {
     await s.ctx.close();
   });
 
+  await test("what is typed but not saved survives the regular refresh, and leaving cancels an open confirmation", async () => {
+    const ctx = await newContext();
+    const p = await openWith(ctx, {}, "#/toi/can-tro");
+    const budget = p.getByLabel("Ngân sách mỗi ngày", { exact: false });
+    await budget.fill("30");
+    await budget.blur();
+    await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    assert.equal(await budget.inputValue(), "30");
+    await p.goto(`${BASE}#/toi/nhat-ky`);
+    await p.getByRole("button", { name: "Xóa nhật ký" }).tap();
+    await p.locator(".modal").waitFor();
+    await p.evaluate(() => (location.hash = "#/toi"));
+    await p.locator(".modal").waitFor({ state: "detached" });
+    await ctx.close();
+  });
+
   await test("back drag: released early it springs home; a vertical swipe and a browser tab are left alone", async () => {
     const s = await subScreen();
     await s.drag(8, 90);

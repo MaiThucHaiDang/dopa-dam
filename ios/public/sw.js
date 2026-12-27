@@ -4,10 +4,11 @@ const CACHE = "dopadam-ios-__BUILD__";
 const FILES = __FILES__;
 
 self.addEventListener("install", (event) => {
+  // Past the browser's own cache: it may still hold the files of the version before.
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(FILES))
+      .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
   );
 });
