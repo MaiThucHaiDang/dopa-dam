@@ -9,7 +9,7 @@ use crate::state::{budget_view, BudgetView, Shared};
 use crate::visit::{HudView, Visit};
 use serde::Serialize;
 use std::time::Duration;
-use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize};
+use tauri::{Emitter, Manager, PhysicalPosition};
 
 /// Right after Thoát the program may report itself once more while windows rearrange.
 const EXIT_GRACE_MS: i64 = 1500;
@@ -337,7 +337,7 @@ fn present_wall<P: Serialize + Clone>(state: &Shared, fg: &Foreground, event: &s
     {
         let (x, y, w, h) = platform::monitor_rect(fg.hwnd);
         let _ = window.set_position(PhysicalPosition::new(x, y));
-        let _ = window.set_size(PhysicalSize::new(w as u32, h as u32));
+        let _ = window.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
         let _ = window.set_always_on_top(true);
         let _ = window.show();
         let _ = window.emit_to("warning", event, payload);
@@ -728,7 +728,10 @@ fn present_hud(state: &Shared, view: &HudView) {
     let x = ax + aw - w - margin;
     // Messages rise from the tray; what belongs to a visit hangs from the top.
     let y = if matches!(view, HudView::Notice { .. }) { ay + ah - h - margin } else { ay + margin };
-    let _ = window.set_size(PhysicalSize::new(w as u32, h as u32));
+    #[cfg(not(target_os = "linux"))]
+    let _ = window.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
+    #[cfg(target_os = "linux")]
+    platform::fit_window(&window, view.size());
     let _ = window.set_position(PhysicalPosition::new(x, y));
     let _ = window.emit_to("toast", "hud:show", view);
     #[cfg(windows)]

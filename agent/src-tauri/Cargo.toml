@@ -59,6 +59,8 @@ features = [
 # Pure-Rust secret service client (zbus); without a backend feature keyring silently falls back to a mock store.
 keyring = { version = "3", features = ["async-secret-service", "crypto-rust", "async-io"] }
 x11rb = { version = "0.13", features = ["screensaver", "randr"] }
+# The version Tauri itself uses: exact size of the small window.
+gtk = "0.18"
 # Local WebSocket for browsers that cannot use native messaging (snaps).
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

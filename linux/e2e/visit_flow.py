@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""A running visit on the desktop, in about half a minute: pill, milestone, last seconds, time-up wall.
+"""A running visit on the desktop, in under a minute: pill, milestone, last seconds, time-up wall.
 
-    visit_flow.py --agent /path/to/debug/dopadam
+    visit_flow.py --agent /path/to/dopadam
 
-Needs a DEBUG build: only that one honours DOPADAM_VISIT_MINUTE_MS. The visit is written to the
-database, so the test does not depend on the layout of the warning. Same private GNOME Shell and
+The visit is written to the database, so the test does not depend on the layout of the warning. Same private GNOME Shell and
 work folder as core_flow.py; exit status 0 when every check passed.
 """
 import argparse
@@ -17,10 +16,6 @@ import time
 import agentctl
 import core_flow as c
 import probe
-
-MINUTE_MS = 14_000  # the one-minute mark comes 14 s before the end
-VISIT_S = 20
-
 
 def notice():
     return next((w for w in c.windows() if w["title"] == c.NOTICE_TITLE), None)
@@ -35,6 +30,16 @@ def corner(w):
     return w["above"] and r["y"] <= 64 and abs(1280 - (r["x"] + r["width"]) - 16) <= 4
 
 
+def end_in(run, seconds):
+    """Moves the end of the running visit; returns the new end in seconds since the epoch."""
+    ends = time.time() + seconds
+    db = sqlite3.connect(os.path.join(run.data, "dopadam.db"), timeout=5)
+    db.execute("UPDATE allow_windows SET expires_at = ?", (int(ends * 1000),))
+    db.commit()
+    db.close()
+    return ends
+
+
 def flow(run):
     agentctl.seed(run.data, {c.TARGET_EXE: "entertainment"}, kv={"onboarded": "1"})
     ends = int(time.time() * 1000) + 90_000
@@ -44,8 +49,7 @@ def flow(run):
     db.close()
     run.target = agentctl.start_program([c.TARGET_EXE], os.path.join(run.dir, "target.log"))
     c.need("target program comes to the front", c.wait_for(lambda: (w := c.target()) and w["focused"], 10))
-    run.agent = agentctl.start(run.args.agent, run.data, os.path.join(run.dir, "agent.log"),
-                               extra_env={"DOPADAM_VISIT_MINUTE_MS": MINUTE_MS})
+    run.agent = agentctl.start(run.args.agent, run.data, os.path.join(run.dir, "agent.log"))
     n = c.wait_for(notice, 12)
     c.need("the timer pill shows while the visit runs", n)
     time.sleep(1.5)
@@ -55,17 +59,14 @@ def flow(run):
     c.check("the pill sits in the top-right corner, above", n and corner(n), str(n))
     c.check("the program keeps the keyboard", c.target()["focused"] and not n["focused"])
 
-    # Nearly over: the milestone, then the last seconds.
-    ends = int(time.time() * 1000) + VISIT_S * 1000
-    db = sqlite3.connect(os.path.join(run.data, "dopadam.db"), timeout=5)
-    db.execute("UPDATE allow_windows SET expires_at = ?", (ends,))
-    db.commit()
-    db.close()
-    left = lambda: ends / 1000 - time.time()
-    b = c.wait_for(lambda: (w := notice()) and size(w)[0] == 380 and w, left() - 10)
+    # The one-minute mark, then the last seconds.
+    end_in(run, 62)
+    b = c.wait_for(lambda: (w := notice()) and size(w) == (380, 130) and w, 6)
     time.sleep(1)
     run.shot("milestone")
-    c.check("a banner announces the last minute", b and corner(notice()), str(b))
+    c.check("a banner announces the last minute", b and corner(notice()), str(notice()))
+    ends = end_in(run, 13)
+    left = lambda: ends - time.time()
     f = c.wait_for(lambda: (w := notice()) and size(w) == (420, 300) and w, left() - 5)
     time.sleep(1)
     run.shot("last-seconds")
@@ -75,7 +76,7 @@ def flow(run):
     run.shot("cracks")
 
     before = run.event_count()
-    w = c.wait_for(c.warning_ready, left() + 5, 0.05)
+    w = c.wait_for(c.warning_ready, max(0, left()) + 5, 0.05)
     c.need("the time-up wall comes when the time is over", w)
     c.check("it comes on time", left() > -2.5, f"{-left():.1f} s late")
     time.sleep(0.5)

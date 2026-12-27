@@ -74,7 +74,9 @@ const TIME_UP_LINES: [&str; 6] = [
 ];
 
 pub fn time_up_line(minutes: i64, seed: i64) -> String {
-    TIME_UP_LINES[seed.rem_euclid(TIME_UP_LINES.len() as i64) as usize].replace("{}", &minutes.to_string())
+    // A visit of unknown length gets a line without a number.
+    let lines: Vec<&str> = TIME_UP_LINES.into_iter().filter(|l| minutes > 0 || !l.contains("{}")).collect();
+    lines[seed.rem_euclid(lines.len() as i64) as usize].replace("{}", &minutes.to_string())
 }
 
 impl Visit {
@@ -180,6 +182,7 @@ mod tests {
     fn every_line_is_complete() {
         for seed in -3..9 {
             assert!(!time_up_line(5, seed).contains('{'));
+            assert!(!time_up_line(0, seed).contains('0'));
         }
     }
 }

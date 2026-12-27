@@ -135,10 +135,12 @@ select {
   transition: opacity var(--t-page) var(--ease-out), transform var(--t-page) var(--ease-out);
 }
 .layer[data-phase="right"] { opacity: 0; transform: translateX(16px); }
+/* Back: the page shrinks and thins out over the one behind it, as on the phone. */
+.layer[data-phase="shrink"] { opacity: 0; transform: scale(0.88); border-radius: 28px; }
 .layer[data-phase="recede"] { opacity: 0; transform: scale(0.985); }
 .layer[data-phase="below"] { opacity: 0; transform: translateY(6px); }
 .layer[data-phase="gone"] { opacity: 0; }
-.layers > .layer:is([data-phase="recede"], [data-phase="gone"], [data-phase="right"]) { pointer-events: none; transition-duration: var(--t-small); }
+.layers > .layer:is([data-phase="recede"], [data-phase="gone"], [data-phase="right"], [data-phase="shrink"]) { pointer-events: none; transition-duration: var(--t-small); }
 .layers.pages { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
 .layers.pages > .layer { overflow-y: auto; overflow-x: hidden; min-height: 0; }
 .layers.swap { align-items: start; }
@@ -213,7 +215,7 @@ select {
 .items > li + li, li.item-row + li.item-row { border-top: 1px solid rgb(38 73 87 / 0.7); }
 .item-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; min-width: 0; }
 .item-name { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; line-height: 1.35; }
-.item-row select { width: 138px; flex: none; }
+.item-row select { width: 158px; flex: none; }
 .avatar { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; color: var(--dd-foam); }
 .delay { display: flex; align-items: center; gap: 6px; }
 .delay-input { width: 64px; }
@@ -370,4 +372,4 @@ code { background: var(--dd-surface-raised); padding: 1px 6px; border-radius: va
 }
 :root[data-motion="off"] .layer[data-phase] { transform: none; }
 :root[data-motion="off"] button:active { transform: none; }
-.layer[data-phase="right"] { z-index: 1; }
+.layer:is([data-phase="right"], [data-phase="shrink"]) { z-index: 1; }

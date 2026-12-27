@@ -60,7 +60,7 @@ describe("routes", () => {
   it("crosses deeper and back in opposite directions", () => {
     const me = (depth: number) => ({ group: "me", depth });
     expect(layerPhases(me(0), me(1))).toEqual({ enter: "right", leave: "recede" });
-    expect(layerPhases(me(1), me(0))).toEqual({ enter: "recede", leave: "right" });
+    expect(layerPhases(me(1), me(0))).toEqual({ enter: "recede", leave: "shrink" });
     expect(layerPhases(me(1), { group: "dam", depth: 0 })).toEqual({ enter: "below", leave: "gone" });
   });
 });

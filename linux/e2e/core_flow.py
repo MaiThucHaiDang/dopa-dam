@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Scripted end-to-end run of the DopaDam warning flow in a private headless GNOME Shell.
 
-    core_flow.py --agent /path/to/dopadam [--quick] [--keep-session] [--reuse-session]
+    core_flow.py --agent /path/to/dopadam [--keep-session] [--reuse-session]
     (or set DOPADAM_AGENT_BIN instead of --agent)
 
 Exit status 0 when every check passed, 1 otherwise. Screenshots and logs go to
 <work dir>/runs/<timestamp>/ (work dir: DOPADAM_E2E_DIR or <repo>/.toolchain/e2e-run).
 
-The clicks use fixed positions measured on the 1280x800 virtual monitor; a pixel check on the
-Thoát button stops the run with a clear message if the warning layout has moved.
+The clicks are measured from the Thoát button, found by its colour on the 1280x800 virtual monitor;
+the run stops with a clear message when it is not there.
 """
 import argparse
 import os
@@ -30,13 +30,14 @@ NOTICE_TITLE = "DopaDam – thông báo"
 TARGET_EXE = "gnome-calculator"
 TARGET_CLASS = "org.gnome.Calculator"
 
-# Positions on the warning (1280x800) for the "choice" step without and with the allow options.
-THOAT = (420, 359)
-VAO = (438, 514)
-ALTERNATIVE_LINK = (462, 454)
-FIVE_MINUTES = (402, 585)
-FIRST_ACTIVITY = (435, 293)  # "alternative" step
-START_ACTIVITY = (418, 444)
+# Positions on the warning (1280x800). The question above Thoát takes one or two lines, so Thoát is found by its
+# colour and everything below it is measured from its middle.
+THOAT_X = 640  # a column inside the button that crosses no text
+ALTERNATIVE_LINK = (450, 84)
+VAO = (428, 142)
+FIVE_MINUTES = (398, 210)
+FIRST_ACTIVITY = (427, 292)  # "alternative" step, absolute: its heading is always one line
+START_ACTIVITY = (406, 432)
 
 results = []
 
@@ -93,6 +94,7 @@ class Run:
         self.agent = None
         self.target = None
         self.shot_no = 0
+        self.exit_y = 0
 
     def shot(self, name):
         self.shot_no += 1
@@ -131,27 +133,34 @@ class Run:
         self.agent = None
 
     def layout_ok(self, timeout=8):
-        """Seconds until the Thoát button is painted where the clicks expect it (teal pixels), or None."""
-        try:
-            from PIL import Image
-        except ImportError:
-            time.sleep(2)
-            return 2.0
+        """Finds Thoát (the accent-coloured block). Seconds until it is painted, or None."""
+        from PIL import Image
         start = time.time()
         while time.time() - start < timeout:
             path = os.path.join(self.dir, "layout-probe.png")
             probe.call("screenshot", path=path)
-            r, g, b = Image.open(path).convert("RGB").getpixel((THOAT[0], THOAT[1] - 16))
-            if g > 140 and b > 120 and r < 140:
+            image = Image.open(path).convert("RGB")
+            rows = [y for y in range(200, 640) if self.accent(image.getpixel((THOAT_X, y)))]
+            if 40 <= len(rows) <= 90 and rows[-1] - rows[0] == len(rows) - 1:
+                self.exit_y = (rows[0] + rows[-1]) // 2
                 return time.time() - start
             time.sleep(0.1)
         self.shot("layout-wrong")
         return None
 
+    @staticmethod
+    def accent(pixel):
+        r, g, b = pixel
+        return g > 180 and b > 200 and r < 110
+
+    def click(self, place):
+        """Clicks a place given relative to the middle of Thoát."""
+        probe.call("click", x=place[0], y=self.exit_y + place[1])
+
     # ---- the flow ----
 
     def run(self):
-        agentctl.seed(self.data, {TARGET_EXE: "entertainment"})
+        agentctl.seed(self.data, {TARGET_EXE: "entertainment"}, kv={"onboarded": "1"})
         self.target = agentctl.start_program([TARGET_EXE], os.path.join(self.dir, "target.log"))
         t = wait_for(lambda: (w := target()) and w["focused"] and w, 10)
         need("target program comes to the front", t)
@@ -174,7 +183,7 @@ class Run:
         check("event recorded for the program", ev and ev[0] == TARGET_EXE and ev[1] is None, str(ev))
 
         # 2. Vào is locked during the countdown.
-        probe.call("click", x=VAO[0], y=VAO[1])
+        self.click(VAO)
         time.sleep(0.6)
         self.shot("locked-vao-clicked")
         ev = self.last_event()
@@ -211,10 +220,11 @@ class Run:
         self.shot("countdown-running")
         wait_s = ev[4] - (time.time() * 1000 - ev[5]) / 1000 + 0.8
         time.sleep(max(0, wait_s))
-        probe.call("click", x=VAO[0], y=VAO[1])
+        need("Thoát is found on the third warning", self.layout_ok() is not None)
+        self.click(VAO)
         time.sleep(0.8)
         self.shot("vao-options")
-        probe.call("click", x=FIVE_MINUTES[0], y=FIVE_MINUTES[1])
+        self.click(FIVE_MINUTES)
         gone = wait_for(lambda: warning() is None, 5)
         t = wait_for(lambda: (w := target()) and w["focused"] and w, 5)
         self.shot("after-vao")
@@ -226,38 +236,18 @@ class Run:
         time.sleep(2)
         check("no warning while the allow window runs", warning() is None)
 
-        if not self.args.quick:
-            # 6. "Còn 1 phút" notice, then the warning when the allow window ends.
-            db = sqlite3.connect(os.path.join(self.data, "dopadam.db"), timeout=5)
-            db.execute("UPDATE allow_windows SET expires_at = ?", (int(time.time() * 1000) + 63_000,))
-            db.commit()
-            db.close()
-            n = wait_for(lambda: next((w for w in windows() if w["title"] == NOTICE_TITLE), None), 10, 0.3)
-            self.shot("one-minute-notice")
-            check("'Còn 1 phút' notice shows", n, str(n))
-            if n:
-                time.sleep(1.0)  # Mutter focuses a new window; the extension gives the focus back
-                n = next((w for w in windows() if w["title"] == NOTICE_TITLE), None) or n
-                t = target()
-                self.shot("one-minute-notice-settled")
-                r = n["rect"]
-                check("the notice does not take the keyboard focus", not n["focused"], str(n))
-                check("the program the user is typing in keeps the focus", t and t["focused"], str(t))
-                check("the notice sits in the top-right corner, above", n["above"] and r["y"] <= 64
-                      and 1280 - (r["x"] + r["width"]) <= 48 and r["x"] > 640, str(r))
-            w = wait_for(warning_ready, 75, 0.5)
-            need("warning returns when the allow window ends", w)
-        else:
-            probe.call("activate", id=target()["id"])
-            db = sqlite3.connect(os.path.join(self.data, "dopadam.db"), timeout=5)
-            db.execute("DELETE FROM allow_windows")
-            db.commit()
-            db.close()
-            w = wait_for(warning_ready, 8)
-            need("warning returns once the allow window is gone", w)
+        # 6. The end of a visit belongs to visit_flow.py; here the window simply disappears.
+        probe.call("activate", id=target()["id"])
+        db = sqlite3.connect(os.path.join(self.data, "dopadam.db"), timeout=5)
+        db.execute("DELETE FROM allow_windows")
+        db.commit()
+        db.close()
+        w = wait_for(warning_ready, 8)
+        need("warning returns once the allow window is gone", w)
 
         # 7. Làm việc khác.
-        probe.call("click", x=ALTERNATIVE_LINK[0], y=ALTERNATIVE_LINK[1])
+        need("Thoát is found before 'Làm việc khác'", self.layout_ok() is not None)
+        self.click(ALTERNATIVE_LINK)
         time.sleep(0.6)
         probe.call("click", x=FIRST_ACTIVITY[0], y=FIRST_ACTIVITY[1])
         time.sleep(0.3)
@@ -321,7 +311,6 @@ class Run:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--agent", default=os.environ.get("DOPADAM_AGENT_BIN"), help="agent binary (or DOPADAM_AGENT_BIN)")
-    ap.add_argument("--quick", action="store_true", help="skip the ~70 s allow-window expiry and notice check")
     ap.add_argument("--reuse-session", action="store_true", help="use a session already started with session.sh")
     ap.add_argument("--keep-session", action="store_true", help="leave the Shell running afterwards")
     args = ap.parse_args()

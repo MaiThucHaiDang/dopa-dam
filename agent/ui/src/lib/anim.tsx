@@ -8,12 +8,12 @@ export const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 const LEAVE_MS = 280;
 export const COUNT_MS = 400;
 
-export type Phase = "in" | "right" | "recede" | "below" | "gone";
+export type Phase = "in" | "right" | "shrink" | "recede" | "below" | "gone";
 
-/** How the new and the old layer cross: deeper slides over, back comes forward again, anything else rises. */
+/** How the new and the old layer cross: deeper slides over, back shrinks away over the page behind, anything else rises. */
 export function layerPhases(from: { group: string; depth: number }, to: { group: string; depth: number }): { enter: Phase; leave: Phase } {
   if (from.group === to.group && to.depth > from.depth) return { enter: "right", leave: "recede" };
-  if (from.group === to.group && to.depth < from.depth) return { enter: "recede", leave: "right" };
+  if (from.group === to.group && to.depth < from.depth) return { enter: "recede", leave: "shrink" };
   return { enter: "below", leave: "gone" };
 }
 

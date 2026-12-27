@@ -18,6 +18,7 @@ as the program to block, and a built agent binary. `python3-pil` is optional (us
 | `probe.py` | Client for the probe, as a library or command: `./probe.py windows`, `./probe.py screenshot out.png`, `./probe.py key Escape`, `./probe.py click 343 539`, `./probe.py ext info dopadam@dang`. |
 | `agentctl.py` | Seeds an agent data folder (the schema is read from `agent/src-tauri/src/db.rs`; programs are tagged by inserting `tag_rules` rows) and starts the agent or another program inside the session. |
 | `core_flow.py` | The scripted run. Exit status 0 when every check passed, 1 otherwise. |
+| `visit_flow.py` | A running visit until the time-up wall. |
 | `x11_flow.py` | The same kind of run for the agent's X11 path (Xwayland, DopaDam extension disabled): the warning must be focused every time it shows, not only the first time. |
 
 ## Running the scripted flow
@@ -25,24 +26,25 @@ as the program to block, and a built agent binary. `python3-pil` is optional (us
 ```sh
 cd linux/e2e
 ./core_flow.py --agent /path/to/dopadam          # or: DOPADAM_AGENT_BIN=/path/to/dopadam ./core_flow.py
-./core_flow.py --agent /path/to/dopadam --quick  # skips the ~70 s wait for the end of an allow window
+./visit_flow.py --agent /path/to/dopadam  # a running visit: timer window, one-minute banner, last seconds, time-up wall
 ```
 
 It starts the Shell, opens Calculator, tags it as entertainment and starts the agent (`--hidden`, own data folder,
 `DOPADAM_NO_AUTOSTART=1`, `DOPADAM_QUIET=1`), then checks: the extension connects; the warning appears over the program
 that is already in front, focused, above and full screen; Vào stays locked during the countdown; Enter and Esc close the
-warning and minimise the program; Vào + "5 phút" lets the program through and records the allow window; the "Còn 1 phút"
-notice and the warning at the end of the allow window; "Làm việc khác"; the extension reconnects after the agent
-restarts; re-opening the program 0.5 s after Thoát; closing the warned program while the warning is up. With the full run it also
-checks the "Còn 1 phút" notice: top-right corner of the work area, above, and the program keeps the keyboard focus. The Shell is
-stopped at the end (`--keep-session` leaves it running, `--reuse-session` uses one started with `session.sh start`).
+warning and minimise the program; Vào + "5 phút" lets the program through and records the allow window; the warning is
+back once that window is gone; "Làm việc khác"; the extension reconnects after the agent restarts; re-opening the program
+0.5 s after Thoát; closing the warned program while the warning is up. The Shell is stopped at the end (`--keep-session`
+leaves it running, `--reuse-session` uses one started with `session.sh start`).
+
+`visit_flow.py` checks the rest of a visit in under a minute: the timer pill (size, corner, never the keyboard), the
+one-minute banner, the last seconds, the time-up wall that puts the program away, and that this is no new opening.
 
 Screenshots, the agent's log and its data folder go to `<work>/runs/<timestamp>/`; the Shell's log is `<work>/shell.log`.
 `<work>` is `$DOPADAM_E2E_DIR`, default `<repo>/.toolchain/e2e-run` (git-ignored).
 
-The clicks use fixed positions on the 1280x800 virtual monitor. If the warning page changes its layout, the run stops
-at "warning is painted with the layout the clicks expect"; measure the new positions from a screenshot and update the
-constants at the top of `core_flow.py`.
+The clicks are measured from the Thoát button, which is found by its colour. If the warning page changes its layout,
+measure the new offsets from a screenshot and update the constants at the top of `core_flow.py`.
 
 ## Exploring by hand
 

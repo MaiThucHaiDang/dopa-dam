@@ -304,6 +304,19 @@ fn send_shell(message: String) -> bool {
     model().shell.as_ref().is_some_and(|s| s.tx.send(message).is_ok())
 }
 
+/// Gives a fixed-size window exactly this logical size. GTK makes a window that cannot be resized at
+/// least 200 x 200 unless its content asks for less.
+pub fn fit_window(window: &tauri::WebviewWindow, (width, height): (f64, f64)) {
+    use gtk::prelude::{GtkWindowExt, WidgetExt};
+    let target = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        if let Ok(w) = target.gtk_window() {
+            w.set_size_request(width as i32, height as i32);
+            w.resize(width as i32, height as i32);
+        }
+    });
+}
+
 /// Asks the shell extension to find the agent's own window by pid and title, keep it above the
 /// others and optionally focus it. False when no shell extension is connected.
 pub fn raise_own_window(title: &str, above: bool, activate: bool) -> bool {
