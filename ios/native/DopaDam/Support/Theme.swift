@@ -2,16 +2,16 @@ import SwiftUI
 
 /// Dark theme values copied from shared/design-tokens/tokens.json (color, fontSize, radius, space).
 enum Theme {
-    static let bg = Color(hex: 0x0F1114)
-    static let surface = Color(hex: 0x171A1F)
-    static let surfaceRaised = Color(hex: 0x1F232A)
-    static let border = Color(hex: 0x2E333B)
-    static let text = Color(hex: 0xF3EFE6)
-    static let textMuted = Color(hex: 0xB0ACA3)
-    static let textFaint = Color(hex: 0x8C8981)
-    static let accent = Color(hex: 0x5BB5A8)
-    static let accentText = Color(hex: 0x0F1114)
-    static let accentSoft = Color(hex: 0x1B3531)
+    static let bg = Color(hex: 0x07141B)
+    static let surface = Color(hex: 0x0E222C)
+    static let surfaceRaised = Color(hex: 0x16313E)
+    static let border = Color(hex: 0x264957)
+    static let text = Color(hex: 0xEEF8FB)
+    static let textMuted = Color(hex: 0xA9C3CD)
+    static let textFaint = Color(hex: 0x83A0AC)
+    static let accent = Color(hex: 0x46CBEA)
+    static let accentText = Color(hex: 0x04202A)
+    static let accentSoft = Color(hex: 0x0F3E4F)
 
     enum FontSize {
         static let small: CGFloat = 14

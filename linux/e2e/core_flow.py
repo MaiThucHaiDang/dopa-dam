@@ -31,12 +31,12 @@ TARGET_EXE = "gnome-calculator"
 TARGET_CLASS = "org.gnome.Calculator"
 
 # Positions on the warning (1280x800) for the "choice" step without and with the allow options.
-THOAT = (393, 391)
-VAO = (343, 539)
-ALTERNATIVE_LINK = (390, 482)
-FIVE_MINUTES = (330, 575)  # after Vào was clicked, the content moves up
-FIRST_ACTIVITY = (362, 332)  # "alternative" step
-START_ACTIVITY = (345, 484)
+THOAT = (420, 359)
+VAO = (438, 514)
+ALTERNATIVE_LINK = (462, 454)
+FIVE_MINUTES = (402, 585)
+FIRST_ACTIVITY = (435, 293)  # "alternative" step
+START_ACTIVITY = (418, 444)
 
 results = []
 

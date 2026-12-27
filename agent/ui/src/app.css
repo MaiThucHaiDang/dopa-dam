@@ -559,3 +559,13 @@ code {
 .enter-area > .row {
   width: 100%;
 }
+
+/* WebKitGTK paints a native grey box over the theme otherwise. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background: var(--dd-surface-raised)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23A9C3CD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L6 6l4.500-4.500'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+}
