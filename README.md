@@ -8,7 +8,7 @@ DopaDam chen một khoảng dừng ngắn giữa cú bấm vô thức và nội 
 
 ## Tải về
 
-Bộ cài sẵn cho mọi nền tảng nằm ở [Releases](https://github.com/MaiThucHaiDang/dopa-dam/releases): bộ cài Windows, gói `.deb` và AppImage cho Linux, extension trình duyệt (`.zip`), APK Android (bản debug) và file `.ipa` chưa ký cho iPhone. Trang release ghi file nào dành cho thiết bị nào và cách cài. Mỗi tag `v*` được workflow `release.yml` build và test lại từ đầu trước khi phát hành.
+Bộ cài sẵn cho mọi nền tảng nằm ở [Releases](https://github.com/MaiThucHaiDang/dopa-dam/releases): bộ cài Windows, gói `.deb` và AppImage cho Linux, extension trình duyệt (`.zip`), APK Android và file `.ipa` chưa ký cho iPhone. Trang release ghi file nào dành cho thiết bị nào và cách cài. Mỗi tag `v*` được workflow `release.yml` build và test lại từ đầu trước khi phát hành.
 
 ## Tính năng thêm ngoài phần chặn
 
@@ -88,7 +88,7 @@ python agent\e2e\desktop_test.py             # bật cảnh báo thật trên No
 
 ## Agent Linux (GNOME)
 
-Đã kiểm chứng trên Ubuntu 26.04: agent build được, `cargo test` và `cargo clippy` qua, chương trình khởi động và trả lời đúng qua socket. Chưa kiểm chứng: đóng gói `.deb`/AppImage, cửa sổ cảnh báo và việc theo dõi cửa sổ trên phiên GNOME/X11 thật (xem [docs/nghiem-thu.md](docs/nghiem-thu.md)).
+Đã kiểm chứng trên Ubuntu 26.04 trong một phiên GNOME Shell 50 riêng, không màn hình. Những gì còn phải thử trên phiên đăng nhập thật nằm trong [docs/nghiem-thu.md](docs/nghiem-thu.md).
 
 Cần các gói hệ thống để build (Ubuntu/Debian), cùng Rust (rustup) và Node.js:
 
@@ -102,7 +102,7 @@ npm install
 npx tauri build          # build giao diện + Rust bản release + gói .deb và AppImage
 ```
 
-Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_0.1.0_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
+Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_0.2.0_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
 
 **Tiện ích GNOME Shell.** Trên GNOME dùng Wayland, agent không tự biết cửa sổ nào ở phía trước, không thu nhỏ được cửa sổ khác và không đặt cảnh báo lên trên được; tiện ích làm ba việc này qua socket `$XDG_RUNTIME_DIR/dopadam-agent.sock`. Trên phiên X11 agent tự theo dõi cửa sổ, không cần tiện ích.
 
@@ -116,7 +116,7 @@ gnome-extensions enable dopadam@dang
 
 Không có tiện ích lẫn X11 (ví dụ Wayland trên KDE hay Sway) thì agent vẫn chạy nhưng không canh được chương trình trên máy tính; trang web vẫn được extension canh.
 
-**Extension trình duyệt.** Build extension như mục Extension Edge, rồi mở `chrome://extensions` (hoặc `edge://extensions`, `brave://extensions`), bật chế độ nhà phát triển, "Load unpacked" thư mục `extension/dist`. Agent đăng ký cầu nối cho Edge, Chrome, Chromium và Brave khi thư mục cấu hình của chúng có trong `~/.config`. Trình duyệt cài bằng snap không khởi động được cầu nối bên ngoài snap nên extension ở đó chạy riêng.
+**Extension trình duyệt.** Build extension như mục Extension Edge, rồi mở `chrome://extensions` (hoặc `edge://extensions`, `brave://extensions`), bật chế độ nhà phát triển, "Load unpacked" thư mục `extension/dist`. Agent đăng ký cầu nối cho Edge, Chrome, Chromium và Brave khi thư mục cấu hình của chúng có trong `~/.config`. Trình duyệt cài bằng snap (Brave, Chromium trên Ubuntu) không khởi động được cầu nối bên ngoài snap; ở đó extension tự nối với agent qua WebSocket trên `127.0.0.1:47653`, không cần đăng ký gì. Hãy để thư mục extension trong thư mục nhà và không đặt tên bắt đầu bằng dấu chấm, vì snap không đọc được chỗ khác.
 
 Kiểm tra cho người phát triển:
 

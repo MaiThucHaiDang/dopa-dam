@@ -231,12 +231,19 @@ Không có nguồn nào (`none`) thì agent vẫn chạy khay hệ thống, cài
 | agent → shell | `shell_activate` | `windowId`: bỏ thu nhỏ nếu cần và cho nhận focus |
 | agent → shell | `shell_raise` | `pid`, `title`, `above`, `activate`: tìm cửa sổ của tiến trình `pid` có tiêu đề đúng bằng `title` (chỉ dành cho cửa sổ cảnh báo và thông báo của chính agent; tiêu đề không bao giờ được gửi ngược lại). `above` bật thì giữ cửa sổ trên các cửa sổ khác, tắt thì bỏ; `activate` bật thì cho nhận focus. Chưa thấy cửa sổ thì tiện ích tìm tiếp tối đa 2 giây rồi bỏ qua |
 
-**Đăng ký cầu nối trình duyệt.** Agent ghi manifest native messaging vào thư mục cấu hình của Edge, Chrome, Chromium và Brave khi thư mục đó tồn tại dưới `~/.config`. Biến môi trường `DOPADAM_NO_HOST_REGISTER` (chỉ dùng cho kiểm thử tích hợp) làm agent bỏ bước này; trên Linux `with-agent.mjs` tự ghi manifest vào thư mục hồ sơ tạm của trình duyệt. Trình duyệt cài bằng snap không khởi động được chương trình bên ngoài snap, nên ở đó extension chạy riêng. Đóng gói bằng `.deb` và AppImage; tự chạy khi đăng nhập theo cơ chế của máy tính (không phải mục "Cùng Windows").
+**Đăng ký cầu nối trình duyệt.** Agent ghi manifest native messaging vào thư mục cấu hình của Edge, Chrome, Chromium và Brave khi thư mục đó tồn tại dưới `~/.config`. Biến môi trường `DOPADAM_NO_HOST_REGISTER` (chỉ dùng cho kiểm thử tích hợp) làm agent bỏ bước này; trên Linux `with-agent.mjs` tự ghi manifest vào thư mục hồ sơ tạm của trình duyệt. Trình duyệt cài bằng snap không khởi động được chương trình bên ngoài snap, nên dùng đường thứ hai dưới đây. Đóng gói bằng `.deb` và AppImage; tự chạy khi đăng nhập theo cơ chế của máy tính (không phải mục "Cùng Windows").
+
+**Cầu nối qua WebSocket (chỉ Linux).** Agent lắng nghe thêm ở `ws://127.0.0.1:47653/dopadam` (`agent/src-tauri/src/ws.rs`), cùng các tin nhắn như mục 3, mỗi khung văn bản là một đối tượng JSON. Extension luôn thử native messaging trước; chỉ khi đường đó đứt mà chưa nhận được tin nào, và máy chạy Linux, nó mới mở WebSocket. Extension gửi `ping` mỗi 20 giây để trình duyệt không dừng service worker.
+
+- Trang web không nối vào được: agent chỉ nhận `Origin` đúng bằng `chrome-extension://<ID của extension>`, và trình duyệt không cho trang web tự đặt `Origin`.
+- Người dùng khác trên cùng máy không nối vào được: agent tra cổng của bên gọi trong `/proc/net/tcp` và chỉ nhận tiến trình có cùng uid.
+- Chương trình khác của chính người dùng thì giả được `Origin`, giống như với Unix socket. Chương trình đó vốn đã sửa được thẳng cơ sở dữ liệu của DopaDam, nên không mất thêm gì.
+- Tin nhắn dành cho tiện ích GNOME Shell (`shell_hello`, `focus`, `idle`) bị bỏ qua trên đường này.
+- `DOPADAM_WS_PORT` đổi cổng của agent, `0` là tắt. Biến này chỉ dùng cho kiểm thử, vì extension luôn gọi cổng 47653.
 
 **Giới hạn đã biết.**
 
 - Wayland trên trình quản lý cửa sổ khác GNOME (KDE, Sway, Hyprland…) không có nguồn cửa sổ phía trước, nên desktop không được canh.
-- Trình duyệt cài bằng snap: không có cầu nối với agent, extension chạy riêng, không dùng chung bộ đếm.
 - Chương trình viết bằng ngôn ngữ thông dịch cùng mang một tên file (ví dụ `python3`), nên gán tag cho một chương trình sẽ gán cho tất cả.
 
 ## 7. iPhone

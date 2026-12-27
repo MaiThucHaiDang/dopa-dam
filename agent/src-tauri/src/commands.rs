@@ -377,7 +377,16 @@ pub fn toast_dismiss(state: State<'_, Shared>, open: Option<String>) {
 }
 
 pub fn show_main(state: &Shared, route: Option<&str>) {
-    if let Some(w) = state.app.get_webview_window("main") {
+    let app = state.app.clone();
+    let route = route.map(String::from);
+    // The main thread: the window may have to be created (Linux), and two quick calls must not both create it.
+    let _ = state.app.run_on_main_thread(move || {
+        let Some(w) = app.get_webview_window("main") else {
+            if let Err(e) = crate::build_main_window(&app, true, route.as_deref()) {
+                eprintln!("DopaDam: cannot open the main window: {e}");
+            }
+            return;
+        };
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -385,7 +394,7 @@ pub fn show_main(state: &Shared, route: Option<&str>) {
         if let Some(route) = route {
             let _ = w.emit_to("main", "navigate", route);
         }
-    }
+    });
 }
 
 /// Quitting the agent switches desktop protection off, so it gets the same confirmation as turning protection off.

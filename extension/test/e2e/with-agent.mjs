@@ -1,5 +1,5 @@
 // Integration test: the extension in a real Chromium-family browser talking to the real desktop agent
-// through native messaging. Windows: Edge + dopadam.exe + registry keys. Linux: Playwright's Chromium + the
+// through native messaging (or, with DOPADAM_E2E_BRIDGE=ws, the agent's WebSocket). Windows: Edge + dopadam.exe + registry keys. Linux: Playwright's Chromium + the
 // Linux debug build, in a private headless GNOME Shell (see linux/e2e/README.md).
 //
 // Windows:  cd agent && npm run build:ui && cd src-tauri && cargo build
@@ -11,6 +11,10 @@
 //   DOPADAM_AGENT_BIN overrides the agent binary.
 //   DOPADAM_E2E_NO_SESSION=1 (CI, Linux): no private GNOME Shell; run under
 //   xvfb-run -a dbus-run-session -- node test/e2e/with-agent.mjs
+//   DOPADAM_E2E_BRIDGE=ws (Linux only): no native messaging manifest is written into the test profile, as for a
+//   browser installed as a snap, so the extension must use the agent's WebSocket on 127.0.0.1:47653. The port must
+//   be free, or the test would talk to the user's real agent. The scenarios are the same in both modes. Without
+//   the variable the agent gets DOPADAM_WS_PORT=0, so that run proves native messaging alone.
 //
 // The agent runs hidden with its own temporary data folder and does not register itself to start with the
 // system. Nothing of the real user's setup is touched:
@@ -29,7 +33,7 @@ import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { FAKE_WATCH_PAGE, LECTURE_HIDDEN, LECTURE_KEPT, LECTURE_NOTE } from "./fixtures.mjs";
+import { FAKE_WATCH_PAGE, LECTURE_HIDDEN, LECTURE_KEPT, LECTURE_NOTE, requireNoAgent } from "./fixtures.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const repo = resolve(root, "..");
@@ -48,6 +52,12 @@ if (!WIN && !LINUX) {
   console.error(`Unsupported platform: ${process.platform}`);
   process.exit(2);
 }
+const WS_BRIDGE = process.env.DOPADAM_E2E_BRIDGE === "ws";
+if (WS_BRIDGE && !LINUX) {
+  console.error("DOPADAM_E2E_BRIDGE=ws is for Linux only");
+  process.exit(2);
+}
+if (WS_BRIDGE) await requireNoAgent();
 const agentExe = WIN
   ? resolve(repo, "agent/src-tauri/target/debug/dopadam.exe")
   : (process.env.DOPADAM_AGENT_BIN ??
@@ -101,7 +111,12 @@ const YT_PORT = ytServer.address().port;
 const dataDir = mkdtempSync(join(tmpdir(), "dopadam-agent-"));
 const dbPath = join(dataDir, "dopadam.db");
 const agentLog = join(dataDir, "agent.log");
-const agentEnv = { DOPADAM_DATA_DIR: dataDir, DOPADAM_NO_AUTOSTART: "1", DOPADAM_QUIET: "1" };
+const agentEnv = {
+  DOPADAM_DATA_DIR: dataDir,
+  DOPADAM_NO_AUTOSTART: "1",
+  DOPADAM_QUIET: "1",
+  ...(!WS_BRIDGE && { DOPADAM_WS_PORT: "0" }),
+};
 
 // Linux: a private headless GNOME Shell gives the agent (a GTK app) a display without touching the user's session.
 const sessionSh = join(repo, "linux/e2e/session.sh");
@@ -204,7 +219,9 @@ const profile = mkdtempSync(join(tmpdir(), "dopadam-e2e-agent-"));
 // Linux: the browser looks for native messaging hosts in NativeMessagingHosts/ inside its user-data directory,
 // so the manifest goes into this throw-away profile, never into ~/.config.
 const browserHome = LINUX ? mkdtempSync(join(tmpdir(), "dopadam-e2e-home-")) : null;
-if (LINUX) {
+if (WS_BRIDGE) {
+  console.log("  skip  native messaging manifest not written: the extension has to use the WebSocket");
+} else if (LINUX) {
   mkdirSync(join(profile, "NativeMessagingHosts"), { recursive: true });
   writeFileSync(
     join(profile, "NativeMessagingHosts", `${HOST_NAME}.json`),

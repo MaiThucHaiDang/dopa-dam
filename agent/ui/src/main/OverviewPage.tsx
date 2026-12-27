@@ -92,6 +92,9 @@ export function OverviewPage() {
             Chưa có extension nào nối với agent. Mở trình duyệt có cài extension DopaDam để nối.
           </p>
         )}
+        {platform.os === "linux" && linked.length === 0 && !o.hostRegistered && (
+          <p className="muted">Trình duyệt cài bằng snap không cần đăng ký, chỉ cần cài extension.</p>
+        )}
         {mismatched.length > 0 && (
           <p className="notice">
             Có extension khác phiên bản (extension {mismatched[0].extVersion ?? "?"}, agent {o.version}). Hãy build lại cả

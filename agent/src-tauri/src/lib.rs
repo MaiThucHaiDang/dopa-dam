@@ -21,6 +21,8 @@ pub mod syncrun;
 pub mod syncstore;
 #[cfg(windows)]
 pub mod win;
+#[cfg(target_os = "linux")]
+pub mod ws;
 
 use state::{AppState, Shared};
 use std::time::Duration;
@@ -53,24 +55,43 @@ fn webview_args() -> String {
     args
 }
 
-fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()> {
-    let args = webview_args();
-    let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .additional_browser_args(&args)
+/// On Linux the main window exists only while it is open: its web process takes about 70 MB, and the agent spends nearly all
+/// its time in the tray. On Windows it is created once and hidden, because creating a WebView2 window from a synchronous
+/// command deadlocks.
+const MAIN_WINDOW_ON_DEMAND: bool = cfg!(target_os = "linux");
+
+/// Creates the main window; `route` is the page it opens on.
+pub fn build_main_window(app: &tauri::AppHandle, visible: bool, route: Option<&str>) -> tauri::Result<()> {
+    let url = match route {
+        Some(route) => format!("index.html#{route}"),
+        None => "index.html".to_string(),
+    };
+    let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App(url.into()))
+        .additional_browser_args(&webview_args())
         .title(platform::MAIN_TITLE)
         .inner_size(1040.0, 740.0)
         .min_inner_size(760.0, 560.0)
-        .visible(!start_hidden)
-        .focused(!start_hidden)
+        .visible(visible)
+        .focused(visible)
         .build()?;
-    // Closing the main window only hides it: the agent keeps guarding from the tray.
-    let main_handle = main.clone();
-    main.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
-            api.prevent_close();
-            let _ = main_handle.hide();
-        }
-    });
+    if !MAIN_WINDOW_ON_DEMAND {
+        // Closing the main window only hides it: the agent keeps guarding from the tray.
+        let main_handle = main.clone();
+        main.on_window_event(move |event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = main_handle.hide();
+            }
+        });
+    }
+    Ok(())
+}
+
+fn build_windows(app: &tauri::AppHandle, start_hidden: bool) -> tauri::Result<()> {
+    let args = webview_args();
+    if !(MAIN_WINDOW_ON_DEMAND && start_hidden) {
+        build_main_window(app, !start_hidden, None)?;
+    }
 
     let warning = WebviewWindowBuilder::new(app, "warning", WebviewUrl::App("index.html#/warning".into()))
         .additional_browser_args(&args)
@@ -222,6 +243,9 @@ pub fn run() {
                     let _ = tauri::async_runtime::spawn_blocking(move || guard::tick(&s)).await;
                 }
             });
+            // Browsers that cannot start a native messaging host (snaps) reach the agent over a local WebSocket.
+            #[cfg(target_os = "linux")]
+            tauri::async_runtime::spawn(ws::serve(state.clone()));
             tauri::async_runtime::spawn(pipe::serve(state));
             Ok(())
         })

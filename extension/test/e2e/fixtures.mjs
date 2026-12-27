@@ -34,3 +34,21 @@ export const LECTURE_HIDDEN = [
 export const LECTURE_KEPT = ["#player", "#title", "#comments"];
 
 export const LECTURE_NOTE = "Chế độ bài giảng của DopaDam: đã ẩn gợi ý.";
+
+/**
+ * Stops the test when something listens on the agent's WebSocket port (Linux): the test browser has no native host, so its
+ * extension would connect to the DopaDam the user really runs, and the scenarios would change that data.
+ */
+export async function requireNoAgent() {
+  if (process.platform !== "linux") return;
+  const port = 47653;
+  const { createServer } = await import("node:net");
+  const free = await new Promise((r) => {
+    const probe = createServer();
+    probe.once("error", () => r(false));
+    probe.listen(port, "127.0.0.1", () => probe.close(() => r(true)));
+  });
+  if (free) return;
+  console.error(`127.0.0.1:${port} is in use (a running DopaDam?): quit it first`);
+  process.exit(2);
+}

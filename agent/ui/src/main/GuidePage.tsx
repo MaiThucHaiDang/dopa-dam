@@ -114,7 +114,7 @@ function LinuxInstall({ platform, onChanged }: { platform: PlatformInfo; onChang
         <h2>Cài DopaDam trên Linux</h2>
         <ol className="steps">
           <li>
-            Cài file <code>.deb</code>: <code>sudo apt install ./DopaDam_0.1.0_amd64.deb</code>. Đây là lệnh duy nhất cần
+            Cài file <code>.deb</code>: <code>sudo apt install ./DopaDam_0.2.0_amd64.deb</code>. Đây là lệnh duy nhất cần
             gõ trong terminal.
           </li>
           <li>Mở DopaDam từ menu ứng dụng. Biểu tượng DopaDam hiện ở khay hệ thống.</li>
@@ -170,9 +170,8 @@ function LinuxInstall({ platform, onChanged }: { platform: PlatformInfo; onChang
         </ol>
         <p className="muted">
           Hỗ trợ Edge, Chrome, Chromium và Brave khi thư mục cấu hình của chúng có trong <code>~/.config</code>. Trình duyệt
-          cài bằng snap không khởi động được cầu nối bên ngoài snap, nên extension ở đó chạy riêng, không dùng chung bộ đếm
-          với agent; hãy dùng bản không đóng gói snap, hoặc gán tag Giải trí cho trình duyệt đó ở mục Chương trình. Dùng
-          nhiều profile thì cài extension ở từng profile.
+          cài bằng snap (ví dụ Brave trên Ubuntu) cũng dùng được: extension tự nối với DopaDam qua cổng nội bộ
+          127.0.0.1:47653, không cần đăng ký gì. Dùng nhiều profile thì cài extension ở từng profile.
         </p>
       </section>
     </>

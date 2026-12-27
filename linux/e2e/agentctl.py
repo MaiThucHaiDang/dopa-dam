@@ -61,6 +61,7 @@ def start(agent_bin, data_dir, log_path, hidden=True, extra_env=None):
         f"DOPADAM_DATA_DIR={data_dir}",
         "DOPADAM_NO_AUTOSTART=1",
         "DOPADAM_QUIET=1",
+        "DOPADAM_WS_PORT=0",  # no browser takes part; leaves the port to a real or other test agent
     ] + [f"{k}={v}" for k, v in (extra_env or {}).items()]
     cmd = [SESSION, "exec", "env", *env_args, agent_bin] + (["--hidden"] if hidden else [])
     log = open(log_path, "ab")

@@ -8,7 +8,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { FAKE_WATCH_PAGE, LECTURE_HIDDEN, LECTURE_KEPT, LECTURE_NOTE } from "./fixtures.mjs";
+import { FAKE_WATCH_PAGE, LECTURE_HIDDEN, LECTURE_KEPT, LECTURE_NOTE, requireNoAgent } from "./fixtures.mjs";
+
+await requireNoAgent();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const dist = join(root, "dist");

@@ -22,6 +22,12 @@ const NAV: { route: Route; label: string }[] = [
   { route: "/guide", label: "Hướng dẫn" },
 ];
 
+/** The page named in the window's address (index.html#/quit): the agent opens the window straight on it. */
+function initialRoute(): Route {
+  const wanted = window.location.hash.slice(1);
+  return wanted === "/quit" ? wanted : (NAV.find((n) => n.route === wanted)?.route ?? "/");
+}
+
 /** Increments whenever the agent reports a change, so pages reload their data. */
 const RefreshContext = createContext(0);
 export const useRefresh = () => useContext(RefreshContext);
@@ -30,18 +36,24 @@ const NavContext = createContext<(r: Route) => void>(() => undefined);
 export const useNavigate = () => useContext(NavContext);
 
 export function MainApp() {
-  const [route, setRoute] = useState<Route>("/");
+  const [route, setRoute] = useState<Route>(initialRoute);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
     const a = onEvent<null>("state-changed", () => setTick((t) => t + 1));
     const b = onEvent<string>("navigate", (r) => setRoute((r as Route) || "/"));
     // Counts and timers change with time even without an event.
-    const timer = setInterval(() => setTick((t) => t + 1), 30_000);
+    // Not while the window is hidden; it catches up when it is shown.
+    const refresh = () => {
+      if (!document.hidden) setTick((t) => t + 1);
+    };
+    const timer = setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       void a.then((f) => f());
       void b.then((f) => f());
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 
