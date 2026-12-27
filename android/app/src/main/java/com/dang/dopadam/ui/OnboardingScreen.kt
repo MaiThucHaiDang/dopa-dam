@@ -1,6 +1,11 @@
 // First start: what the dam is, what it guards, how much water a day, and the permissions it needs.
 package com.dang.dopadam.ui
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
@@ -120,7 +125,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                 else -> Step("Mời người gác vào vị trí", "Thiếu bước đầu thì tường không rơi được. Hai bước sau giữ cho máy không tự tắt DopaDam.") { PermissionSteps() }
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).background(Tokens.Bg).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.BottomCenter).background(Tokens.Bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                 for (i in 0 until STEPS) {
                     Box(Modifier.height(7.dp).width(if (i == step) 24.dp else 7.dp).clip(CircleShape).background(if (i <= step) Tokens.Accent else Tokens.Border))
@@ -137,7 +142,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
 
 @Composable
 private fun Step(title: String, detail: String, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
-    val base = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp).padding(top = 26.dp, bottom = 150.dp)
+    val base = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp).padding(top = 26.dp, bottom = 164.dp)
     Column(if (scroll) base.verticalScroll(rememberScrollState()) else base, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = MaterialTheme.typography.displaySmall)
         Text(detail, color = Tokens.TextMuted, style = MaterialTheme.typography.bodyMedium)

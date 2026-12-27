@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        requestedRoute = routeOf(intent)
+        if (savedInstanceState == null) requestedRoute = routeOf(intent)
         if (savedInstanceState == null) timeUp = timeUpOf(intent)
         // Not after a rotation: the activity is recreated with the intent it already handled.
         if (savedInstanceState == null) handleAuthCallback(intent)

@@ -138,6 +138,9 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
 
     // ---- Warnings -------------------------------------------------------------
 
+    /** Drops a warning nobody answered because the same one is asked again. */
+    suspend fun forgetWarning(id: String) = mutex.withLock { db.events().deleteUndecided(id) }
+
     suspend fun recordWarning(id: String, obj: String, tag: String, now: Long): Pair<InterceptEventEntity, WarningPlan> =
         mutex.withLock {
             val settings = settings()

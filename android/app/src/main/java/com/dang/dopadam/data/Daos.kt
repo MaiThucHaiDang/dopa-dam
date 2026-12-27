@@ -50,6 +50,9 @@ interface SettingsDao {
 
 @Dao
 interface EventDao {
+    @Query("DELETE FROM intercept_events WHERE id = :id AND decision IS NULL")
+    suspend fun deleteUndecided(id: String)
+
     @Query("SELECT shownAt FROM intercept_events WHERE shownAt > :since")
     suspend fun shownSince(since: Long): List<Long>
 

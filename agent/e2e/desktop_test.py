@@ -149,7 +149,7 @@ def client_rect(hwnd):
     return p.x, p.y, r.right, r.bottom
 
 
-def agent_windows(pid):
+def agent_windows(pid, all_sizes=False):
     found = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -158,7 +158,7 @@ def agent_windows(pid):
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
         if owner.value == pid and user32.IsWindowVisible(hwnd):
             x, y, w, h = client_rect(hwnd)
-            if w > 100 and h > 40:
+            if all_sizes or (w > 100 and h > 40):
                 found.append((x, y, w, h))
         return True
 
@@ -191,7 +191,11 @@ def visit_flow(agent, db, shot):
         return ends
 
     def pill_shows(want, what, timeout):
-        wait(lambda: (r := small()) and (r[2], r[3]) == size(*want), f"{what} {size(*want)}, have {small()}", timeout)
+        try:
+            wait(lambda: (r := small()) and (r[2], r[3]) == size(*want), f"{what} {size(*want)}", timeout)
+        except Exception as e:
+            snap("missing-" + what.replace(" ", "-"))
+            raise AssertionError(f"{e}; visible windows of the agent: {agent_windows(agent.pid, all_sizes=True)}") from e
 
     def corner():
         x, y, w, _ = small()

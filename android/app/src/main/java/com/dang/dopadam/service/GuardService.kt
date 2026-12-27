@@ -80,6 +80,8 @@ class GuardService : AccessibilityService() {
     private var locked = false
     /** The app just left reported itself again during the grace: opened anew, or only a last word? */
     private var returned: String? = null
+    /** App and event of a wall that went away with the screen. */
+    private var unanswered: Pair<String, String>? = null
 
     private var overlay: WarningOverlay? = null
     private var overlayObj: String? = null
@@ -95,7 +97,8 @@ class GuardService : AccessibilityService() {
                 Intent.ACTION_SCREEN_OFF -> {
                     flushUsage(now)
                     screenOn = false
-                    overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
+                    // Nobody answered yet: the same question comes back with the screen, not a new one.
+                    overlayObj?.let { obj -> overlayEventId?.let { unanswered = obj to it } }
                     dismissOverlay()
                 }
                 Intent.ACTION_SCREEN_ON -> {
@@ -262,11 +265,24 @@ class GuardService : AccessibilityService() {
             current = next
             next?.let { tracker.enter(it.obj, now) }
             if (overlay != null && next?.obj != overlayObj) {
-                // Left the warning with a system gesture instead of a button: counts as Thoát.
-                overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
-                dismissOverlay()
+                handler.removeCallbacks(checkLeft)
+                handler.postDelayed(checkLeft, LEFT_MS)
             }
         }
+        evaluate(now)
+        // The timer belongs to the app it counts for: it goes with it, not a second later.
+        if (session.obj != null && session.obj != current?.obj) session.hide()
+    }
+
+    /**
+     * The warning was left with a system gesture instead of a button: counts as Thoát. Not at once, because an app that
+     * is just starting may show the home screen for an instant between two of its screens.
+     */
+    private val checkLeft = Runnable {
+        if (overlay == null || current?.obj == overlayObj) return@Runnable
+        val now = System.currentTimeMillis()
+        overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
+        dismissOverlay()
         evaluate(now)
     }
 
@@ -408,6 +424,8 @@ class GuardService : AccessibilityService() {
         val eventId = UUID.randomUUID().toString()
         val browser = if (rule.kind == KIND_DOMAIN) foreground else null
         val ov = WarningOverlay(this, actionsFor(obj, browser, eventId))
+        val replaced = unanswered?.takeIf { it.first == obj }?.second
+        unanswered = null
         overlay = ov
         overlayObj = obj
         overlayEventId = eventId
@@ -415,6 +433,7 @@ class GuardService : AccessibilityService() {
         ov.show()
         requestAudioFocus()
         scope.launch {
+            replaced?.let { repo.forgetWarning(it) }
             val (_, plan) = repo.recordWarning(eventId, obj, rule.tag, now)
             val budget = repo.budgetView(now)
             val study = repo.studyStatus(now)
@@ -557,6 +576,7 @@ class GuardService : AccessibilityService() {
 
     companion object {
         private const val TICK_MS = 2000L
+        private const val LEFT_MS = 300L
         private const val PLAY_SERVICES = "com.google.android.gms"
         /** For windows whose length was lost with the process. */
         private const val LONGEST_VISIT_MS = 30 * 60_000L

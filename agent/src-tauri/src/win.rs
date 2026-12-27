@@ -216,12 +216,15 @@ pub fn bring_to_front(raw: isize, restore: bool) {
 /// Shows a window above everything without taking the keyboard focus (used for small notices).
 pub fn show_topmost_no_activate(raw: isize) {
     use windows::Win32::UI::WindowsAndMessaging::{
-        SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_SHOWNOACTIVATE,
+        SetWindowPos, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_SHOWNOACTIVATE,
     };
     unsafe {
         let window = hwnd(raw);
         let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
-        let _ = SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        // The frame is computed anew: a window that never changed its size still has the caption of its creation,
+        // which eats most of so small a window.
+        let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED;
+        let _ = SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, flags);
     }
 }
 
