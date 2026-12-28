@@ -268,7 +268,7 @@ Sau 2.1.0, mỗi vòng gồm: tester tìm và tái hiện lỗi, sửa, thêm b�
 Đã biết, chưa làm:
 
 - [ ] Android, chia đôi màn hình: phiên hết giờ khi đang chạm nửa bên kia thì tường chỉ rơi lúc chạm lại app được canh. Biết được cửa sổ nào đang hiện cần quyền đọc nội dung màn hình, thứ DopaDam đã hứa không dùng.
-- [ ] Android: Thoát rồi mở lại trong nửa giây thì máy về màn hình chính thay vì hiện tường.
+- [ ] Android: Thoát rồi mở lại trong nửa giây, hoặc vuốt về màn hình chính rồi mở lại trong khoảng 1,5 giây, thì máy về màn hình chính thay vì hiện tường. App có thể thoáng hiện ra trước đó.
 - [ ] Trình duyệt: cửa sổ ẩn danh hiện trang lỗi của trình duyệt thay cho tường (trang vẫn bị chặn). Tên miền tiếng Việt chưa thêm được. Trang đang mở sẵn lúc được thêm chỉ bị hỏi khi chuyển trang.
 - [ ] Học thêm bằng tay trong khung giờ cố định được tính điện cho cả khung.
 
