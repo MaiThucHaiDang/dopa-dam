@@ -50,7 +50,7 @@ describe("applySettings", () => {
   });
 
   it("is locked during a study session, weakening or not", () => {
-    startStudy(state, 25, null, NOW - 1000);
+    startStudy(state, 25, null, NOW - 1000, 0);
     input.lockSeconds = [10, 10, 20, 30];
     expect(applySettings(state, input, true, NOW, TZ)).toEqual({ ok: false, error: "study-locked" });
     input = currentSettings(state);
@@ -60,7 +60,7 @@ describe("applySettings", () => {
   });
 
   it("an unchanged form is fine, even during study", () => {
-    startStudy(state, 25, null, NOW - 1000);
+    startStudy(state, 25, null, NOW - 1000, 0);
     expect(applySettings(state, input, false, NOW, TZ)).toEqual({ ok: true });
   });
 

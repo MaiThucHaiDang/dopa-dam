@@ -27,8 +27,8 @@ import type {
 import { AgentBridge, type AgentConfig, type AgentResult, type WarningContext } from "./agent";
 import { damFigures, readLedger, updateLedger } from "./ledger";
 import * as L from "./logic";
-import { buildDnrRules } from "./rules";
-import { ACTIVITIES, DOMAIN_SUGGESTIONS, type AllowWindow, type State, type WarningEvent } from "./state";
+import { allowRegexes, buildDnrRules } from "./rules";
+import { ACTIVITIES, DOMAIN_SUGGESTIONS, type AllowWindow, type Decision, type State, type WarningEvent } from "./state";
 import { readState, updateState } from "./store";
 import { acceptVisitPort, closeOrBlank, fxStored, noticeShown, pushVisits, syncTab } from "./overlay";
 import { mergeAgentWindows } from "./visits";
@@ -41,6 +41,9 @@ const ICON = chrome.runtime.getURL("icons/icon-128.png");
 /** A warning page that reconnects within this time (reload) is not counted as closed. */
 const AUTO_EXIT_DELAY_MS = 3000;
 const TICK_ALARM = "tick";
+const DUE_ALARM = "due";
+/** How long a page that asked "Leave site?" may stay after the time is over. */
+const DUE_MS = 45_000;
 
 function clock() {
   const now = Date.now();
@@ -69,7 +72,12 @@ async function mirrorAgentConfig(cfg: AgentConfig): Promise<void> {
   await applyRules();
   for (const w of merged.windows) scheduleWindowAlarms(w);
   await timeUp(merged.ended);
+  // "Đóng đập" in the app on the computer. A visit closed here is being cleaned up by endVisit already.
+  for (const w of merged.closed) if (!closing.has(w.object)) await clearVisit(w.object);
 }
+
+/** Visits endVisit is closing now. */
+const closing = new Set<string>();
 
 const agent = new AgentBridge(mirrorAgentConfig);
 
@@ -84,14 +92,30 @@ function agentFailure(res: AgentResult | null): Failure | null {
 
 // ---- Blocking rules --------------------------------------------------------
 
+/** Whether the browser takes the regex of an allowed link (they have a size limit). */
+const regexTaken = new Map<string, boolean>();
 let rulesQueue: Promise<void> = Promise.resolve();
 
 function applyRules(): Promise<void> {
   const run = rulesQueue.then(async () => {
     const state = await readState();
-    const addRules = buildDnrRules(L.interceptConfig(state), Date.now(), WARNING_PAGE);
+    const cfg = L.interceptConfig(state);
+    for (const regex of cfg.allowUrls.flatMap(allowRegexes)) {
+      if (regexTaken.has(regex)) continue;
+      const { isSupported } = await chrome.declarativeNetRequest.isRegexSupported({ regex, isCaseSensitive: true });
+      regexTaken.set(regex, isSupported);
+    }
     const removeRuleIds = (await chrome.declarativeNetRequest.getDynamicRules()).map((r) => r.id);
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+    const replace = (c: L.InterceptConfig) =>
+      chrome.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds,
+        addRules: buildDnrRules(c, Date.now(), WARNING_PAGE, (regex) => regexTaken.get(regex) !== false),
+      });
+    // One rule the browser refuses drops the whole set: the sites and the visits matter more than the links.
+    await replace(cfg).catch((err) => {
+      console.error("DopaDam: rules refused, trying without the allowed links", err);
+      return replace({ ...cfg, allowUrls: [] });
+    });
   });
   rulesQueue = run.catch((err) => console.error("DopaDam: could not apply rules", err));
   return rulesQueue;
@@ -153,21 +177,74 @@ async function timeUp(ended: AllowWindow[]): Promise<void> {
   for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
     if (tab.id === undefined || !tab.url) continue;
     const ev = L.evaluateUrl(cfg, tab.url, now);
-    // The navigation also stops whatever the page was playing.
-    if (ev.intercept && objects.includes(ev.object)) await chrome.tabs.update(tab.id, { url: `${TIMEUP_PAGE}#${tab.url}` });
+    if (!ev.intercept || !objects.includes(ev.object)) continue;
+    // The navigation also stops whatever the page was playing. Not awaited: a page may ask "Leave site?" first.
+    void chrome.tabs.update(tab.id, { url: `${TIMEUP_PAGE}#${tab.url}` }).catch(() => undefined);
+    await chrome.storage.session.set({ [`due|${tab.id}`]: ev.object });
   }
+  chrome.alarms.create(DUE_ALARM, { when: now + DUE_MS });
+}
+
+/**
+ * "Stay" in a page's "Leave site?" question leaves a moment to save a draft, not a way around the end: a tab that is
+ * still on the site then goes without being asked.
+ */
+async function finishTimeUp(): Promise<void> {
+  const now = Date.now();
+  const cfg = L.interceptConfig(await readState());
+  let left = false;
+  for (const [key, object] of Object.entries(await chrome.storage.session.get(null))) {
+    if (!key.startsWith("due|")) continue;
+    const tabId = Number(key.slice(4));
+    const url = (await chrome.tabs.get(tabId).catch(() => null))?.url ?? "";
+    const ev = L.evaluateUrl(cfg, url, now);
+    if (!ev.intercept || ev.object !== object) {
+      await chrome.storage.session.remove(key);
+      continue;
+    }
+    left = true;
+    const silence = chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      world: "MAIN",
+      injectImmediately: true,
+      func: () => {
+        // The page's own listeners run before any added now, so the ways to ask are taken from the event itself.
+        window.onbeforeunload = null;
+        const prevent = Event.prototype.preventDefault;
+        Event.prototype.preventDefault = function () {
+          if (this.type !== "beforeunload") prevent.call(this);
+        };
+        Object.defineProperty(BeforeUnloadEvent.prototype, "returnValue", { get: () => "", set: () => undefined });
+      },
+    });
+    // An open question holds the page still; the navigation then waits for its answer.
+    await Promise.race([silence.catch(() => undefined), new Promise((r) => setTimeout(r, 2000))]);
+    void chrome.tabs.update(tabId, { url: `${TIMEUP_PAGE}#${url}` }).catch(() => undefined);
+  }
+  if (left) chrome.alarms.create(DUE_ALARM, { when: now + DUE_MS });
 }
 
 /** "Đóng đập": the visit ends now and the site's tabs close, as Thoát does. */
 async function endVisit(object: string): Promise<SimpleResponse> {
   const now = Date.now();
-  // Judged while the window still counts, so tabs on allowed study links stay.
-  const before = await readState();
-  const cfg = { ...L.interceptConfig(before), allowWindows: [] };
-  if (!before.allowWindows.some((w) => w.object === object && w.expiresAt > now)) return { ok: false, error: "invalid" };
-  // The agent drops its window too and sends a configuration without it. Offline or refused, it ends here only.
-  if (agent.connected) await agent.request<AgentResult>({ type: "close_visit", object });
+  if (!(await readState()).allowWindows.some((w) => w.object === object && w.expiresAt > now)) return { ok: false, error: "invalid" };
+  closing.add(object);
+  try {
+    // The agent drops its window too and sends a configuration without it. Offline or refused, it ends here only.
+    if (agent.connected) await agent.request<AgentResult>({ type: "close_visit", object });
+    await clearVisit(object);
+  } finally {
+    closing.delete(object);
+  }
+  return { ok: true };
+}
+
+/** Ends the visit in this browser: its window, its alarms and the tabs of the site. */
+async function clearVisit(object: string): Promise<void> {
+  const now = Date.now();
   await updateState((d) => L.closeVisit(d, object));
+  // Tabs on allowed study links stay.
+  const cfg = { ...L.interceptConfig(await readState()), allowWindows: [] };
   await applyRules();
   await chrome.alarms.clear(`expire|${object}`);
   await chrome.alarms.clear(`headsup|${object}`);
@@ -176,7 +253,6 @@ async function endVisit(object: string): Promise<SimpleResponse> {
     const ev = L.evaluateUrl(cfg, tab.url, now);
     if (ev.intercept && ev.object === object) await closeOrBlank(tab.id, tab.windowId).catch(() => undefined);
   }
-  return { ok: true };
 }
 
 async function timeUpView(url: string): Promise<TimeUpView> {
@@ -368,31 +444,53 @@ async function initWarning(eventId: string, url: string): Promise<WarningInit> {
   return warningView(await readState(), event, now, tz);
 }
 
+/** Thoát on a wall that was answered elsewhere, or whose log was cleared, still leaves. */
+const isStaleExit = (decision: Decision, error: string): boolean =>
+  decision === "exit" && (error === "unknown-event" || error === "already-decided");
+
 async function decide(
   msg: Extract<Request, { type: "warning:decide" }>,
   sender: chrome.runtime.MessageSender,
 ): Promise<DecideResponse> {
   const now = Date.now();
+  // The agent knows of this decision, so it reports the visit too.
+  let shared = false;
   if (agent.connected) {
-    const failure = agentFailure(
-      await agent.request<AgentResult>({
-        type: "decision",
-        eventId: msg.eventId,
-        decision: msg.decision,
-        allowMinutes: msg.allowMinutes,
-        activity: msg.activity,
-        activityMinutes: msg.activityMinutes,
-      }),
-    );
-    if (failure && failure.error !== "agent") return failure;
+    const ask = async () =>
+      agentFailure(
+        await agent.request<AgentResult>({
+          type: "decision",
+          eventId: msg.eventId,
+          decision: msg.decision,
+          allowMinutes: msg.allowMinutes,
+          activity: msg.activity,
+          activityMinutes: msg.activityMinutes,
+        }),
+      );
+    let failure = await ask();
+    const event = (await readState()).events.find((e) => e.id === msg.eventId);
+    if (failure?.error === "unknown-event" && event) {
+      // The wall came down before the agent was there: tell it now. If that does not work out, it is decided here.
+      const { object, url, shownAt } = event;
+      await agent.request<WarningContext>({ type: "warning_request", eventId: msg.eventId, object, url, shownAt });
+      failure = await ask();
+    } else if (failure && failure.error !== "agent" && !isStaleExit(msg.decision, failure.error)) return failure;
+    shared = failure === null;
   }
   // Applied locally too, so the allow window works right away (the agent's config follows).
   const result = await updateState((d) => {
     const r = L.applyDecision(d, msg.eventId, msg, now);
     if (r.ok) L.cancelPendingClose(d, msg.eventId);
+    if (r.ok && r.window && !shared) r.window.local = true;
     return r;
   });
-  if (!result.ok) return result;
+  const closeTab = (): DecideResponse => {
+    const tab = sender.tab;
+    // Answer first; closing the tab would otherwise drop the response. The wait also lets the wall lift.
+    if (tab?.id !== undefined) setTimeout(() => void closeOrBlank(tab.id!, tab.windowId), 500);
+    return { ok: true, action: "closed" };
+  };
+  if (!result.ok) return isStaleExit(msg.decision, result.error) ? closeTab() : result;
   const event = result.event;
   switch (event.decision) {
     case "enter":
@@ -406,12 +504,8 @@ async function decide(
       chrome.alarms.create(`alt|${event.id}`, { when: endsAt });
       return { ok: true, action: "timer", endsAt };
     }
-    default: {
-      const tab = sender.tab;
-      // Answer first; closing the tab would otherwise drop the response. The wait also lets the wall lift.
-      if (tab?.id !== undefined) setTimeout(() => void closeOrBlank(tab.id!, tab.windowId), 500);
-      return { ok: true, action: "closed" };
-    }
+    default:
+      return closeTab();
   }
 }
 
@@ -593,7 +687,7 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
       return mutate((d, now, tz) => L.setRiskWindows(d, msg.windows, msg.confirmed, now, tz), false);
     case "study:start":
       if (agent.connected) return viaAgent({ type: "start_study", minutes: msg.minutes, label: msg.label });
-      return mutate((d, now) => L.startStudy(d, msg.minutes, msg.label, now), false);
+      return mutate((d, now, tz) => L.startStudy(d, msg.minutes, msg.label, now, tz), false);
     case "study:stop":
       if (agent.connected) return viaAgent({ type: "stop_study", confirmed: msg.confirmed });
       return mutate((d, now, tz) => L.stopStudy(d, msg.confirmed, now, tz), false);
@@ -638,6 +732,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   const kind = sep < 0 ? alarm.name : alarm.name.slice(0, sep);
   const arg = sep < 0 ? "" : alarm.name.slice(sep + 1);
   if (kind === TICK_ALARM) void tick();
+  else if (kind === DUE_ALARM) void finishTimeUp();
   else if (kind === "expire") void expireWindows();
   else if (kind === "headsup") void headsUp(arg);
   else if (kind === "alt") void alternativeDone(arg);

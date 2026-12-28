@@ -118,6 +118,12 @@ async function decide(decision: Decision, extra: Record<string, unknown> = {}): 
     await ready;
     const res = await sendRequest<DecideResponse>({ type: "warning:decide", eventId, decision, ...extra });
     if (!res.ok) {
+      if (res.error === "already-decided" || res.error === "unknown-event") {
+        // Answered in a copy of this tab, or the log was cleared: ask anew instead of leaving dead buttons.
+        history.replaceState(null, "");
+        location.reload();
+        return;
+      }
       showMessage("Chưa làm được", ERROR_TEXT[res.error]);
       return;
     }

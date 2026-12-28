@@ -39,9 +39,14 @@ export function energyByDay(events: readonly EnergyEvent[], sessions: readonly E
     if (e.decision === "exit") at(e.shownAt).exits++;
     else if (e.decision === "alternative") at(e.shownAt).alternatives++;
   }
-  for (const s of sessions) {
-    const minutes = Math.floor((Math.min(s.end, now) - s.start) / 60_000);
-    if (minutes > 0) at(s.start).studyMinutes += minutes;
+  // Overlapping sessions count once.
+  let covered = 0;
+  for (const s of [...sessions].sort((a, b) => a.start - b.start)) {
+    const from = Math.max(s.start, covered);
+    const to = Math.min(s.end, now);
+    if (to <= from) continue;
+    at(from).studyMinutes += (to - from) / 60_000;
+    covered = to;
   }
   return Object.fromEntries([...days].map(([key, counts]) => [key, dayEnergy(counts)]));
 }

@@ -5,6 +5,7 @@ import { closeVisit, recordWarning, applyDecision, takeExpiredWindows } from "..
 import { initialState, type AllowWindow } from "../src/background/state";
 import { mergeAgentWindows, visitWindow } from "../src/background/visits";
 import { dayKey } from "../src/core";
+import { energyByDay } from "../src/ui/dam/energy";
 import { countdownText, dueMilestone, milestonesFor, timeUpLine, warningLine, MANY, OVER, STUDYING } from "../src/shared/lines";
 import { DEFAULT_FX, fxPrefs } from "../src/shared/visit";
 
@@ -91,9 +92,22 @@ describe("ending a visit", () => {
   it("ends what ran out; a window the agent ends early is not a time-up", () => {
     expect(mergeAgentWindows([w("a", NOW - 10), w("b", NOW + 5 * MIN)], [], NOW).ended.map((x) => x.object)).toEqual(["a"]);
   });
+  it("tells a window closed in the app from one that began while the agent was away", () => {
+    const m = mergeAgentWindows([w("a", NOW + 5 * MIN), w("b", NOW + 5 * MIN, { local: true }), w("c", NOW + 5 * MIN)], [w("c", NOW + 5 * MIN)], NOW);
+    expect(m.closed.map((x) => x.object)).toEqual(["a"]);
+    expect(m.windows.map((x) => x.object).sort()).toEqual(["b", "c"]);
+    expect(m.ended).toEqual([]);
+    expect(mergeAgentWindows([w("b", NOW - 1, { local: true })], [], NOW).ended.map((x) => x.object)).toEqual(["b"]);
+  });
 });
 
 describe("the electricity ledger", () => {
+  it("counts overlapping study once", () => {
+    const at = (from: number, to: number) => ({ start: NOW - from * MIN, end: NOW - to * MIN });
+    const kwh = (sessions: { start: number; end: number }[]) => Object.values(energyByDay([], sessions, NOW, 0)).reduce((a, b) => a + b, 0);
+    expect(kwh([at(30, 5), at(30, 5)])).toBe(3);
+    expect(kwh([at(60, 35), at(35, 10)])).toBe(6);
+  });
   it("keeps what a day earned after the log is cleared", () => {
     const s = initialState("p");
     recordWarning(s, { id: "a", object: "youtube.com", tag: "entertainment", url: "https://youtube.com/", now: NOW, tz: 0 });

@@ -67,7 +67,20 @@ export function allowRegexes(entry: AllowEntry): string[] {
   }
 }
 
-export function buildDnrRules(cfg: InterceptConfig, now: number, warningPageUrl: string): DnrRule[] {
+/**
+ * For a link whose regex is over Chromium's size limit. A little looser at the end of the path; onNavigation then
+ * judges the page with isAllowedUrl. Only prefixes can be that long.
+ */
+export function allowUrlFilters(entry: AllowEntry): string[] {
+  if (entry.kind !== "prefix" || !/^[\x21-\x7e]+$/.test(entry.value)) return [];
+  const cut = entry.value.search(/[/?]/);
+  const host = cut < 0 ? entry.value : entry.value.slice(0, cut);
+  const rest = cut < 0 ? "" : entry.value.slice(cut);
+  return ["https://", "https://www.", "http://", "http://www."].flatMap((start) => [`|${start}${host}${rest}^`, `|${start}${host}:*${rest}^`]);
+}
+
+/** `supported`: whether the browser takes a regex; one it refuses would sink the whole set of rules. */
+export function buildDnrRules(cfg: InterceptConfig, now: number, warningPageUrl: string, supported: (regex: string) => boolean = () => true): DnrRule[] {
   if (!cfg.protectionEnabled) return [];
   const rules: DnrRule[] = [];
   let id = 1;
@@ -120,12 +133,16 @@ export function buildDnrRules(cfg: InterceptConfig, now: number, warningPageUrl:
   }
 
   for (const entry of cfg.allowUrls) {
-    for (const regexFilter of allowRegexes(entry)) {
+    const regexes = allowRegexes(entry);
+    const conditions = regexes.every(supported)
+      ? regexes.map((regexFilter) => ({ regexFilter }))
+      : [...regexes.filter(supported).map((regexFilter) => ({ regexFilter })), ...allowUrlFilters(entry).map((urlFilter) => ({ urlFilter }))];
+    for (const condition of conditions) {
       rules.push({
         id: id++,
         priority: ALLOW_PRIORITY,
         action: { type: "allow" as chrome.declarativeNetRequest.RuleActionType },
-        condition: { regexFilter, isUrlFilterCaseSensitive: true, resourceTypes: mainFrame },
+        condition: { ...condition, isUrlFilterCaseSensitive: true, resourceTypes: mainFrame },
       });
     }
   }

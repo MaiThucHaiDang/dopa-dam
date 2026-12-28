@@ -95,7 +95,11 @@ const context = await chromium.launchPersistentContext(profile, {
 });
 
 let failures = 0;
+// DOPADAM_E2E_ONLY=<regex>: only the tests whose name matches (and the set-up ones), so parts can run side by side.
+const only = process.env.DOPADAM_E2E_ONLY ? new RegExp(process.env.DOPADAM_E2E_ONLY) : null;
+const SET_UP = /^adds localhost|^visit: the warning speaks|set-up/;
 async function test(name, fn) {
+  if (only && !only.test(name) && !SET_UP.test(name)) return;
   try {
     await fn();
     console.log(`  ok    ${name}`);
@@ -251,6 +255,37 @@ try {
     await page.goto(url);
     await page.waitForTimeout(1500);
     assert.equal(page.url(), url);
+    await page.close();
+  });
+
+  await test("a very long allowed link opens, and does not stop the other rules", async () => {
+    const path = `/${"mot-duong-dan-rat-dai/".repeat(8)}bai-1`;
+    assert.deepEqual(await send({ type: "options:addAllowUrl", text: `https://blocked.test${path}`, confirmed: true }), { ok: true });
+    assert.deepEqual(await send({ type: "options:setDomainRule", pattern: "other.test", tag: "entertainment", confirmed: false }), { ok: true });
+    const page = await context.newPage();
+    await page.goto(`http://other.test:${PORT}/x`).catch(() => undefined);
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
+    await page.goto(`http://blocked.test:${PORT}${path}?t=1`);
+    await page.waitForTimeout(500);
+    assert.equal(page.url(), `http://blocked.test:${PORT}${path}?t=1`);
+    await page.goto(`http://blocked.test:${PORT}${path}x`).catch(() => undefined);
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
+    await page.close();
+    assert.deepEqual(await send({ type: "options:setDomainRule", pattern: "other.test", tag: null, confirmed: true }), { ok: true });
+  });
+
+  await test("a copy of a wall that was answered elsewhere asks anew", async () => {
+    const page = await context.newPage();
+    assert.deepEqual(await send({ type: "options:setDomainRule", pattern: "blocked.test", tag: "entertainment", confirmed: false }), { ok: true });
+    await page.goto(`http://blocked.test:${PORT}/copy`).catch(() => undefined);
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
+    const id = await page.evaluate(() => history.state.eventId);
+    await send({ type: "warning:decide", eventId: id, decision: "exit" });
+    await page.locator("#show-alternative").click();
+    await page.locator("#activities button").first().click();
+    await page.locator("#start-activity").click();
+    await page.waitForFunction((old) => history.state?.eventId && history.state.eventId !== old, id);
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
     await page.close();
   });
 
@@ -625,6 +660,27 @@ try {
     await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
     await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
     assert.equal(await warnings(), before + 1);
+    await page.close();
+  });
+
+  await test("visit: Stay in a page's Leave site? question only puts the end off", async () => {
+    await endAll();
+    const page = await openVisit("/page-light");
+    await page.evaluate(() => {
+      window.addEventListener("beforeunload", (e) => e.preventDefault());
+      window.onbeforeunload = () => "nháp";
+    });
+    await page.mouse.click(300, 300);
+    const stayed = new Promise((r) => page.once("dialog", (d) => void d.dismiss().then(() => r(true))));
+    await setRemaining(1000);
+    assert.equal(await stayed, true);
+    await page.waitForTimeout(500);
+    assert.ok(page.url().startsWith(VISIT), "still there after Stay");
+    let asked = 0;
+    page.on("dialog", (d) => (asked++, void d.dismiss()));
+    await worker().evaluate(() => chrome.alarms.create("due", { when: Date.now() + 300 }));
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/timeup.html`), { timeout: 10_000 });
+    assert.equal(asked, 0);
     await page.close();
   });
 

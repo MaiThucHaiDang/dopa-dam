@@ -90,6 +90,9 @@ function renderProgress(v: PopupView): void {
 }
 
 async function startStudy(minutes: number): Promise<void> {
+  const buttons = byId("study-buttons").querySelectorAll("button");
+  // One session per click, also for a double click.
+  for (const b of buttons) b.disabled = true;
   const label = byId<HTMLInputElement>("study-label").value.trim() || null;
   const res = await sendRequest<SimpleResponse>({ type: "study:start", minutes, label });
   const error = byId("error");
@@ -97,6 +100,7 @@ async function startStudy(minutes: number): Promise<void> {
   show(error, !res.ok);
   if (res.ok) byId<HTMLInputElement>("study-label").value = "";
   await main();
+  for (const b of buttons) b.disabled = false;
 }
 
 byId("study-buttons").replaceChildren(

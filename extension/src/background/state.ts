@@ -40,6 +40,8 @@ export interface AllowWindow {
   object: string;
   expiresAt: number;
   headsUpSent: boolean;
+  /** Granted here while the agent was away or did not know of it: the agent does not report it. */
+  local?: boolean;
   /** How long the visit was when granted, for the overlay. Absent in older stored windows. */
   totalMs?: number;
 }
@@ -157,8 +159,8 @@ export function migrateState(raw: unknown, profileId: string): State {
     events: Array.isArray(r.events) ? r.events.filter((e) => e && typeof e.id === "string") : [],
     usage: r.usage && typeof r.usage === "object" ? r.usage : {},
     study: {
-      manual: Array.isArray(r.study?.manual) ? r.study.manual : [],
-      rules: Array.isArray(r.study?.rules) ? r.study.rules : [],
+      manual: Array.isArray(r.study?.manual) ? r.study.manual.filter((s) => s && Number.isFinite(s.start) && Number.isFinite(s.end)) : [],
+      rules: Array.isArray(r.study?.rules) ? r.study.rules.filter((x) => x && Array.isArray(x.days) && typeof x.start === "string" && typeof x.end === "string" && Array.isArray(x.exceptions)) : [],
     },
     lastTickAt: typeof r.lastTickAt === "number" ? r.lastTickAt : null,
     pendingCloses: Array.isArray(r.pendingCloses)

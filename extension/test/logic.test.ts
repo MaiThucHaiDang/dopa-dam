@@ -184,7 +184,7 @@ describe("options", () => {
 
   it("refuses to clear the log during study, even when confirmed", () => {
     warn("a", NOW);
-    expect(startStudy(s, 25, null, NOW).ok).toBe(true);
+    expect(startStudy(s, 25, null, NOW, 0).ok).toBe(true);
     expect(clearLog(s, true, NOW, TZ)).toEqual({ ok: false, error: "study-locked" });
     expect(s.events).toHaveLength(1);
     expect(clearLog(s, true, NOW + 26 * MIN, TZ).ok).toBe(true);
@@ -193,7 +193,7 @@ describe("options", () => {
   it("cuts study labels by code points, not UTF-16 units", () => {
     const label = (n: number) => {
       s.study.manual = [];
-      startStudy(s, 25, "a".repeat(n) + "😀", NOW);
+      startStudy(s, 25, "a".repeat(n) + "😀", NOW, 0);
       return s.study.manual[0].label;
     };
     expect(label(59)).toBe("a".repeat(59) + "😀");
@@ -207,10 +207,19 @@ describe("options", () => {
 describe("study mode", () => {
   const weekdayEvening = { id: "", days: [1, 2, 3, 4, 5], start: "19:30", end: "22:00", label: "Giờ tự học", exceptions: [] };
 
+  it("more study time goes after the planned end; a double click counts once", () => {
+    const s = initialState("p");
+    startStudy(s, 50, null, NOW, 0);
+    startStudy(s, 50, null, NOW + 200, 0);
+    expect(s.study.manual).toHaveLength(1);
+    startStudy(s, 25, null, NOW + 10 * MIN, 0);
+    expect(studyStatus(s, NOW + 60 * MIN, 0).endsAt).toBe(NOW + 75 * MIN);
+  });
+
   it("starts a manual session and ends it early only with confirmation", () => {
-    expect(startStudy(s, 3, null, NOW)).toEqual({ ok: false, error: "invalid" });
+    expect(startStudy(s, 3, null, NOW, 0)).toEqual({ ok: false, error: "invalid" });
     expect(stopStudy(s, true, NOW, TZ)).toEqual({ ok: false, error: "invalid" });
-    expect(startStudy(s, 25, "  Ôn Hệ điều hành ", NOW).ok).toBe(true);
+    expect(startStudy(s, 25, "  Ôn Hệ điều hành ", NOW, 0).ok).toBe(true);
     expect(studyStatus(s, NOW + MIN, TZ)).toEqual({ active: true, source: "manual", label: "Ôn Hệ điều hành", endsAt: NOW + 25 * MIN });
     expect(stopStudy(s, false, NOW + 10 * MIN, TZ)).toEqual({ ok: false, error: "needs-confirm" });
     expect(stopStudy(s, true, NOW + 10 * MIN, TZ).ok).toBe(true);

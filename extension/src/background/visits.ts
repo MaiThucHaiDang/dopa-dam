@@ -22,6 +22,8 @@ export interface MergedWindows {
   windows: AllowWindow[];
   /** Windows that ran out: their tabs go to the time-up page. */
   ended: AllowWindow[];
+  /** Windows closed early in the app on the computer ("Đóng đập"): their tabs close. */
+  closed: AllowWindow[];
 }
 
 /** The agent's windows replace ours; what only we know (the visit's length, the heads-up) is carried over. */
@@ -31,7 +33,11 @@ export function mergeAgentWindows(previous: readonly AllowWindow[], fromAgent: r
     const old = previous.find((p) => p.object === w.object && Math.abs(p.expiresAt - w.expiresAt) < 30_000);
     return { ...w, totalMs: old?.totalMs ?? Math.max(0, w.expiresAt - now), headsUpSent: w.headsUpSent || !!old?.headsUpSent };
   });
-  // The agent stops reporting an expired window, possibly before our own alarm fires. One closed early is not here.
-  const ended = previous.filter((p) => p.expiresAt <= now + 3000 && !windows.some((w) => w.object === p.object));
-  return { windows, ended };
+  const gone = previous.filter((p) => !windows.some((w) => w.object === p.object));
+  // A visit that began while the agent was away runs to its end here.
+  windows.push(...gone.filter((p) => p.local && p.expiresAt > now));
+  // The agent stops reporting an expired window, possibly before our own alarm fires.
+  const ended = gone.filter((p) => p.expiresAt <= (p.local ? now : now + 3000));
+  const closed = gone.filter((p) => !p.local && p.expiresAt > now + 3000);
+  return { windows, ended, closed };
 }

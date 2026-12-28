@@ -93,7 +93,7 @@ describe("recordWarning with risk windows", () => {
 
   it("does not flag a warning that is already at level 3 (study)", () => {
     s.riskWindows = [evening()];
-    startStudy(s, 25, null, NOW - MIN);
+    startStudy(s, 25, null, NOW - MIN, 0);
     const e = warn("a", NOW);
     expect(e.level).toBe(3);
     expect(e.risk).toBe(false);
@@ -104,7 +104,7 @@ describe("setRiskWindows", () => {
   it("saves additions at once, even without confirmation or during study", () => {
     expect(setRiskWindows(s, [evening()], false, NOW, TZ)).toEqual({ ok: true });
     expect(s.riskWindows).toEqual([evening()]);
-    startStudy(s, 25, null, NOW);
+    startStudy(s, 25, null, NOW, 0);
     const longer = { ...evening(), end: "23:00" };
     expect(setRiskWindows(s, [longer, { id: "w2", days: [6], start: "10:00", end: "12:00" }], false, NOW, TZ)).toEqual({ ok: true });
     expect(s.riskWindows).toHaveLength(2);
@@ -121,7 +121,7 @@ describe("setRiskWindows", () => {
 
   it("is locked during study even when confirmed", () => {
     s.riskWindows = [evening()];
-    startStudy(s, 25, null, NOW);
+    startStudy(s, 25, null, NOW, 0);
     expect(setRiskWindows(s, [], true, NOW, TZ)).toEqual({ ok: false, error: "study-locked" });
     expect(setRiskWindows(s, [], false, NOW, TZ)).toEqual({ ok: false, error: "study-locked" });
     expect(s.riskWindows).toEqual([evening()]);

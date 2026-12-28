@@ -70,6 +70,8 @@ document.addEventListener(
   "keydown",
   (e) => {
     if (e.key !== "Enter" && e.key !== "Escape") return;
+    // Enter on the study button presses that button.
+    if (e.key === "Enter" && e.target === byId("study")) return;
     e.preventDefault();
     if (!e.repeat) void leave();
   },

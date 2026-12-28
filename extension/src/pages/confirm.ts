@@ -4,6 +4,8 @@ import { el } from "./dom";
 
 /** `signal`: the screen that asked is gone, so the answer is no. */
 export function confirmWeakening(action: string, waitSeconds = CONFIRM_WAIT_SECONDS, signal?: AbortSignal): Promise<boolean> {
+  // A double click asks once.
+  if (document.querySelector(".modal-backdrop")) return Promise.resolve(false);
   return new Promise((resolve) => {
     let remaining = waitSeconds;
     const countdown = el("p", { class: "muted", "aria-live": "polite" });

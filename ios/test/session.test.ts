@@ -126,7 +126,7 @@ describe("openWarning", () => {
   });
 
   it("study gives level 3 and the restricted options", () => {
-    startStudy(state, 25, "Ôn thi", T0 - 1000);
+    startStudy(state, 25, "Ôn thi", T0 - 1000, 0);
     const { event } = open("Zalo", T0);
     const view = warningView(state, event, T0, TZ);
     expect(view.level).toBe(3);

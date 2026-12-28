@@ -660,7 +660,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
                 text: "Bắt đầu tập trung",
                 onclick: (() => {
                   const text = studyLabel.trim() || null;
-                  void submit((d, n) => startStudy(d, minutes, text, n), `Bật phiên học ${minutes} phút.`);
+                  void submit((d, n, z) => startStudy(d, minutes, text, n, z), `Bật phiên học ${minutes} phút.`);
                 }) as EventListener,
               }),
             ]),

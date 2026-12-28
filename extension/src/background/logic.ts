@@ -347,13 +347,23 @@ export function setProtection(draft: State, enabled: boolean, confirmed: boolean
   return { ok: true };
 }
 
+/** Two starts this close together are one double click. */
+const DOUBLE_TAP_MS = 700;
+
 // ---- Study mode --------------------------------------------------------------
 
-/** A manual study session from now (FR09). Starting one while studying only adds time. */
-export function startStudy(draft: State, minutes: number, label: string | null, now: number): Result {
+/**
+ * A manual study session from now (FR09). Started while studying, it adds its minutes after the time already
+ * planned, up to 480 minutes from now. A second start within a moment is the same tap.
+ */
+export function startStudy(draft: State, minutes: number, label: string | null, now: number, tz: number): Result {
   if (!Number.isInteger(minutes) || minutes < 5 || minutes > 480) return { ok: false, error: "invalid" };
+  if (draft.study.manual.some((s) => s.end > now && now - s.start >= 0 && now - s.start < DOUBLE_TAP_MS)) return { ok: true };
+  const status = studyStatus(draft, now, tz);
+  const planned = status.active ? Math.max(now, status.endsAt ?? now) : now;
+  const end = Math.max(planned, Math.min(planned + minutes * MINUTE_MS, now + 480 * MINUTE_MS));
   const clean = truncateStudyLabel((label ?? "").trim());
-  draft.study.manual.push({ id: crypto.randomUUID(), start: now, end: now + minutes * MINUTE_MS, label: clean || null });
+  draft.study.manual.push({ id: crypto.randomUUID(), start: now, end, label: clean || null });
   return { ok: true };
 }
 
