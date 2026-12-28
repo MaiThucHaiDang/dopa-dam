@@ -95,8 +95,6 @@ class GuardService : AccessibilityService() {
     private var overlayObj: String? = null
     private var overlayEventId: String? = null
     private var focusRequest: AudioFocusRequest? = null
-    /** Something of [elsewhere] came to the front since the wall fell. */
-    private var wentElsewhere = false
     private var justExited: String? = null
     private var justExitedUntil = 0L
 
@@ -147,7 +145,8 @@ class GuardService : AccessibilityService() {
         session = SessionUi(this, repo.prefs) { closeGate() }
         instance = WeakReference(this)
         ignored = setOf("android", "com.android.systemui") + InstalledApps.PERMISSION_DIALOGS + InstalledApps.keyboardPackages(this)
-        elsewhere = InstalledApps.homePackages(this) + packageName +
+        // The settings app holds a stand-in home screen for the first seconds after a start.
+        elsewhere = InstalledApps.homePackages(this) - "com.android.settings" + packageName +
             setOfNotNull(getSystemService(TelecomManager::class.java)?.defaultDialerPackage, "com.android.incallui", "com.samsung.android.incallui")
         startGuardForeground()
         ContextCompat.registerReceiver(
@@ -210,6 +209,9 @@ class GuardService : AccessibilityService() {
         // Our overlay window also produces events (when it appears and when it goes away): only
         // DopaDam's own screen counts as switching to DopaDam.
         if (pkg == packageName && event.className?.toString()?.endsWith(".MainActivity") != true) return
+        // The list of recent apps closes a second after the app chosen in it has opened, and says so with one of its
+        // views. Only the home screen itself (an activity) means that the app was left.
+        if (pkg in elsewhere && event.className?.startsWith("android.") == true) return
         // Sign-in sheets and the like of Google's services lie over an app; the app behind the wall is still there.
         if (overlay != null && pkg == PLAY_SERVICES) return
         val now = System.currentTimeMillis()
@@ -225,7 +227,6 @@ class GuardService : AccessibilityService() {
         }
         returned = null
         if (otherSince == 0L) otherSince = up
-        if (pkg in elsewhere) wentElsewhere = true
         onForeground(pkg, now)
     }
 
@@ -310,7 +311,7 @@ class GuardService : AccessibilityService() {
         if (overlay == null || current?.obj == overlayObj) return@Runnable
         // From app to app without the home screen: the other half of a split screen reported itself (or the app opened
         // another one). The app behind the wall may be in full view, so the question stays.
-        if (!wentElsewhere) return@Runnable
+        if (foreground?.let { it !in elsewhere } == true) return@Runnable
         val now = System.currentTimeMillis()
         overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
         dismissOverlay()
@@ -468,7 +469,6 @@ class GuardService : AccessibilityService() {
         val replaced = unanswered?.takeIf { it.first == obj }?.second
         unanswered = null
         overlay = ov
-        wentElsewhere = false
         overlayObj = obj
         overlayEventId = eventId
         shownEventId = eventId
