@@ -62,7 +62,8 @@ test('line buffer discards oversized lines', () => {
 });
 
 test('parseCommand accepts valid commands', () => {
-    assert.deepEqual(P.parseCommand('{"type":"shell_minimize","windowId":5}'), {type: 'shell_minimize', windowId: 5});
+    assert.deepEqual(P.parseCommand('{"type":"shell_minimize","windowId":5}'), {type: 'shell_minimize', windowId: 5, pid: 0});
+    assert.deepEqual(P.parseCommand('{"type":"shell_minimize","windowId":5,"pid":9}'), {type: 'shell_minimize', windowId: 5, pid: 9});
     assert.deepEqual(P.parseCommand('{"type":"shell_activate","windowId":5}'), {type: 'shell_activate', windowId: 5});
     assert.deepEqual(P.parseCommand('{"type":"shell_raise","pid":9,"title":"Cảnh báo","above":true,"activate":false}'),
         {type: 'shell_raise', pid: 9, title: 'Cảnh báo', above: true, activate: false});

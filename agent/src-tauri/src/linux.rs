@@ -26,7 +26,7 @@ pub type Rect = (i32, i32, i32, i32);
 pub const SHELL_PROTOCOL: i64 = 1;
 
 /// A window that came to the front, identified by its owning process.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Foreground {
     pub hwnd: isize,
     pub pid: u32,
@@ -91,8 +91,9 @@ pub fn parse_shell_event(msg: &Value) -> Option<ShellEvent> {
     }
 }
 
-pub fn shell_minimize_msg(window_id: isize) -> String {
-    json!({"type": "shell_minimize", "windowId": window_id}).to_string()
+/// The window, and with `pid` the program's other windows too (also when that one is gone: a splash screen).
+pub fn shell_minimize_msg(window_id: isize, pid: u32) -> String {
+    json!({"type": "shell_minimize", "windowId": window_id, "pid": pid}).to_string()
 }
 
 pub fn shell_activate_msg(window_id: isize) -> String {
@@ -440,19 +441,28 @@ pub fn is_minimized(_raw: isize) -> bool {
 }
 
 pub fn minimize(raw: isize) {
+    minimize_program(raw, 0);
+}
+
+pub fn minimize_program(raw: isize, pid: u32) {
     let source = model().source();
     match source {
         Source::Shell => {
-            send_shell(shell_minimize_msg(raw));
+            send_shell(shell_minimize_msg(raw, pid));
         }
         Source::X11 => x11::minimize(raw as u32),
         Source::None => {}
     }
 }
 
-/// The Shell companion minimises the program's other windows with this one.
-pub fn minimize_program(raw: isize, _pid: u32) {
-    minimize(raw);
+/// The Shell only tells about the focused window, so a program that runs may be in sight.
+pub fn program_showing(_raw: isize, _pid: u32) -> bool {
+    true
+}
+
+/// GNOME switches extensions off on the lock screen: nothing can be minimised until they are back.
+pub fn windows_reachable() -> bool {
+    model().source() != Source::None
 }
 
 pub fn edge_open() -> bool {
@@ -599,7 +609,7 @@ mod tests {
     #[test]
     fn commands_for_the_shell_have_the_agreed_shape() {
         let v = |s: String| serde_json::from_str::<Value>(&s).unwrap();
-        assert_eq!(v(shell_minimize_msg(42)), json!({"type":"shell_minimize","windowId":42}));
+        assert_eq!(v(shell_minimize_msg(42, 7)), json!({"type":"shell_minimize","windowId":42,"pid":7}));
         assert_eq!(v(shell_activate_msg(42)), json!({"type":"shell_activate","windowId":42}));
         assert_eq!(
             v(shell_raise_msg(77, "DopaDam – cảnh báo", true, false)),

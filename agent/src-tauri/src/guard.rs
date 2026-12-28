@@ -81,6 +81,8 @@ pub struct Guard {
     pub visiting: Option<Foreground>,
     /// Every program with a running visit, as it was last in front: its time also ends while something else is.
     pub visited: std::collections::HashMap<String, Foreground>,
+    /// Programs whose time ended while nothing could be minimised (the screen was locked): put away afterwards.
+    pub owed: Vec<(String, Foreground)>,
     /// What the small window shows; a notice stays until its time even while a visit runs.
     pub hud: Option<HudView>,
     pub notice_until: i64,
@@ -545,7 +547,7 @@ fn put_away(state: &Shared, fg: &Foreground) {
 /// The visit of a program that is not in front has run out (a video on the other monitor, say). No flood over what
 /// the user is doing now: the program is put away and a notice says so.
 fn end_behind(state: &Shared, object: &str, fg: &Foreground) {
-    if !platform::process_alive(fg.pid) || !platform::window_exists(fg.hwnd) || platform::is_minimized(fg.hwnd) {
+    if !platform::process_alive(fg.pid) || !platform::program_showing(fg.hwnd, fg.pid) {
         return;
     }
     // Protection may be off by now, or the program no longer guarded.
@@ -554,6 +556,14 @@ fn end_behind(state: &Shared, object: &str, fg: &Foreground) {
         if !store.protection_enabled() || !store.rule(KIND_EXE, object).is_some_and(|r| is_blocked_tag(Some(&r.tag))) {
             return;
         }
+        // Opened again in the meantime.
+        if store.allow_windows().iter().any(|w| w.object == object && w.expires_at > now_ms()) {
+            return;
+        }
+    }
+    if !platform::windows_reachable() {
+        state.guard().owed.push((object.to_string(), fg.clone()));
+        return;
     }
     // Not `put_away`: the program in front, and the grace of one just left, stay as they are.
     platform::minimize_program(fg.hwnd, fg.pid);
@@ -563,7 +573,7 @@ fn end_behind(state: &Shared, object: &str, fg: &Foreground) {
     };
     if !covered {
         let name = object_name(state, object);
-        show_toast(state, &format!("Hết giờ {name}"), "Đập đã đóng và chương trình được thu nhỏ. Mở lại thì DopaDam hỏi từ đầu.", None);
+        show_toast(state, &format!("Hết giờ {name}"), "Đập đã đóng. Mở lại thì DopaDam hỏi từ đầu.", None);
     }
 }
 
@@ -576,7 +586,7 @@ pub fn time_up_done(state: &Shared) {
         g.time_up_over.take()
     };
     // Under a locked screen the first try goes nowhere, and the program would meet a new wall at once.
-    if let Some(fg) = over.filter(|fg| platform::window_exists(fg.hwnd) && !platform::is_minimized(fg.hwnd)) {
+    if let Some(fg) = over.filter(|fg| platform::process_alive(fg.pid) && platform::program_showing(fg.hwnd, fg.pid)) {
         put_away(state, &fg);
     }
     hide_wall(state);
@@ -606,6 +616,17 @@ pub fn close_visit(state: &Shared, object: Option<&str>) {
     state.changed();
 }
 
+fn visited_key(object: &str) -> String {
+    format!("visited:{object}")
+}
+
+/// The program of a visit that this run of DopaDam has not seen in front.
+fn visited_before(state: &Shared, object: &str) -> Option<Foreground> {
+    let fg: Foreground = serde_json::from_str(&state.store().kv_get(&visited_key(object))?).ok()?;
+    // Process ids are used again.
+    (platform::process_path(fg.pid).as_deref() == Some(fg.path.as_str())).then_some(fg)
+}
+
 /// Once a second: follows the allow window of the program in front and changes the small window when needed.
 fn update_visit(state: &Shared, now: i64) {
     let (fg, covered) = {
@@ -623,10 +644,14 @@ fn update_visit(state: &Shared, now: i64) {
         }
         (blocked && store.protection_enabled()).then_some((window, total))
     });
+    let mut newly_visited = None;
     let same = {
         let mut g = state.guard();
         if let (Some(fg), true) = (&fg, open.is_some()) {
-            g.visited.insert(fg.exe.clone(), fg.clone());
+            if g.visited.insert(fg.exe.clone(), fg.clone()).as_ref() != Some(fg) {
+                // Written down: the time also ends if DopaDam is started again meanwhile.
+                newly_visited = Some(fg.clone());
+            }
         }
         match (&g.visit, &open) {
             (Some(v), Some((w, _))) => v.object == w.object && v.ends_at == w.expires_at,
@@ -634,6 +659,9 @@ fn update_visit(state: &Shared, now: i64) {
             _ => false,
         }
     };
+    if let Some(fg) = newly_visited {
+        state.store().kv_set(&visited_key(&fg.exe), &serde_json::to_string(&fg).unwrap_or_default());
+    }
     if !same {
         let next = open.map(|(w, total)| Visit::new(&w.object, &object_name(state, &w.object), w.expires_at, total, now));
         let mut g = state.guard();
@@ -843,7 +871,9 @@ pub fn tick(state: &Shared) {
     let ended = ended.filter(|(v, fg)| v.object == fg.exe && platform::process_alive(fg.pid));
     for object in &expired {
         state.store().remove_allow_window(object);
-        let last = state.guard().visited.remove(object);
+        let seen = state.guard().visited.remove(object);
+        let last = seen.or_else(|| visited_before(state, object));
+        state.store().kv_set(&visited_key(object), "");
         if let Some(fg) = last.filter(|_| ended.as_ref().is_none_or(|(v, _)| v.object != *object)) {
             let in_front = state.guard().foreground.as_ref().is_some_and(|f| f.exe == *object);
             if !in_front {
@@ -853,6 +883,15 @@ pub fn tick(state: &Shared) {
     }
     if let Some((visit, fg)) = ended {
         time_up(state, fg, &visit, now);
+    }
+    if platform::windows_reachable() {
+        let owed = std::mem::take(&mut state.guard().owed);
+        for (object, fg) in owed {
+            // In front by now: opening it again asks anyway.
+            if state.guard().foreground.as_ref().is_none_or(|f| f.pid != fg.pid) {
+                end_behind(state, &object, &fg);
+            }
+        }
     }
     if !expired.is_empty() {
         state.changed();

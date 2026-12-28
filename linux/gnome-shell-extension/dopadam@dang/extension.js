@@ -348,11 +348,10 @@ export default class DopaDamExtension extends Extension {
     }
 
     /** The program's other windows go too: the next one would come to the front as a new opening. */
-    _minimizeProgram(id) {
+    _minimizeProgram(id, agentPid) {
+        // The window may be gone: a splash screen makes way for the main window under the wall.
         const target = this._findWindow(id);
-        if (!target)
-            return;
-        const pid = target.get_pid();
+        const pid = agentPid || (target ? target.get_pid() : 0);
         const windows = global.get_window_actors().map(a => a.get_meta_window());
         for (const w of windows) {
             if (w === target || (w && pid > 0 && w.get_pid() === pid && !w.minimized && w.can_minimize()))
@@ -375,7 +374,7 @@ export default class DopaDamExtension extends Extension {
         if (!cmd)
             return;
         if (cmd.type === 'shell_minimize') {
-            this._minimizeProgram(cmd.windowId);
+            this._minimizeProgram(cmd.windowId, cmd.pid);
         } else if (cmd.type === 'shell_activate') {
             const w = this._findWindow(cmd.windowId);
             if (w) this._activate(w);

@@ -132,6 +132,9 @@ export function parseCommand(line) {
         return null;
     switch (o.type) {
     case 'shell_minimize':
+        // `pid` came with 2.1.1: an older agent names the window only.
+        return isInt(o.windowId) && o.windowId > 0
+            ? {type: o.type, windowId: o.windowId, pid: isInt(o.pid) && o.pid > 0 ? o.pid : 0} : null;
     case 'shell_activate':
         return isInt(o.windowId) && o.windowId > 0 ? {type: o.type, windowId: o.windowId} : null;
     case 'shell_raise':

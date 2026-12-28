@@ -35,7 +35,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 /// A window that came to the front, identified by its owning process.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Foreground {
     pub hwnd: isize,
     pub pid: u32,
@@ -216,6 +216,18 @@ pub fn minimize_program(raw: isize, pid: u32) {
             let _ = ShowWindow(window, SW_MINIMIZE);
         }
     });
+}
+
+/// Whether the program has a window that is not minimised: this one, or another when it has been closed.
+pub fn program_showing(raw: isize, pid: u32) -> bool {
+    let mut showing = window_exists(raw) && !is_minimized(raw);
+    each_window(|window| showing = showing || (window_pid(window) == pid && !unsafe { IsIconic(window) }.as_bool()));
+    showing
+}
+
+/// Windows can always be minimised here; under GNOME not while the screen is locked.
+pub fn windows_reachable() -> bool {
+    true
 }
 
 /// Whether Edge has a window: its background processes (Startup Boost) run without one.

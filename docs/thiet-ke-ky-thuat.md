@@ -239,7 +239,7 @@ Không có nguồn nào (`none`) thì agent vẫn chạy khay hệ thống, cài
 | shell → agent | `shell_hello` | `protocol` (hiện là `1`), `shellVersion`. Gửi ngay khi nối |
 | shell → agent | `focus` | `windowId` (id ổn định của Mutter), `pid`, `wmClass` hoặc `null`, `appId` hoặc `null` (ví dụ `org.gnome.Nautilus.desktop`), `fullscreen`, `monitor` (`{x, y, width, height}` hoặc `null`). Gửi sau `shell_hello`, mỗi khi cửa sổ có focus đổi, và khi cửa sổ đó vào hoặc ra toàn màn hình. Không có cửa sổ nào có focus: `windowId` 0, `pid` 0, các trường còn lại rỗng. Không gửi hai tin `focus` giống hệt nhau liên tiếp |
 | shell → agent | `idle` | `seconds`: thời gian từ lần gõ phím hoặc di chuột cuối, theo bộ đo của Mutter. Gửi mỗi 30 giây và kèm mỗi `focus` |
-| agent → shell | `shell_minimize` | `windowId`: thu nhỏ cửa sổ |
+| agent → shell | `shell_minimize` | `windowId`, `pid` (từ 2.1.1): thu nhỏ mọi cửa sổ của chương trình |
 | agent → shell | `shell_activate` | `windowId`: bỏ thu nhỏ nếu cần và cho nhận focus |
 | agent → shell | `shell_raise` | `pid`, `title`, `above`, `activate`: tìm cửa sổ của tiến trình `pid` có tiêu đề đúng bằng `title` (chỉ dành cho cửa sổ cảnh báo và thông báo của chính agent; tiêu đề không bao giờ được gửi ngược lại). `above` bật thì giữ cửa sổ trên các cửa sổ khác, tắt thì bỏ; `activate` bật thì cho nhận focus. Chưa thấy cửa sổ thì tiện ích tìm tiếp tối đa 2 giây rồi bỏ qua |
 

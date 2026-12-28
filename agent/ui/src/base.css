@@ -172,6 +172,9 @@ select:disabled {
   border-radius: var(--dd-radius-lg);
   padding: var(--dd-space-lg);
   display: grid;
+  /* WebKitGTK stretches the rows over the whole window otherwise. */
+  align-content: start;
+  height: fit-content;
   gap: var(--dd-space-md);
 }
 
