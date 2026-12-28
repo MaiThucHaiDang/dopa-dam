@@ -62,6 +62,9 @@ async function mirrorAgentConfig(cfg: AgentConfig): Promise<void> {
   const stored = await chrome.storage.session.get(null);
   const closedHere = (w: AllowWindow) => Math.abs(((stored[`closed|${w.object}`] as number | undefined) ?? 0) - w.expiresAt) < 30_000;
   for (const w of cfg.allowWindows.filter(closedHere)) agent.send({ type: "close_visit", object: w.object, requestId: crypto.randomUUID() });
+  // Done once the agent no longer has the visit; a later one may well end at about the same time.
+  const settled = Object.keys(stored).filter((k) => k.startsWith("closed|") && !cfg.allowWindows.some((w) => `closed|${w.object}` === k));
+  if (settled.length) await chrome.storage.session.remove(settled);
   const merged = await updateState((d) => {
     d.domainRules = cfg.domainRules;
     d.allowUrls = cfg.allowUrls;
@@ -486,6 +489,11 @@ async function decide(
   sender: chrome.runtime.MessageSender,
 ): Promise<DecideResponse> {
   const now = Date.now();
+  // A new visit, not the one that was closed while the agent was away.
+  if (msg.decision === "enter") {
+    const object = (await readState()).events.find((e) => e.id === msg.eventId)?.object;
+    if (object) await chrome.storage.session.remove(`closed|${object}`);
+  }
   // The agent knows of this decision, so it reports the visit too.
   let shared = false;
   if (agent.connected) {

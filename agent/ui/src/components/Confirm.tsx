@@ -82,11 +82,16 @@ interface Pending {
  */
 export function useSubmit(onDone?: () => void) {
   const [pending, setPending] = useState<Pending | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorText] = useState<string | null>(null);
+  /** Taken away first, so that the same mistake made twice is told twice. */
+  const setError = useCallback((message: string | null) => {
+    setErrorText(null);
+    if (message) setTimeout(() => setErrorText(message), 0);
+  }, []);
 
   const report = useCallback((e: unknown) => {
     setError(isCmdError(e) ? e.message : String(e));
-  }, []);
+  }, [setError]);
 
   const submit = useCallback(
     async (action: string, call: (confirmed: boolean) => Promise<unknown>) => {
@@ -113,7 +118,7 @@ export function useSubmit(onDone?: () => void) {
         }
       }
     },
-    [onDone, report],
+    [onDone, report, setError],
   );
 
   const dialog = pending ? (
