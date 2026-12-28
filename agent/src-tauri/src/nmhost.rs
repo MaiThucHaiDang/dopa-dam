@@ -211,7 +211,18 @@ pub fn write_protocol_handler(applications_dir: &Path, exe: &Path) -> Result<Pat
     Ok(file)
 }
 
-/// Registers dopadam:// for the current user: a `.desktop` file plus `xdg-mime default`.
+/// Rebuilds the folder's `mimeinfo.cache`. Without its line there, the desktop portal (every link from a snap
+/// browser) finds no app for dopadam:// although it is the default. Best effort: the tool may be missing.
+#[cfg(target_os = "linux")]
+fn refresh_desktop_database(applications_dir: &Path) {
+    match std::process::Command::new("update-desktop-database").arg("-q").arg(applications_dir).status() {
+        Ok(status) if status.success() => {}
+        Ok(status) => eprintln!("DopaDam: update-desktop-database: {status}"),
+        Err(e) => eprintln!("DopaDam: update-desktop-database not run: {e}"),
+    }
+}
+
+/// Registers dopadam:// for the current user: a `.desktop` file, the cache of its folder and `xdg-mime default`.
 #[cfg(target_os = "linux")]
 pub fn register_protocol() -> Result<(), String> {
     let exe = host_exe().ok_or("Không xác định được đường dẫn của chương trình DopaDam")?;
@@ -219,7 +230,9 @@ pub fn register_protocol() -> Result<(), String> {
         Some(dir) => PathBuf::from(dir),
         None => home_dir()?.join(".local").join("share"),
     };
-    write_protocol_handler(&data_home.join("applications"), &exe)?;
+    let applications = data_home.join("applications");
+    write_protocol_handler(&applications, &exe)?;
+    refresh_desktop_database(&applications);
     let status = std::process::Command::new("xdg-mime")
         .args(["default", PROTOCOL_DESKTOP_FILE, "x-scheme-handler/dopadam"])
         .status()
@@ -336,6 +349,14 @@ mod tests {
         assert!(text.contains("Exec=\"/opt/Dopa Dam/100%%/dopadam\" %u\n"));
         assert!(text.starts_with("[Desktop Entry]\nType=Application\n"));
         assert_eq!(exec_quote(r#"a"b$c\d"#), r#""a\"b\$c\\d""#);
+        // The program must exist, or the desktop database leaves the file out.
+        write_protocol_handler(&apps, Path::new("/bin/true")).unwrap();
+        refresh_desktop_database(&apps);
+        if let Ok(cache) = std::fs::read_to_string(apps.join("mimeinfo.cache")) {
+            assert!(cache.contains("x-scheme-handler/dopadam=dopadam-url-handler.desktop;"), "{cache}");
+        } else {
+            assert!(!Path::new("/usr/bin/update-desktop-database").exists(), "the cache was not written");
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -273,3 +273,7 @@ Sau 2.1.0, mỗi vòng gồm: tester tìm và tái hiện lỗi, sửa, thêm b�
 - [ ] Học thêm bằng tay trong khung giờ cố định được tính điện cho cả khung.
 
 Cần kiểm tra trên thiết bị thật: launcher của các hãng khác, cuộc gọi Zalo và Messenger, Windows với hai màn hình, app từ Microsoft Store.
+
+Sau khi phát hành 2.1.1, lần đầu đăng nhập Google trên máy Ubuntu thật:
+
+- [x] Linux: trình duyệt cài bằng snap không mở được `dopadam://` ("No Apps Available") vì danh mục ứng dụng chưa được dựng lại sau khi agent ghi file đăng ký. Agent nay tự chạy `update-desktop-database` mỗi lần khởi động. Chưa có trong gói 2.1.1.
