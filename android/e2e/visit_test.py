@@ -48,7 +48,7 @@ def main():
 
     def enter():
         assert overlay_visible(), "no wall over the app"
-        shell("input tap 796 2100")
+        shell("input tap 796 2177")
         time.sleep(1)
         shell("input tap 240 963")
         started[0] = time.time()

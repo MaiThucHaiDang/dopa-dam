@@ -100,7 +100,7 @@ def main():
         assert wait_overlay(True), "no warning on tiktok.com"
         time.sleep(11.5)  # second or third warning of the hour: 10 seconds
         # Positions on the 1080x2340 pixel_5 screen; uiautomator would suspend the services.
-        shell("input tap 796 2100")
+        shell("input tap 796 2177")
         time.sleep(1)
         shell("input tap 240 963")
         assert wait_overlay(False), "the warning stayed after Vào, 5 phút"
