@@ -5,6 +5,7 @@ DopaDam chen một khoảng dừng ngắn giữa cú bấm vô thức và nội 
 - Đặc tả: [DopaDam-dac-ta.md](DopaDam-dac-ta.md)
 - Thiết kế kỹ thuật: [docs/thiet-ke-ky-thuat.md](docs/thiet-ke-ky-thuat.md)
 - Checklist nghiệm thu: [docs/nghiem-thu.md](docs/nghiem-thu.md)
+- Quyền riêng tư: <https://maithuchaidang.github.io/dopa-dam/privacy.html>
 
 ## Tải về
 

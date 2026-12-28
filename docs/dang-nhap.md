@@ -25,7 +25,12 @@ Phần A là đủ để đăng nhập bằng email. Phần B thêm nút **Đăn
 
 1. Vào <https://console.cloud.google.com>, tạo project mới tên `DopaDam`.
 2. Mở **Google Auth Platform** (tên cũ: OAuth consent screen), bấm **Get started**. App name `DopaDam`, email hỗ trợ là email của bạn, Audience chọn **External**, điền email liên hệ, bấm **Create**.
-3. Mở mục **Audience**, bấm **Publish app**. Không làm bước này thì chỉ những email bạn thêm bằng tay mới đăng nhập được. DopaDam chỉ xin tên và email nên Google không bắt duyệt.
+3. Mở mục **Branding**, điền rồi bấm **Save** (thiếu thì nút Publish app bị mờ):
+   - **Application home page**: `https://maithuchaidang.github.io/dopa-dam/`
+   - **Application privacy policy link**: `https://maithuchaidang.github.io/dopa-dam/privacy.html`
+   - **Authorized domains**: `maithuchaidang.github.io`
+
+   Logo để trống: có logo thì Google bắt duyệt. Rồi mở mục **Audience**, bấm **Publish app**. Không làm bước này thì chỉ những email bạn thêm bằng tay mới đăng nhập được. DopaDam chỉ xin tên và email nên Google không bắt duyệt.
 4. Mở mục **Clients → Create client**. Loại **Web application**. Ở **Authorized redirect URIs** thêm `<Project URL>/auth/v1/callback`, ví dụ `https://abcdefgh.supabase.co/auth/v1/callback`. Bấm **Create**, chép **Client ID** và **Client secret**.
 5. Quay lại Supabase: **Authentication → Sign In / Providers → Google**, bật lên, dán Client ID và Client secret, bấm **Save**. Client secret chỉ dán ở đây, không gửi cho ai.
 
