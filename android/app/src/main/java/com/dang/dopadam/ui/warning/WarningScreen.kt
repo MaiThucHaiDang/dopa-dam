@@ -54,7 +54,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -313,8 +312,6 @@ private fun Buttons(state: WarningUiState?, step: Step, remaining: Int, actions:
                 fill = if (wait > 0 && remaining >= 0) 1f - remaining.toFloat() / wait else 0f,
             ) { go(Step.GATE) }
         }
-        // Room is short on small screens and with large text; the hint is the first thing to go.
-        if (LocalConfiguration.current.screenHeightDp >= 700) Text("Nút quay lại của máy cũng là Thoát", color = Tokens.TextFaint, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 

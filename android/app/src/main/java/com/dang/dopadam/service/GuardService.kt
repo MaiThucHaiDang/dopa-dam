@@ -99,6 +99,7 @@ class GuardService : AccessibilityService() {
     /** The app behind the wall, and when it last reported itself (on the clock that nobody can set). */
     private var overlayPkg: String? = null
     private var overlayPkgAt = 0L
+    private var overlaySince = 0L
     /** The wall is away because the phone rings, and for a moment after: the call screen needs time to come. */
     private var quietUntil = 0L
     private var focusRequest: AudioFocusRequest? = null
@@ -108,6 +109,8 @@ class GuardService : AccessibilityService() {
     /** Left for the home screen by Thoát, and the app's report during the grace was the last one of all. */
     private var sentHome = false
     private var lastWord = false
+    /** The wall was left with a gesture, not with Thoát: only [checkLastWord] looks at what the app says after that. */
+    private var swipedHome = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -141,6 +144,7 @@ class GuardService : AccessibilityService() {
     private fun homePressed(now: Long) {
         val obj = overlayObj ?: return
         val event = overlayEventId ?: return
+        if (SystemClock.elapsedRealtime() - overlaySince < LATE_HOME_MS) return
         scope.launch { repo.decide(event, Decision.EXIT, null, null, null, now) }
         leaveToHome(obj, now)
     }
@@ -240,18 +244,25 @@ class GuardService : AccessibilityService() {
         if (pkg in elsewhere && event.className?.startsWith("android.") == true) return
         // Sign-in sheets and the like of Google's services lie over an app; the app behind the wall is still there.
         if (overlay != null && pkg == PLAY_SERVICES) return
-        // Nor do bare views: the search page beside the home screen reports one right after it.
-        if (overlay != null && pkg != overlayPkg && event.className?.startsWith("android.") == true) return
+        // Nor do bare views: the search page beside the home screen reports one right after it, and an app that was
+        // left while starting still clears its splash.
+        if (event.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED != 0) return
+        if (overlay != null && (pkg != overlayPkg || foreground in homes) && event.className?.startsWith("android.") == true) return
         val now = System.currentTimeMillis()
         // Right after Thoát the blocked app may still report itself while the home screen opens. Opened again it
         // reports most of a second after the home screen, the time a finger needs: looked at when the grace is over.
         val up = SystemClock.elapsedRealtime()
-        if (overlay != null && pkg == overlayPkg) overlayPkgAt = up
+        if (overlay != null && pkg == overlayPkg && event.className?.startsWith("android.") != true) overlayPkgAt = up
+        // The list of recent apps ends in a report of the home screen, a few hundredths of a second after the app
+        // chosen in it. No finger is that quick.
+        if (overlay != null && pkg in homes && up - overlayPkgAt < ECHO_MS) return
         if (pkg == justExited && up < justExitedUntil) {
+            // Opened anew it comes with a screen of its own, not with a bare view.
+            if (event.className?.startsWith("android.") == true) return
             lastWord = true
             handler.removeCallbacks(checkLastWord)
             if (sentHome) handler.postDelayed(checkLastWord, justExitedUntil - up + 50)
-            if (up - otherSince < REOPEN_MS || otherSince == 0L) return
+            if (swipedHome || up - otherSince < REOPEN_MS || otherSince == 0L) return
             returned = pkg
             handler.removeCallbacks(checkReturned)
             handler.postDelayed(checkReturned, justExitedUntil - up + 50)
@@ -338,20 +349,13 @@ class GuardService : AccessibilityService() {
             next?.let { tracker.enter(it.obj, SystemClock.elapsedRealtime()) }
             if (overlay != null && next?.obj != overlayObj) {
                 handler.removeCallbacks(checkLeft)
-                // While the list of recent apps gives way to the app, the home screen may report once more: wait for
-                // what comes after it.
-                val settle = if (foreground in homes) overlayPkgAt + SETTLE_MS - SystemClock.elapsedRealtime() else 0
-                homeSoon = settle > LEFT_MS
-                handler.postDelayed(checkLeft, maxOf(LEFT_MS, settle))
+                handler.postDelayed(checkLeft, LEFT_MS)
             }
         }
         evaluate(now)
         // The timer belongs to the app it counts for: it goes with it, not a second later.
         if (session.obj != null && session.obj != current?.obj) session.hide()
     }
-
-    /** The home screen reported right after the app behind the wall. */
-    private var homeSoon = false
 
     /**
      * The warning was left with a system gesture instead of a button: counts as Thoát. Not at once, because an app that
@@ -365,9 +369,17 @@ class GuardService : AccessibilityService() {
         if (foreground?.let { it !in elsewhere && it != overlayPkg } == true) return@Runnable
         val now = System.currentTimeMillis()
         overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
+        val app = overlayPkg?.takeIf { it == overlayObj && foreground in homes }
         dismissOverlay()
-        // So soon after the app came it is not certain that the home screen is really in front. This makes it so.
-        if (homeSoon && foreground in homes) performGlobalAction(GLOBAL_ACTION_HOME)
+        if (app != null) {
+            // As after Thoát: an app left while it was starting has a last word.
+            justExited = app
+            sentHome = true
+            swipedHome = true
+            lastWord = false
+            otherSince = SystemClock.elapsedRealtime() - LEFT_MS
+            justExitedUntil = otherSince + EXIT_GRACE_MS
+        }
         evaluate(now)
     }
 
@@ -480,6 +492,7 @@ class GuardService : AccessibilityService() {
         // would meet a closed window and drop the wall as if it had been opened again.
         justExited = target.obj
         sentHome = false
+        swipedHome = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + BURST_COVERED_MS + EXIT_GRACE_MS
         tracker.leave(target.obj, SystemClock.elapsedRealtime())
@@ -526,7 +539,8 @@ class GuardService : AccessibilityService() {
         unanswered = null
         overlay = ov
         overlayPkg = foreground
-        overlayPkgAt = SystemClock.elapsedRealtime()
+        overlaySince = SystemClock.elapsedRealtime()
+        overlayPkgAt = overlaySince
         overlayObj = obj
         overlayEventId = eventId
         shownEventId = eventId
@@ -591,7 +605,8 @@ class GuardService : AccessibilityService() {
                 val studyLabel = overlay?.current()?.studyLabel
                 if (browser != null) {
                     leaveSite(obj, browser, now)
-                    performGlobalAction(GLOBAL_ACTION_HOME)
+                    // Not at once: the empty page must come up first, or the site is still there next time.
+                    handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_HOME) }, 900)
                 } else {
                     leaveToHome(obj, now)
                 }
@@ -605,6 +620,7 @@ class GuardService : AccessibilityService() {
     private fun leaveToHome(pkg: String, now: Long) {
         justExited = pkg
         sentHome = true
+        swipedHome = false
         lastWord = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
@@ -626,6 +642,7 @@ class GuardService : AccessibilityService() {
     private fun leaveSite(obj: String, browser: String, now: Long) {
         justExited = obj
         sentHome = false
+        swipedHome = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
         dismissOverlay(Opening.LIFT)
@@ -689,7 +706,9 @@ class GuardService : AccessibilityService() {
         private const val CLOSE_DIALOGS = "android.intent.action.CLOSE_SYSTEM_DIALOGS"
         private const val LEFT_MS = 300L
         private const val REOPEN_MS = 800L
-        private const val SETTLE_MS = 1600L
+        private const val ECHO_MS = 250L
+        /** The signal of the Home button may come half a second late, when the next wall is already there. */
+        private const val LATE_HOME_MS = 400L
         private const val QUIET_MS = 4000L
         private const val PLAY_SERVICES = "com.google.android.gms"
         /** For windows whose length was lost with the process. */
