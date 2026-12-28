@@ -283,6 +283,28 @@ try {
     assert.ok(Array.isArray(apps));
   });
 
+  await check("a program gets its tag in the window, stays where it is, and says that it is stored", async () => {
+    const js = (code) => cdpEvaluate(ui.webSocketDebuggerUrl, code);
+    const press = (words) => js(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(words)}).click()`);
+    await press("Canh giữ");
+    const row = await until(
+      () => js(`(() => { const s = [...document.querySelectorAll('.item-row select')].find((x) => x.value === ''); return s && s.closest('li').querySelector('.faint').textContent; })()`),
+      "an untagged program in the list",
+    );
+    const at = `[...document.querySelectorAll('.item-row')].findIndex((r) => r.querySelector('.faint')?.textContent === ${JSON.stringify(row)})`;
+    const before = await js(at);
+    await js(`(() => { const s = document.querySelectorAll('.item-row')[${at}].querySelector('select');
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'entertainment');
+      s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await until(() => js(`document.querySelectorAll('.item-row')[${at}].textContent.includes('Đã lưu')`), "the row to say it is stored");
+    assert.equal(await js(`document.querySelectorAll('.item-row')[${at}].querySelector('select').value`), "entertainment");
+    assert.equal(await js(at), before, "the row moved");
+    const stored = query(`SELECT tag, deleted FROM tag_rules WHERE id = 'exe:${row}'`);
+    console.log(`        ${row}: ${JSON.stringify(stored)}`);
+    assert.equal(stored[0]?.tag, "entertainment");
+    shot("02-program-tagged.png");
+  });
+
   await check("a second launch hands over to the running agent and shows its main window", async () => {
     const before = visibleTitles(agent.pid);
     const second = spawn(exe, [], { env, stdio: "ignore" });

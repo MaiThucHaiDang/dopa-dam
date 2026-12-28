@@ -259,7 +259,7 @@ impl Store {
     }
 
     fn init(conn: Connection) -> rusqlite::Result<Store> {
-        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
+        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;")?;
         conn.execute_batch(SCHEMA)?;
         Ok(Store { conn })
     }
@@ -337,25 +337,29 @@ impl Store {
             .flatten()
     }
 
-    fn write_rule(&self, kind: &str, pattern: &str, tag: Option<&str>, delay: Option<i64>, now: i64) {
+    fn write_rule(&self, kind: &str, pattern: &str, tag: Option<&str>, delay: Option<i64>, now: i64) -> Res<()> {
         let id = rule_id(kind, pattern);
-        match tag {
+        let outcome = match tag {
             Some(tag) => {
-                let _ = self.conn.execute(
+                self.conn.execute(
                     "INSERT INTO tag_rules(id, kind, pattern, tag, delay_seconds, updated_at, deleted, dirty)
                      VALUES(?1, ?2, ?3, ?4, ?5, ?6, 0, 1)
                      ON CONFLICT(id) DO UPDATE SET tag = excluded.tag, delay_seconds = excluded.delay_seconds,
                        updated_at = excluded.updated_at, deleted = 0, dirty = 1",
                     params![id, kind, pattern, tag, delay, now],
-                );
+                )
             }
             None => {
-                let _ = self.conn.execute(
+                self.conn.execute(
                     "UPDATE tag_rules SET deleted = 1, updated_at = ?2, dirty = 1 WHERE id = ?1",
                     params![id, now],
-                );
+                )
             }
-        }
+        };
+        outcome.map(|_| ()).map_err(|e| {
+            eprintln!("DopaDam: rule {id} not written: {e}");
+            ErrorCode::Storage
+        })
     }
 
     /// First run: Edge is handled by the extension, and the same three sites as the extension are blocked.
@@ -363,9 +367,9 @@ impl Store {
         if self.kv_get("defaultsApplied").is_some() {
             return;
         }
-        self.write_rule(KIND_EXE, crate::platform::EDGE_EXE, Some("ignore"), None, now);
+        let _ = self.write_rule(KIND_EXE, crate::platform::EDGE_EXE, Some("ignore"), None, now);
         for d in DEFAULT_DOMAINS {
-            self.write_rule(KIND_DOMAIN, d, Some("entertainment"), None, now);
+            let _ = self.write_rule(KIND_DOMAIN, d, Some("entertainment"), None, now);
         }
         self.kv_set("defaultsApplied", "1");
     }
@@ -819,7 +823,7 @@ impl Store {
             {
                 return Err(e);
             }
-            self.write_rule(kind, pattern, tag, existing.and_then(|r| r.delay_seconds), now);
+            self.write_rule(kind, pattern, tag, existing.and_then(|r| r.delay_seconds), now)?;
         }
         Ok(())
     }
@@ -837,7 +841,7 @@ impl Store {
             return Err(e);
         }
         if rule.delay_seconds != delay {
-            self.write_rule(kind, pattern, Some(&rule.tag), delay, now);
+            self.write_rule(kind, pattern, Some(&rule.tag), delay, now)?;
         }
         Ok(())
     }
@@ -900,12 +904,11 @@ impl Store {
         if !confirmed {
             return Err(ErrorCode::NeedsConfirm);
         }
-        self.write_rule(KIND_ALLOW_URL, &pattern, Some("study"), None, now);
-        Ok(())
+        self.write_rule(KIND_ALLOW_URL, &pattern, Some("study"), None, now)
     }
 
     pub fn remove_allow_url(&self, entry: &AllowEntry, now: i64) {
-        self.write_rule(KIND_ALLOW_URL, &entry.to_pattern(), None, None, now);
+        let _ = self.write_rule(KIND_ALLOW_URL, &entry.to_pattern(), None, None, now);
     }
 
     /// The user's "clear log". Wiping events and usage lowers the friction level, so it is a locked
@@ -1196,6 +1199,13 @@ mod tests {
         assert_eq!(s.start_study(25, None, NOW + 10 * MIN).unwrap().end, NOW + 75 * MIN);
         assert_eq!(s.study_status(NOW + 60 * MIN).ends_at, Some(NOW + 75 * MIN));
         assert_eq!(s.start_study(480, None, NOW + 11 * MIN).unwrap().end, NOW + 491 * MIN);
+    }
+
+    #[test]
+    fn a_change_the_database_refuses_is_reported() {
+        let s = store();
+        s.conn.execute_batch("PRAGMA query_only=ON;").unwrap();
+        assert_eq!(s.set_rule_tag(KIND_EXE, "steam.exe", Some("game"), false, NOW), Err(ErrorCode::Storage));
     }
 
     #[test]

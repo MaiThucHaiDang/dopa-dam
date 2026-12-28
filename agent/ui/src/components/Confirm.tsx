@@ -1,5 +1,6 @@
 // FR14: changes that weaken protection wait 60 seconds, then need a typed sentence.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CONFIRM_PHRASE, CONFIRM_WAIT_SECONDS, isConfirmPhrase } from "@core";
 import { isCmdError } from "../api";
 
@@ -133,10 +134,16 @@ export function useSubmit(onDone?: () => void) {
   return { submit, error, setError, dialog };
 }
 
+/** Over the page at the bottom of the window: in a long list the top of the page is out of sight. A click takes it away. */
 export function ErrorBanner({ error }: { error: string | null }) {
-  return error ? (
-    <p className="notice" role="alert">
-      {error}
-    </p>
-  ) : null;
+  const [closed, setClosed] = useState<string | null>(null);
+  useEffect(() => setClosed(null), [error]);
+  return error && error !== closed
+    ? createPortal(
+        <p className="notice error-toast" role="alert" onClick={() => setClosed(error)}>
+          {error}
+        </p>,
+        document.body,
+      )
+    : null;
 }

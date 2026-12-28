@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TAGS, TAG_LABELS, isBlockedTag, type Tag } from "@core";
 import { api, type AppRow } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
@@ -25,14 +25,21 @@ export function AppsPage() {
   const filtered = (apps ?? []).filter(
     (a) => !query.trim() || a.name.toLowerCase().includes(query.trim().toLowerCase()) || a.exe.includes(query.trim().toLowerCase()),
   );
-  const untagged = filtered.filter((a) => !a.tag);
-  const tagged = filtered.filter((a) => a.tag);
+  // A program stays in the group it had when the page opened. Moving it at once would put the next one, "Chưa gán",
+  // under the pointer, as if the choice had been thrown away.
+  const group = useRef(new Map<string, boolean>());
+  for (const a of apps ?? []) if (!group.current.has(a.exe)) group.current.set(a.exe, !!a.tag);
+  const untagged = filtered.filter((a) => !group.current.get(a.exe));
+  const tagged = filtered.filter((a) => group.current.get(a.exe));
+  /** What was chosen on this visit to the page: the row says so once it is stored. */
+  const [chosen, setChosen] = useState<Record<string, Tag | null>>({});
 
   function setTag(app: AppRow, value: string) {
     const tag = value ? (value as Tag) : null;
     const action = tag
       ? `Đổi ${app.name} sang tag ${TAG_LABELS[tag]}.`
       : `Bỏ tag của ${app.name}: chương trình này sẽ không bị cảnh báo nữa.`;
+    setChosen((c) => ({ ...c, [app.exe]: tag }));
     void submit(action, (confirmed) => api.setAppTag(app.exe, tag, confirmed));
   }
 
@@ -70,6 +77,11 @@ export function AppsPage() {
           />
           giây
         </label>
+      )}
+      {app.exe in chosen && chosen[app.exe] === app.tag && (
+        <span className="saved" role="status">
+          ✓ Đã lưu
+        </span>
       )}
       <select value={app.tag ?? ""} aria-label={`Tag của ${app.name}`} onChange={(e) => setTag(app, e.target.value)}>
         <option value="">Chưa gán</option>

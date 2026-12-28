@@ -422,8 +422,26 @@ unsafe fn resolve_link(path: &Path) -> Option<String> {
     persist.Load(PCWSTR(wide.as_ptr()), STGM_READ).ok()?;
     let mut buf = [0u16; 1024];
     link.GetPath(&mut buf, std::ptr::null_mut(), 0).ok()?;
-    let len = buf.iter().position(|&c| c == 0).unwrap_or(0);
-    (len > 0).then(|| String::from_utf16_lossy(&buf[..len]))
+    let text = |b: &[u16]| String::from_utf16_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(0)]);
+    let target = text(&buf);
+    if target.is_empty() {
+        return None;
+    }
+    let mut args = [0u16; 1024];
+    let _ = link.GetArguments(&mut args);
+    Some(started_program(&target, &text(&args)))
+}
+
+/// Discord and others start through an updater: `Update.exe --processStart Discord.exe`. The program is the second.
+fn started_program(target: &str, args: &str) -> String {
+    let mut words = args.split_whitespace();
+    let started = words
+        .find_map(|w| w.strip_prefix("--processStart").map(|rest| rest.trim_start_matches('=').to_string()))
+        .map(|rest| if rest.is_empty() { words.next().unwrap_or("").to_string() } else { rest });
+    match started.map(|s| s.trim_matches('"').to_string()).filter(|s| s.to_lowercase().ends_with(".exe")) {
+        Some(name) => Path::new(target).with_file_name(name).to_string_lossy().into_owned(),
+        None => target.to_string(),
+    }
 }
 
 trait EncodeWideNull {
@@ -445,5 +463,20 @@ pub fn open_url(url: &str) {
     let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
     unsafe {
         ShellExecuteW(None, PCWSTR(verb.as_ptr()), PCWSTR(wide.as_ptr()), None, None, SW_SHOWNORMAL);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shortcut_to_an_updater_names_the_program_it_starts() {
+        let updater = r"C:\Users\a\AppData\Local\Discord\Update.exe";
+        let discord = r"C:\Users\a\AppData\Local\Discord\Discord.exe";
+        assert_eq!(started_program(updater, "--processStart Discord.exe"), discord);
+        assert_eq!(started_program(updater, "--processStart \"Discord.exe\" --a x"), discord);
+        assert_eq!(started_program(updater, "--checkForUpdate"), updater);
+        assert_eq!(started_program(r"C:\Steam\steam.exe", ""), r"C:\Steam\steam.exe");
     }
 }

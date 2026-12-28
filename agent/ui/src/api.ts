@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { AllowEntry, StudyRule, Tag } from "@core";
 
-export type ErrorCode = "invalid" | "needs-confirm" | "study-locked" | "unknown-event" | "already-decided" | "locked";
+export type ErrorCode = "invalid" | "needs-confirm" | "study-locked" | "unknown-event" | "already-decided" | "locked" | "storage";
 
 export interface CmdError {
   code: ErrorCode;

@@ -137,6 +137,7 @@ export const ERROR_TEXT: Record<ErrorCode | "agent", string> = {
   "needs-confirm": "Thay đổi này làm yếu bảo vệ nên cần xác nhận.",
   "study-locked": "Đang trong phiên học nên không chỉnh được.",
   "unknown-event": "Không tìm thấy lần chặn này.",
+  storage: "Ứng dụng DopaDam trên máy không ghi được dữ liệu.",
   "already-decided": "Lần chặn này đã có quyết định.",
   locked: "Nút Vào vẫn đang bị khóa.",
   agent: "Agent DopaDam không phản hồi.",

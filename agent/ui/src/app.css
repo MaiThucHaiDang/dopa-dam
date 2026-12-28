@@ -221,6 +221,8 @@ select {
 .delay { display: flex; align-items: center; gap: 6px; }
 .delay-input { width: 64px; }
 .toolbar input[type="text"] { flex: 1 1 200px; }
+.saved { color: var(--dd-accent); font-size: 13px; white-space: nowrap; animation: fade var(--t-small) var(--ease-out); }
+.error-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; max-width: min(560px, calc(100vw - 48px)); margin: 0; border-left-color: var(--dd-danger); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); cursor: pointer; animation: fade var(--t-small) var(--ease-out); }
 
 /* ---- Đập ---- */
 .hero { position: relative; height: clamp(250px, 46vh, 360px); overflow: hidden; border: 2px solid var(--dd-stone-dark); border-radius: 20px; background: var(--dd-bg); }

@@ -39,6 +39,7 @@ export const MAX_EVENTS = 5000;
 const LOCK_TOLERANCE_MS = 500;
 
 export type ErrorCode =
+  | "storage"
   | "invalid"
   | "needs-confirm"
   | "study-locked"

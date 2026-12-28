@@ -16,6 +16,8 @@ pub enum ErrorCode {
     UnknownEvent,
     AlreadyDecided,
     Locked,
+    /// The database refused the change (disk full, file read-only or in use).
+    Storage,
 }
 
 impl ErrorCode {
@@ -25,6 +27,7 @@ impl ErrorCode {
             ErrorCode::NeedsConfirm => "Thay đổi này làm yếu bảo vệ nên cần xác nhận.",
             ErrorCode::StudyLocked => "Đang trong phiên học nên không chỉnh được.",
             ErrorCode::UnknownEvent => "Không tìm thấy lần chặn này.",
+            ErrorCode::Storage => "Không ghi được dữ liệu. Kiểm tra ổ đĩa còn trống, rồi mở lại DopaDam.",
             ErrorCode::AlreadyDecided => "Lần chặn này đã có quyết định.",
             ErrorCode::Locked => "Nút Vào vẫn đang bị khóa.",
         }
