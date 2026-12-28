@@ -9,11 +9,15 @@ enum SystemActions {
         _ = UIApplication.shared.perform(#selector(URLSessionTask.suspend))
     }
 
-    /// Opens another app by its URL scheme. Does nothing when the string is not a URL.
+    /// Opens another app by its URL scheme, by `orElse` when no app answers to the first. Does nothing when the
+    /// string is not a URL.
     @MainActor
-    static func open(urlString: String) {
+    static func open(urlString: String, orElse other: String? = nil) {
         guard let url = URL(string: urlString) else { return }
-        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        Task { @MainActor in
+            if await UIApplication.shared.open(url) { return }
+            if let other, let second = URL(string: other) { _ = await UIApplication.shared.open(second) }
+        }
     }
 
     @MainActor

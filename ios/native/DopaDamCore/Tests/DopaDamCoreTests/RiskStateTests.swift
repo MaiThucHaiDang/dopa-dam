@@ -40,7 +40,7 @@ final class RiskStateTests: XCTestCase {
 
     func testDoesNotFlagAWarningAlreadyAtLevel3() {
         s.riskWindows = [evening()]
-        _ = s.startStudy(minutes: 25, label: nil, now: NOW - MIN)
+        _ = s.startStudy(minutes: 25, label: nil, now: NOW - MIN, tz: TZ)
         let e = s.warn("a", NOW)
         XCTAssertEqual(e.level, 3)
         XCTAssertFalse(e.risk)
@@ -49,7 +49,7 @@ final class RiskStateTests: XCTestCase {
     func testAdditionsAreSavedAtOnceEvenDuringStudy() {
         XCTAssertTrue(isOk(s.setRiskWindows([evening()], confirmed: false, now: NOW, tz: TZ)))
         XCTAssertEqual(s.riskWindows, [evening()])
-        _ = s.startStudy(minutes: 25, label: nil, now: NOW)
+        _ = s.startStudy(minutes: 25, label: nil, now: NOW, tz: TZ)
         var longer = evening()
         longer.end = "23:00"
         let more = [longer, RiskWindow(id: "w2", days: [6], start: "10:00", end: "12:00")]
@@ -80,7 +80,7 @@ final class RiskStateTests: XCTestCase {
 
     func testIsLockedDuringStudyEvenWhenConfirmed() {
         s.riskWindows = [evening()]
-        _ = s.startStudy(minutes: 25, label: nil, now: NOW)
+        _ = s.startStudy(minutes: 25, label: nil, now: NOW, tz: TZ)
         XCTAssertEqual(failure(s.setRiskWindows([], confirmed: true, now: NOW, tz: TZ)), .studyLocked)
         XCTAssertEqual(failure(s.setRiskWindows([], confirmed: false, now: NOW, tz: TZ)), .studyLocked)
         XCTAssertEqual(s.riskWindows, [evening()])

@@ -106,7 +106,10 @@ extension AppState {
     }
 
     private func earliestDay(now: Int64, tz: Int) -> String {
-        var days = [dayKey(now, tzOffsetMinutes: tz)]
+        let today = dayKey(now, tzOffsetMinutes: tz)
+        // The log was cleared on a day over the budget: that day stays out (see `clearLog`).
+        if let first = firstUsedDay, first == daysBefore(today, -1) { return first }
+        var days = [today]
         if let first = firstUsedDay { days.append(first) }
         if let first = events.map({ $0.shownAt }).min() { days.append(dayKey(first, tzOffsetMinutes: tz)) }
         return days.min()!

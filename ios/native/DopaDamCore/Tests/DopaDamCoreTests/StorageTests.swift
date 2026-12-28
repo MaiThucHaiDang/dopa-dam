@@ -8,7 +8,7 @@ final class DecodingTests: XCTestCase {
         var s = AppState()
         s.warn("a", NOW)
         _ = s.decide(eventId: "a", choice: .enter(minutes: 5), now: NOW + 6000, tz: TZ)
-        _ = s.startStudy(minutes: 25, label: "Ôn", now: NOW)
+        _ = s.startStudy(minutes: 25, label: "Ôn", now: NOW, tz: TZ)
         _ = s.setStudyRule(StudyRule(id: "r", days: [1, 2], start: "08:00", end: "09:00", label: nil), confirmed: false, now: NOW, tz: TZ)
         _ = s.setRiskWindows([RiskWindow(id: "w", days: [1], start: "10:00", end: "11:00")], confirmed: false, now: NOW, tz: TZ)
         s.settings.budgetMinutes = 45

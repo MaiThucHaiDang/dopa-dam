@@ -381,20 +381,20 @@ final class SettingsAndStudyTests: XCTestCase {
         XCTAssertTrue(s.events.isEmpty)
         XCTAssertTrue(s.grantedMinutes.isEmpty)
         s.warn("b", NOW)
-        XCTAssertTrue(isOk(s.startStudy(minutes: 25, label: nil, now: NOW)))
+        XCTAssertTrue(isOk(s.startStudy(minutes: 25, label: nil, now: NOW, tz: TZ)))
         XCTAssertEqual(failure(s.clearLog(confirmed: true, now: NOW, tz: TZ)), .studyLocked)
         XCTAssertEqual(s.events.count, 1)
         XCTAssertTrue(isOk(s.clearLog(confirmed: true, now: NOW + 26 * MIN, tz: TZ)))
     }
 
     func testStartsAManualSessionAndEndsItEarlyOnlyWithConfirmation() throws {
-        XCTAssertEqual(failure(s.startStudy(minutes: 4, label: nil, now: NOW)), .invalid)
-        XCTAssertEqual(failure(s.startStudy(minutes: 481, label: nil, now: NOW)), .invalid)
+        XCTAssertEqual(failure(s.startStudy(minutes: 4, label: nil, now: NOW, tz: TZ)), .invalid)
+        XCTAssertEqual(failure(s.startStudy(minutes: 481, label: nil, now: NOW, tz: TZ)), .invalid)
         XCTAssertEqual(failure(s.stopStudy(confirmed: true, now: NOW, tz: TZ)), .invalid)
-        XCTAssertTrue(isOk(s.startStudy(minutes: 5, label: nil, now: NOW - HOUR)))
-        XCTAssertTrue(isOk(s.startStudy(minutes: 480, label: nil, now: NOW - 20 * HOUR)))
+        XCTAssertTrue(isOk(s.startStudy(minutes: 5, label: nil, now: NOW - HOUR, tz: TZ)))
+        XCTAssertTrue(isOk(s.startStudy(minutes: 480, label: nil, now: NOW - 20 * HOUR, tz: TZ)))
         s.manualStudy = []
-        _ = try s.startStudy(minutes: 25, label: "  Ôn Hệ điều hành ", now: NOW).get()
+        _ = try s.startStudy(minutes: 25, label: "  Ôn Hệ điều hành ", now: NOW, tz: TZ).get()
         XCTAssertEqual(s.studyStatus(now: NOW + MIN, tz: TZ), StudyStatus(active: true, source: .manual, label: "Ôn Hệ điều hành", endsAt: NOW + 25 * MIN))
         XCTAssertEqual(failure(s.stopStudy(confirmed: false, now: NOW + 10 * MIN, tz: TZ)), .needsConfirm)
         XCTAssertTrue(isOk(s.stopStudy(confirmed: true, now: NOW + 10 * MIN, tz: TZ)))
@@ -405,7 +405,7 @@ final class SettingsAndStudyTests: XCTestCase {
     func testCutsStudyLabelsByCodePointsNotUTF16Units() throws {
         func label(_ n: Int) throws -> String? {
             s.manualStudy = []
-            _ = try s.startStudy(minutes: 25, label: String(repeating: "a", count: n) + "😀", now: NOW).get()
+            _ = try s.startStudy(minutes: 25, label: String(repeating: "a", count: n) + "😀", now: NOW, tz: TZ).get()
             return s.manualStudy[0].label
         }
         XCTAssertEqual(try label(59), String(repeating: "a", count: 59) + "😀")

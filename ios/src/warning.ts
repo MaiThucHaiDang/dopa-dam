@@ -13,6 +13,7 @@ import { mountWall, type Wall } from "../../extension/src/ui/dam/wall";
 import { budgetView } from "../../extension/src/background/logic";
 import { localTzOffset } from "../../extension/src/core";
 import { findGateApp, openHref, type Platform } from "./android";
+import { recordEnergy } from "./energy";
 import { enterLink, exitLink } from "./shortcuts";
 import {
   alternativeEnd,
@@ -67,6 +68,10 @@ export function mountWarning(
   const gate = android ? findGateApp(kv, app) : null;
   const cleanups: (() => void)[] = [];
   let eventId = "";
+  /** The question is on screen, not an answer: this page has not decided yet. */
+  let asking = false;
+  /** Android: the end of a running time this page showed without a question of its own. */
+  let runningUntil: number | null = null;
   let busy = false;
   let disposed = false;
   let stopView: (() => void) | null = null;
@@ -87,12 +92,19 @@ export function mountWarning(
     if (android && !eventId && !savedEventId()) {
       // Opened from an icon while Vào still counts: straight to the app, no new question.
       const running = store.read().allowWindows.find((w) => w.object === app && w.expiresAt > now);
-      if (running) return renderOpen(running.expiresAt);
+      if (running) {
+        runningUntil = running.expiresAt;
+        return renderOpen(running.expiresAt);
+      }
+      // That time ran out while the page was away: it is over, not a new opening.
+      if (runningUntil !== null) return void timeUp(false);
     }
+    // Another tab may have closed this question as Thoát in the meantime: then it is asked anew.
+    const closed = asking && store.read().events.some((e) => e.id === eventId && e.decision === "exit");
     const result = store.update((d) =>
-      openWarning(d, { app, id: eventId || savedEventId(), newId: () => crypto.randomUUID(), now, tz }),
+      openWarning(d, { app, id: closed ? null : eventId || savedEventId(), newId: () => crypto.randomUUID(), now, tz }),
     );
-    const changed = result.event.id !== eventId;
+    const changed = result.event.id !== eventId || (asking && result.event.decision !== null);
     eventId = result.event.id;
     if (savedEventId() !== eventId) history.replaceState({ eventId }, "");
     if (changed) renderFor(result.event);
@@ -168,6 +180,7 @@ export function mountWarning(
   }
 
   function renderFor(event: WarningEvent): void {
+    asking = event.decision === null;
     if (event.decision === "exit") return renderExit();
     if (event.decision === "enter") return renderEnter(event);
     if (event.decision === "alternative") return renderTimer(event);
@@ -247,6 +260,8 @@ export function mountWarning(
     });
     // Thoát is one keypress away; Vào never answers the keyboard.
     const onKey = (e: KeyboardEvent) => {
+      // Enter on "Làm việc khác" presses that button.
+      if (e.key === "Enter" && e.target instanceof HTMLElement && e.target.classList.contains("btn-link")) return;
       if (e.key === "Enter" || e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -473,6 +488,10 @@ export function mountWarning(
       const res = run();
       if (!res.ok) return failure(res.error);
       const event = res.event;
+      asking = false;
+      // Most people never open the dam itself, so the day's books are written here.
+      const { now, tz } = clock();
+      recordEnergy(kv, store.read(), now, tz);
       stopView?.();
       stopView = null;
       main.classList.add("leaving");

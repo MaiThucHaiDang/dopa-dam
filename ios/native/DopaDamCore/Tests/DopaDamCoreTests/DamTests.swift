@@ -63,6 +63,25 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(s.runningVisits(now: now).count, 1)
     }
 
+    func testClearingTheLogKeepsALongStreakAndADayOverTheBudget() {
+        let now: Int64 = 1_798_340_400_000
+        let today = dayKey(now, tzOffsetMinutes: 420)
+        var s = AppState()
+        s.settings.budgetMinutes = 90
+        s.firstUsedDay = daysBefore(today, 39)
+        s.streakStart = daysBefore(today, 39)
+        XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 40)
+        guard case .success = s.clearLog(confirmed: true, now: now, tz: 420) else { return XCTFail("refused") }
+        s.closeBooks(now: now, tz: 420)
+        XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 40)
+        s.grantedMinutes[today] = 200
+        XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 0)
+        guard case .success = s.clearLog(confirmed: true, now: now, tz: 420) else { return XCTFail("refused") }
+        s.closeBooks(now: now, tz: 420)
+        XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 0)
+        XCTAssertEqual(s.damSummary(now: now + Ms.day, tz: 420).streak, 1)
+    }
+
     func testDayNumbersRoundTrip() {
         for date in ["1970-01-01", "2000-02-29", "2026-12-31", "2027-01-01", "2027-03-01"] {
             XCTAssertEqual(formatLocalDate(localMs: dayNumber(date)! * Ms.day), date)
@@ -173,10 +192,19 @@ final class VisitTests: XCTestCase {
 
     func testOverlappingStudySessionsCountOnce() {
         var state = AppState()
-        _ = state.startStudy(minutes: 50, label: nil, now: now)
-        _ = state.startStudy(minutes: 50, label: nil, now: now + 25 * minute)
+        _ = state.startStudy(minutes: 50, label: nil, now: now, tz: 420)
+        _ = state.startStudy(minutes: 50, label: nil, now: now + 25 * minute, tz: 420)
         let summary = state.damSummary(now: now + 200 * minute, tz: 420)
-        XCTAssertEqual(summary.studyMinutes28, 75)
+        XCTAssertEqual(summary.studyMinutes28, 100)
+    }
+
+    func testMoreStudyTimeIsAddedAfterThePlannedEnd() throws {
+        var s = AppState()
+        _ = try s.startStudy(minutes: 50, label: nil, now: now, tz: 420).get()
+        let more = try s.startStudy(minutes: 25, label: nil, now: now + 10 * minute, tz: 420).get()
+        XCTAssertEqual(more.end, now + 75 * minute)
+        XCTAssertEqual(s.studyStatus(now: now + 60 * minute, tz: 420).endsAt, more.end)
+        XCTAssertEqual(try s.startStudy(minutes: 480, label: nil, now: now + 10 * minute, tz: 420).get().end, now + 490 * minute)
     }
 
     func testAnOldStateFileStillLoadsAndNewFieldsSurvive() throws {

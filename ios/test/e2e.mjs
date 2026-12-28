@@ -532,6 +532,73 @@ try {
     await ctx.close();
   });
 
+  await test("a refused form keeps what was typed; the error goes away with a tap", async () => {
+    const ctx = await newContext();
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}#/toi/can-tro`);
+    await p.locator("#budget-input").fill("30");
+    await p.locator("#options-normal").fill("5; 10, 20p");
+    await p.locator("#friction button[type=submit]").tap();
+    await p.locator("#error").waitFor();
+    assert.equal(await p.locator("#budget-input").inputValue(), "30");
+    assert.equal(await p.locator("#options-normal").inputValue(), "5; 10, 20p");
+    await p.locator("#error").tap();
+    assert.equal(await p.locator("#error").count(), 0);
+    assert.equal(await p.locator("#budget-input").inputValue(), "30");
+    await p.locator("#options-normal").fill("5, 10");
+    await p.locator("#friction button[type=submit]").tap();
+    await p.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).settings.budgetMinutes === 30, [STORAGE_KEY]);
+    await ctx.close();
+  });
+
+  await test("study ends while a weekly rule is being typed: the clock card changes, the form stays", async () => {
+    const ctx = await newContext();
+    const now = Date.now();
+    const p = await openWith(ctx, { study: { manual: [{ id: "m", start: now - 60_000, end: now + 6000, label: "Học" }], rules: [] } }, "#/tap-trung");
+    await p.locator("#study-stop").waitFor();
+    await p.locator("#rule-label").fill("Ôn thi");
+    await p.locator("#study-start").waitFor({ timeout: 10_000 });
+    assert.equal(await p.locator("#study-stop").count(), 0);
+    assert.equal(await p.locator("#rule-label").inputValue(), "Ôn thi");
+    await ctx.close();
+  });
+
+  await test("a day over the budget breaks the streak although the dam was never opened that day", async () => {
+    const ctx = await newContext();
+    const p = await openWith(ctx, { settings: { lockSeconds: [0, 0, 0, 0], budgetMinutes: 5 } });
+    const day = 86_400_000;
+    await p.evaluate((d) => localStorage.setItem("dopadam-ios:energy", JSON.stringify({ first: new Date(Date.now() - 5 * d).toISOString().slice(0, 10), days: {}, over: [] })), day);
+    await p.goto(warnUrl("TikTok"));
+    await waitUnlocked(p);
+    await enterButton(p).tap();
+    await p.locator(".allow-buttons button").last().tap();
+    await p.locator("#enter-link").waitFor();
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("dopadam-ios:energy")).over.length), 1);
+    await ctx.close();
+  });
+
+  await test("a question another tab closed is asked again, not left with dead buttons", async () => {
+    const ctx = await newContext();
+    const p = await ctx.newPage();
+    await p.goto(warnUrl("TikTok"));
+    await p.locator(".exit").waitFor();
+    await p.evaluate(([k]) => {
+      const s = JSON.parse(localStorage.getItem(k));
+      s.events[0].decision = "exit";
+      s.events[0].decidedAt = Date.now();
+      localStorage.setItem(k, JSON.stringify(s));
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, [STORAGE_KEY]);
+    await p.getByText("Lần thứ 2 trong 60 phút qua").waitFor();
+    await p.locator(".btn-link").focus();
+    await p.keyboard.press("Enter");
+    await p.locator("#start-activity").waitFor();
+    await p.locator(".activities button").first().tap();
+    await p.locator("#start-activity").tap();
+    await p.locator(".clock").waitFor();
+    await ctx.close();
+  });
+
   // ---- Home with data ----------------------------------------------------------------------------------------
   const dataCtx = await newContext();
   const now = Date.now();
@@ -958,6 +1025,19 @@ try {
     await icon.locator("#home-link").tap();
     await icon.locator('.gate-app[data-app="YouTube"]').tap();
     await icon.getByText("Lần thứ 2 trong 60 phút qua").waitFor();
+    await ctx.close();
+  });
+
+  await test("Android: a running time shown again without a question ends in Hết giờ, not in a new opening", async () => {
+    const ctx = await newContext(ANDROID);
+    const p = await openWith(ctx, { allowWindows: [{ object: "TikTok", expiresAt: Date.now() + 5000, headsUpSent: false }] });
+    await p.goto(warnUrl("TikTok"));
+    await p.locator("#enter-link").waitFor();
+    await p.getByText("Vỡ đập! Hết giờ rồi.").waitFor({ timeout: 12_000 });
+    await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await p.waitForTimeout(300);
+    assert.equal(await p.getByText("Vỡ đập! Hết giờ rồi.").count(), 1);
+    assert.equal((await readState(p)).events.length, 0);
     await ctx.close();
   });
 

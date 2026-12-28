@@ -260,7 +260,7 @@ final class AppModel {
         }
         open(.gate, eventId: current.context.eventId, lasting: 0.7) {
             if let link = AppLinks.urlString(for: app) {
-                SystemActions.open(urlString: link)
+                SystemActions.open(urlString: link, orElse: AppLinks.fallbackUrlString(for: app))
             }
         }
     }
@@ -356,7 +356,7 @@ final class AppModel {
     @discardableResult
     func startStudy(minutes: Int, label: String) -> Bool {
         let t = now
-        let result = mutate { $0.startStudy(minutes: minutes, label: label, now: t) }
+        let result = mutate { $0.startStudy(minutes: minutes, label: label, now: t, tz: deviceTzOffset(at: t)) }
         switch result {
         case .some(.failure(let error)): errorMessage = error.message
         case .none: errorMessage = AppWording.errorSaving

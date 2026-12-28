@@ -26,6 +26,11 @@ public enum AppLinks {
         return table[key]
     }
 
+    /// Tried when the first scheme opens nothing: TikTok's app for Vietnam and its neighbours is another build.
+    public static func fallbackUrlString(for app: String) -> String? {
+        urlString(for: app) == "snssdk1233://" ? "snssdk1180://" : nil
+    }
+
     /// The names that have a link, for the guide ("YouTube, TikTok, ...").
     public static let knownNames = ["YouTube", "TikTok", "Facebook", "Instagram", "Messenger", "X", "Reddit", "Netflix", "Zalo", "Threads"]
 }

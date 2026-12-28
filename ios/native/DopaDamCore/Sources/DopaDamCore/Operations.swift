@@ -184,11 +184,15 @@ extension AppState {
 
     // MARK: - Study
 
-    /// A manual study session from now (5 to 480 minutes). Starting one while studying only adds time.
-    public mutating func startStudy(minutes: Int, label: String?, now: Int64) -> Result<Session, CoreError> {
+    /// A manual study session from now (5 to 480 minutes). Started while studying, it adds its minutes after the
+    /// time already planned, up to 480 minutes from now.
+    public mutating func startStudy(minutes: Int, label: String?, now: Int64, tz: Int) -> Result<Session, CoreError> {
         guard (5...480).contains(minutes) else { return .failure(.invalid) }
+        let status = studyStatus(now: now, tz: tz)
+        let planned = status.active ? max(now, status.endsAt ?? now) : now
+        let end = max(planned, min(planned + Int64(minutes) * Ms.minute, now + 480 * Ms.minute))
         let clean = truncateStudyLabel((label ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
-        let session = Session(id: UUID().uuidString, start: now, end: now + Int64(minutes) * Ms.minute, label: clean.isEmpty ? nil : clean)
+        let session = Session(id: UUID().uuidString, start: now, end: end, label: clean.isEmpty ? nil : clean)
         manualStudy.append(session)
         return .success(session)
     }
@@ -299,9 +303,12 @@ extension AppState {
         if studyIsLocked(now: now, tz: tz) { return .failure(.studyLocked) }
         if !confirmed { return .failure(.needsConfirm) }
         // The days in a row stay what they are; the days wiped here do not become clean ones.
-        let streak = damSummary(now: now, tz: tz).streak
-        firstUsedDay = daysBefore(dayKey(now, tzOffsetMinutes: tz), max(0, streak - 1))
-        streakStart = nil
+        let summary = damSummary(now: now, tz: tz)
+        // A day already over the budget does not count either: with its minutes gone, counting starts tomorrow.
+        let over = summary.budgetMinutes > 0 && summary.streak == 0
+        let start = daysBefore(dayKey(now, tzOffsetMinutes: tz), over ? -1 : max(0, summary.streak - 1))
+        firstUsedDay = start
+        streakStart = summary.streak > 0 ? start : nil
         events = []
         grantedMinutes = [:]
         // A gate that is open stays in sight, so it can still be closed.

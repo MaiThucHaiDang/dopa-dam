@@ -136,9 +136,21 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   const onInput = () => (dirty = true);
   root.addEventListener("input", onInput);
 
+  /** Says what went wrong (or takes it away) without touching the screen, so a form keeps what was typed. */
+  function showError(message: string | null): void {
+    error = message;
+    root.querySelector("#error")?.remove();
+    const bar = errorBar();
+    if (bar) root.querySelector(".tabbar")?.before(bar);
+  }
+
+  const errorBar = (): HTMLElement | null =>
+    error
+      ? el("p", { class: "notice error-bar", role: "alert", id: "error", text: error, onclick: (() => showError(null)) as EventListener })
+      : null;
+
   async function submit(change: (d: State, now: number, tz: number, confirmed: boolean) => Result, action: string): Promise<boolean> {
-    error = null;
-    dirty = false;
+    showError(null);
     const run = (confirmed: boolean) => {
       const { now, tz } = clock();
       return store.update((d) => change(d, now, tz, confirmed));
@@ -151,14 +163,20 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       asking = null;
       modalOpen = false;
       if (!ok) {
+        // The protection stays, and the form shows it as it is.
+        dirty = false;
         render();
         return false;
       }
       res = run(true);
     }
-    if (!res.ok) error = ERROR_TEXT[res.error];
+    if (!res.ok) {
+      showError(ERROR_TEXT[res.error]);
+      return false;
+    }
+    dirty = false;
     render();
-    return res.ok;
+    return true;
   }
 
   /** The sub-screen was opened from the list in this visit, so going back is a history step. */
@@ -260,9 +278,9 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     );
     root.replaceChildren(
       main,
-      ...(error ? [el("p", { class: "notice error-bar", role: "alert", id: "error", text: error, onclick: (() => ((error = null), render())) as EventListener })] : []),
       bar,
     );
+    showError(error);
   }
 
   function damView(state: State, now: number, tz: number, studying: boolean, ledger: ReturnType<typeof recordEnergy>): (Node | null)[] {
@@ -398,14 +416,15 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
               e.preventDefault();
               const label = name.value.trim();
               const url = parseSiteAddress(address.value);
-              if (!label || !url) error = "Cần tên và địa chỉ trang, ví dụ reddit.com.";
-              else if ([...GATE_APPS, ...MORE_APPS, ...own].some((a) => a.name.toLowerCase() === label.toLowerCase())) error = `Đã có ${label} trong danh sách, chạm tên của nó để dùng.`;
-              else if (own.length >= MAX_CUSTOM) error = `Thêm được nhiều nhất ${MAX_CUSTOM} trang.`;
+              if (!label || !url) showError("Cần tên và địa chỉ trang, ví dụ reddit.com.");
+              else if ([...GATE_APPS, ...MORE_APPS, ...own].some((a) => a.name.toLowerCase() === label.toLowerCase())) showError(`Đã có ${label} trong danh sách, chạm tên của nó để dùng.`);
+              else if (own.length >= MAX_CUSTOM) showError(`Thêm được nhiều nhất ${MAX_CUSTOM} trang.`);
               else {
                 error = null;
+                dirty = false;
                 saveCustomApps(kv, [...own, { name: label, url }]);
+                render();
               }
-              render();
             }) as EventListener,
           },
           [
@@ -571,12 +590,22 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     const ruleLabel = el("input", { id: "rule-label", type: "text", maxlength: "60" });
     const rules = state.study.rules;
 
-    const clock = el("p", { class: "focus-clock", id: "focus-clock", text: formatClock(minutes * 60_000) });
+    const clockText = el("p", { class: "focus-clock", id: "focus-clock", text: formatClock(minutes * 60_000) });
     const session = studying ? state.study.manual.find((s) => s.start <= now && now < s.end) : undefined;
     tickFocus = () => {
       if (!studying) return;
       const left = Math.max(0, studying.endsAt! - Date.now());
-      clock.textContent = formatClock(left);
+      if (left === 0) {
+        // Over: only this card changes, a form below may be half filled in.
+        const { now: t, tz } = clock();
+        const s = store.read();
+        const next = studyStatus(s, t, tz);
+        const card = root.querySelector("#study");
+        const fresh = focusView(s, t, next.active && next.endsAt !== null ? next : null)[0];
+        card?.replaceWith(fresh);
+        return;
+      }
+      clockText.textContent = formatClock(left);
       dial?.update({ progress: session ? 1 - left / (session.end - session.start) : 0, spinning: true });
     };
     if (studying) tickFocus();
@@ -592,7 +621,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
         onclick: (() => {
           minutes = m;
           for (const b of choices) b.setAttribute("aria-checked", String(b.textContent === `${m} phút`));
-          clock.textContent = formatClock(m * 60_000);
+          clockText.textContent = formatClock(m * 60_000);
           dial?.update({ progress: m / 90, spinning: false });
         }) as EventListener,
       }),
@@ -601,7 +630,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     return [
       el("section", { class: "card focus", id: "study" }, [
         el("div", { class: "dial" }, [dialCanvas]),
-        clock,
+        clockText,
         el("p", {
           id: "study-status",
           class: "muted center",
@@ -669,8 +698,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
             e.preventDefault();
             const chosen = days.map((l) => l.querySelector("input")!).filter((i) => i.checked).map((i) => Number(i.value));
             if (!chosen.length || !start.value || !end.value || start.value === end.value) {
-              error = "Chọn ít nhất một ngày, và giờ kết thúc khác giờ bắt đầu.";
-              render();
+              showError("Chọn ít nhất một ngày, và giờ kết thúc khác giờ bắt đầu.");
               return;
             }
             const rule: StudyRule = { id: "", days: chosen, start: start.value, end: end.value, label: ruleLabel.value.trim() || null, exceptions: [] };
@@ -813,8 +841,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
             const normalOptions = parseOptions(normal.value);
             const restrictedOptions = parseOptions(restricted.value);
             if (!normalOptions || !restrictedOptions) {
-              error = "Các lựa chọn số phút là những số nguyên, cách nhau bằng dấu phẩy.";
-              render();
+              showError("Các lựa chọn số phút là những số nguyên, cách nhau bằng dấu phẩy.");
               return;
             }
             const input = {

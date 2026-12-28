@@ -21,6 +21,8 @@ final class AppLinksTests: XCTestCase {
         XCTAssertNil(AppLinks.urlString(for: "Liên Quân"))
         XCTAssertNil(AppLinks.urlString(for: "   "))
         XCTAssertNil(AppLinks.urlString(for: "YouTube Music"))
+        XCTAssertEqual(AppLinks.fallbackUrlString(for: "TikTok"), "snssdk1180://")
+        XCTAssertNil(AppLinks.fallbackUrlString(for: "YouTube"))
     }
 
     func testEveryKnownNameIsInTheTable() {
@@ -217,7 +219,7 @@ final class StateChangeTests: XCTestCase {
 
     func testStudyIsLockedEvenWhenConfirmed() {
         var s = AppState()
-        _ = s.startStudy(minutes: 25, label: "Ôn thi", now: NOW)
+        _ = s.startStudy(minutes: 25, label: "Ôn thi", now: NOW, tz: TZ)
         var weaker = Settings()
         weaker.budgetMinutes = 0
         XCTAssertEqual(failure(s.apply(.settings(weaker), confirmed: true, now: NOW, tz: TZ)), .studyLocked)
@@ -369,7 +371,7 @@ final class OverviewTests: XCTestCase {
         XCTAssertEqual(s.studyPanel(now: NOW, tz: TZ).statusLine, "Chưa trong phiên học.")
         XCTAssertFalse(s.studyPanel(now: NOW, tz: TZ).canStop)
         XCTAssertEqual(s.studyPanel(now: NOW, tz: TZ).manualMinutes, [25, 50, 90])
-        _ = s.startStudy(minutes: 50, label: "Ôn thi", now: NOW)
+        _ = s.startStudy(minutes: 50, label: "Ôn thi", now: NOW, tz: TZ)
         let p = s.studyPanel(now: NOW + 10 * MIN, tz: TZ)
         XCTAssertTrue(p.active)
         XCTAssertTrue(p.canStop)

@@ -6,6 +6,8 @@ struct OnboardingView: View {
     @Environment(AppModel.self) private var model
     @State private var step = 0
     @State private var budget = 90.0
+    /// The slider was moved. A replay that only taps through changes nothing.
+    @State private var chosen = false
     @State private var forward = true
 
     private let steps = 4
@@ -52,7 +54,7 @@ struct OnboardingView: View {
                          motion: model.motionAllowed)
                     .frame(height: 210)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
-                Text("\(Int(budget)) phút")
+                Text(budgetText)
                     .font(Theme.font(Theme.FontSize.hero, .bold))
                     .foregroundColor(Theme.text)
                     .monospacedDigit()
@@ -60,7 +62,7 @@ struct OnboardingView: View {
                     .animation(.damSnappy, value: budget)
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("onboarding.budget")
-                Slider(value: $budget, in: 15...180, step: 15)
+                Slider(value: Binding(get: { budget }, set: { budget = $0; chosen = true }), in: 15...180, step: 15)
                 Muted(budget <= 45 ? "Quyết tâm đấy. Hải Ly nể." : budget <= 105 ? "Vừa đủ thở. Đa số bắt đầu ở đây." : "Hơi nhiều, nhưng có vạch vẫn hơn không.")
             }
         case 2:
@@ -83,6 +85,13 @@ struct OnboardingView: View {
                 }
             }
         }
+    }
+
+    /// Before the slider is moved, the budget as it is: it may lie outside the slider.
+    private var budgetText: String {
+        let current = model.state.settings.budgetMinutes
+        if chosen || !model.state.onboarded { return "\(Int(budget)) phút" }
+        return current == 0 ? "Đang tắt" : "\(current) phút"
     }
 
     private func heading(_ text: String) -> some View {
@@ -114,7 +123,7 @@ struct OnboardingView: View {
                 }
             }
             Button(step == steps - 1 ? "Vào nhà máy" : "Tiếp tục") {
-                if step == 1 { model.setFirstBudget(Int(budget)) }
+                if step == 1 && (chosen || !model.state.onboarded) { model.setFirstBudget(Int(budget)) }
                 if step == steps - 1 { model.finishIntro() } else { go(step + 1) }
             }
             .buttonStyle(PrimaryButtonStyle())
