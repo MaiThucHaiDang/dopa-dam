@@ -70,6 +70,23 @@ fun damStreak(stats: List<DayStat>, today: String, firstDay: String, budgetMinut
     return streak
 }
 
+/**
+ * The first day that counts once the log is wiped: the days in a row stay, and the wiped days do not become clean
+ * ones. A day already over the budget does not count either, so counting then starts tomorrow.
+ */
+fun dayAfterClear(today: String, streak: Int, budgetMinutes: Int): String {
+    val back = if (budgetMinutes > 0 && streak == 0) -1L else (streak - 1L).coerceAtLeast(0)
+    return java.time.LocalDate.parse(today).minusDays(back).toString()
+}
+
+const val DOUBLE_TAP_MS = 700L
+
+/** End of a study session started now: after the time already planned ([plannedEnd]), at most 480 minutes from now. */
+fun studyEnd(now: Long, plannedEnd: Long?, minutes: Int): Long {
+    val from = maxOf(now, plannedEnd ?: now)
+    return maxOf(from, minOf(from + minutes * 60_000L, now + 480 * 60_000L))
+}
+
 /** What one app or site did over a period. */
 data class OpenedMost(val obj: String, val opens: Int, val exits: Int) {
     val exitRate: Double get() = if (opens > 0) exits.toDouble() / opens else 0.0

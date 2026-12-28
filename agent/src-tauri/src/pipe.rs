@@ -6,7 +6,7 @@ use crate::core::{match_domain, now_ms, Settings, StudyRule};
 use crate::db::{AllowEntry, KIND_DOMAIN};
 use crate::logic::{Decision, ErrorCode, ACTIVITIES};
 #[cfg(windows)]
-use crate::nmhost::PIPE_NAME;
+use crate::nmhost::pipe_name;
 use crate::state::{budget_view, Shared, AGENT_VERSION, PROTOCOL};
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
@@ -18,10 +18,10 @@ const RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(200);
 
 #[cfg(windows)]
 pub async fn serve(state: Shared) {
-    let mut server = match ServerOptions::new().first_pipe_instance(true).create(PIPE_NAME) {
+    let mut server = match ServerOptions::new().first_pipe_instance(true).create(pipe_name()) {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("DopaDam: cannot create {PIPE_NAME}: {e}");
+            eprintln!("DopaDam: cannot create {}: {e}", pipe_name());
             return;
         }
     };
@@ -47,7 +47,7 @@ async fn fresh_instance(pause_first: bool) -> tokio::net::windows::named_pipe::N
         tokio::time::sleep(RETRY_DELAY).await;
     }
     loop {
-        match ServerOptions::new().create(PIPE_NAME) {
+        match ServerOptions::new().create(pipe_name()) {
             Ok(s) => return s,
             Err(e) => eprintln!("DopaDam: pipe instance failed: {e}"),
         }
@@ -368,7 +368,9 @@ fn warning_request(state: &Shared, msg: &Value, request_id: &Value, now: i64) ->
     if !store.protection_enabled() || !blocked || allowed_link || in_window {
         return json!({"type": "warning_context", "requestId": request_id, "skip": true});
     }
-    let (event, plan) = store.record_warning(&event_id, &object, tag.as_deref().unwrap_or("entertainment"), now);
+    // A wall that came down before the agent was there is reported later, with the time it was shown.
+    let shown = msg.get("shownAt").and_then(Value::as_i64).filter(|t| *t <= now && now - t < 3_600_000).unwrap_or(now);
+    let (event, plan) = store.record_warning(&event_id, &object, tag.as_deref().unwrap_or("entertainment"), shown);
     let budget = budget_view(&store, now);
     let study = store.study_status(now);
     drop(store);

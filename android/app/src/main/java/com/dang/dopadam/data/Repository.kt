@@ -386,12 +386,18 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
 
     suspend fun studyRules(): List<StudyRule> = db.study().rules().map { it.toRule() }
 
-    /** A manual study session from now (FR09). Starting one while studying only adds time. */
+    /**
+     * A manual study session from now (FR09). Started while studying, it adds its minutes after the time already
+     * planned. A second start within a moment is the same double tap.
+     */
     suspend fun startStudy(minutes: Int, label: String?, now: Long): ErrorCode? = mutex.withLock {
         if (minutes !in 5..480) return@withLock ErrorCode.INVALID
+        if (db.study().sessionsEndingAfter(now).any { it.source == "manual" && now - it.start in 0 until DOUBLE_TAP_MS }) return@withLock null
+        val status = studyStatus(now)
+        val end = studyEnd(now, status.endsAt.takeIf { status.active }, minutes)
         val clean = label?.trim()?.takeCodePoints(STUDY_LABEL_MAX)?.ifEmpty { null }
         db.study().upsertSession(
-            StudySessionEntity(UUID.randomUUID().toString(), "manual", now, now + minutes * MINUTE_MS, clean, null, now),
+            StudySessionEntity(UUID.randomUUID().toString(), "manual", now, end, clean, null, now),
         )
         null
     }
@@ -438,9 +444,10 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         if (studyStatus(now).active) return ErrorCode.STUDY_LOCKED
         if (!confirmed) return ErrorCode.NEEDS_CONFIRM
         // The days in a row stay what they are; the days wiped do not become clean ones.
-        val streak = damState(now).streak
-        prefs.putString("firstDay", LocalDate.parse(dayKey(now, localTzOffsetMinutes(now))).minusDays((streak - 1L).coerceAtLeast(0)).toString())
-        prefs.putString("streakStart", "")
+        val dam = damState(now)
+        val start = dayAfterClear(dayKey(now, localTzOffsetMinutes(now)), dam.streak, dam.budgetMinutes)
+        prefs.putString("firstDay", start)
+        prefs.putString("streakStart", if (dam.streak > 0) start else "")
         wipeLog()
         return null
     }

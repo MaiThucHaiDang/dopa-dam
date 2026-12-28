@@ -185,6 +185,46 @@ pub fn minimize(raw: isize) {
     }
 }
 
+/// Runs `visit` on every program window on the desktop (visible, not owned by another window).
+fn each_window(mut visit: impl FnMut(HWND)) {
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, IsWindowVisible, GW_OWNER};
+    unsafe extern "system" fn collect(window: HWND, lparam: LPARAM) -> BOOL {
+        (*(lparam.0 as *mut Vec<HWND>)).push(window);
+        BOOL(1)
+    }
+    let mut all: Vec<HWND> = vec![];
+    unsafe {
+        let _ = EnumWindows(Some(collect), LPARAM(&mut all as *mut _ as isize));
+        for window in all {
+            let owned = GetWindow(window, GW_OWNER).is_ok_and(|o| !o.0.is_null());
+            if !owned && IsWindowVisible(window).as_bool() {
+                visit(window);
+            }
+        }
+    }
+}
+
+/// Minimises the window and the program's other windows: the next one would come to the front as a new opening.
+pub fn minimize_program(raw: isize, pid: u32) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongW, GWL_STYLE, WS_MINIMIZEBOX};
+    minimize(raw);
+    each_window(|window| unsafe {
+        let can = GetWindowLongW(window, GWL_STYLE) as u32 & WS_MINIMIZEBOX.0 != 0;
+        if can && window_pid(window) == pid && !IsIconic(window).as_bool() {
+            let _ = ShowWindow(window, SW_MINIMIZE);
+        }
+    });
+}
+
+/// Whether Edge has a window: its background processes (Startup Boost) run without one.
+pub fn edge_open() -> bool {
+    let mut open = false;
+    each_window(|window| {
+        open = open || process_path(window_pid(window)).is_some_and(|p| file_name_lower(&p) == crate::platform::EDGE_EXE);
+    });
+    open
+}
+
 /// True for a minimised window. Windows can go on reporting a window that was just minimised as
 /// the foreground one when no other window takes over.
 pub fn is_minimized(raw: isize) -> bool {

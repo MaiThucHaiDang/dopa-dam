@@ -23,7 +23,9 @@ if (!exe || !outDir || !existsSync(exe)) {
 }
 mkdirSync(outDir, { recursive: true });
 const here = dirname(fileURLToPath(import.meta.url));
-const PIPE = String.raw`\\.\pipe\dopadam-agent`;
+// Every user has their own pipe (nmhost.rs, pipe_name_for).
+const USER = [...(process.env.USERNAME ?? "").toLowerCase()].map((c) => (/[a-z0-9]/.test(c) ? c : `_${c.codePointAt(0).toString(16)}`)).join("");
+const PIPE = String.raw`\\.\pipe\dopadam-agent-` + USER;
 const CDP_PORT = 9333;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, what, timeout = 20_000) {

@@ -439,6 +439,15 @@ pub fn minimize(raw: isize) {
     }
 }
 
+/// The Shell companion minimises the program's other windows with this one.
+pub fn minimize_program(raw: isize, _pid: u32) {
+    minimize(raw);
+}
+
+pub fn edge_open() -> bool {
+    running_exes().iter().any(|e| e == crate::platform::EDGE_EXE)
+}
+
 /// Un-minimises and focuses a window (`restore` does not matter: activating always un-minimises).
 pub fn bring_to_front(raw: isize, _restore: bool) {
     let source = model().source();

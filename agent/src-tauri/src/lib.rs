@@ -278,6 +278,8 @@ pub fn run() {
             let tick_state = state.clone();
             tauri::async_runtime::spawn(async move {
                 let mut interval = tokio::time::interval(Duration::from_secs(1));
+                // After sleep: one look, not one for every second missed.
+                interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
                 loop {
                     interval.tick().await;
                     let s = tick_state.clone();

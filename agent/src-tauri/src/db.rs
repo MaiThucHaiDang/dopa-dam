@@ -440,8 +440,15 @@ impl Store {
         }
         let label: Option<String> =
             label.map(|l| l.trim().chars().take(STUDY_LABEL_MAX).collect::<String>()).filter(|l| !l.is_empty());
-        let session =
-            Session { id: uuid::Uuid::new_v4().to_string(), start: now, end: now + minutes * MINUTE_MS, label };
+        // A second start within a moment is the same double click.
+        if let Some(s) = self.sessions("manual", now).into_iter().find(|s| s.start <= now && now - s.start < 700) {
+            return Ok(s);
+        }
+        // While studying, the minutes go after the time already planned, up to 480 minutes from now.
+        let status = self.study_status(now);
+        let planned = if status.active { status.ends_at.unwrap_or(now).max(now) } else { now };
+        let end = planned.max((planned + minutes * MINUTE_MS).min(now + 480 * MINUTE_MS));
+        let session = Session { id: uuid::Uuid::new_v4().to_string(), start: now, end, label };
         let _ = self.conn.execute(
             "INSERT INTO study_sessions(id, source, start, \"end\", label, updated_at, dirty) VALUES(?1, 'manual', ?2, ?3, ?4, ?2, 1)",
             params![session.id, session.start, session.end, session.label],
@@ -1178,6 +1185,33 @@ mod tests {
         assert_eq!(s.set_protection(false, true, NOW), Ok(()));
         assert!(!s.protection_enabled());
         assert_eq!(s.clear_log(true, NOW), Ok(()));
+    }
+
+    #[test]
+    fn more_study_goes_after_the_planned_end_and_a_double_click_counts_once() {
+        let s = store();
+        let first = s.start_study(50, None, NOW).unwrap();
+        assert_eq!(s.start_study(50, None, NOW + 200).unwrap().id, first.id);
+        assert_eq!(s.start_study(25, None, NOW + 10 * MIN).unwrap().end, NOW + 75 * MIN);
+        assert_eq!(s.study_status(NOW + 60 * MIN).ends_at, Some(NOW + 75 * MIN));
+        assert_eq!(s.start_study(480, None, NOW + 11 * MIN).unwrap().end, NOW + 491 * MIN);
+    }
+
+    #[test]
+    fn clearing_the_log_keeps_a_long_streak_and_a_day_over_the_budget() {
+        let s = store();
+        let streak = |now: i64| crate::dam::dam_state(&s, now).streak;
+        let start = day_key(NOW - 39 * DAY_MS, local_tz_offset(NOW));
+        s.kv_set("firstDay", &start);
+        s.kv_set("streakStart", &start);
+        assert_eq!(streak(NOW), 40);
+        assert_eq!(s.clear_log(true, NOW), Ok(()));
+        assert_eq!(streak(NOW), 40);
+        s.add_usage("game", 60.0 * 60.0 * 5.0, NOW);
+        assert_eq!(streak(NOW), 0);
+        assert_eq!(s.clear_log(true, NOW), Ok(()));
+        assert_eq!(streak(NOW), 0);
+        assert_eq!(streak(NOW + DAY_MS), 1);
     }
 
     #[test]

@@ -312,6 +312,19 @@ export default class DopaDamExtension extends Extension {
         return null;
     }
 
+    /** The program's other windows go too: the next one would come to the front as a new opening. */
+    _minimizeProgram(id) {
+        const target = this._findWindow(id);
+        if (!target)
+            return;
+        const pid = target.get_pid();
+        const windows = global.get_window_actors().map(a => a.get_meta_window());
+        for (const w of windows) {
+            if (w === target || (w && pid > 0 && w.get_pid() === pid && !w.minimized && w.can_minimize()))
+                w.minimize();
+        }
+    }
+
     _activate(w) {
         // Main.activateWindow unminimizes, switches workspace and focuses.
         try {
@@ -327,7 +340,7 @@ export default class DopaDamExtension extends Extension {
         if (!cmd)
             return;
         if (cmd.type === 'shell_minimize') {
-            this._findWindow(cmd.windowId)?.minimize();
+            this._minimizeProgram(cmd.windowId);
         } else if (cmd.type === 'shell_activate') {
             const w = this._findWindow(cmd.windowId);
             if (w) this._activate(w);

@@ -7,8 +7,23 @@ use std::path::{Path, PathBuf};
 pub const HOST_NAME: &str = "com.dang.dopadam";
 /// Fixed by the "key" in extension/src/manifest.json.
 pub const EXTENSION_ID: &str = "oaidmfkacjppoliemldjfbpnilmeejid";
+
+/// The agent's pipe. Pipe names are shared by everyone on the computer, so each user has their own.
 #[cfg(windows)]
-pub const PIPE_NAME: &str = r"\\.\pipe\dopadam-agent";
+pub fn pipe_name() -> String {
+    pipe_name_for(&std::env::var("USERNAME").unwrap_or_default())
+}
+
+/// Letters and digits stay, anything else becomes its code (agent/e2e/ci/smoke.mjs builds the same name).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn pipe_name_for(user: &str) -> String {
+    let user: String = user
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c.to_string() } else { format!("_{:x}", c as u32) })
+        .collect();
+    format!(r"\\.\pipe\dopadam-agent-{user}")
+}
 
 #[cfg(windows)]
 const REGISTRY_KEYS: [&str; 2] = [
@@ -227,6 +242,12 @@ pub fn socket_path() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_user_has_their_own_pipe() {
+        assert_eq!(pipe_name_for("Dang"), r"\\.\pipe\dopadam-agent-dang");
+        assert_eq!(pipe_name_for("Hải Đ"), r"\\.\pipe\dopadam-agent-h_1ea3i_20_111");
+    }
 
     #[test]
     fn manifest_allows_only_the_extension() {

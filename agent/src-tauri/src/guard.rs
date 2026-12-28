@@ -77,6 +77,8 @@ pub struct Guard {
     pub visit: Option<Visit>,
     /// The program the running visit belongs to: a click on the small window may take the focus from it.
     pub visiting: Option<Foreground>,
+    /// Every program with a running visit, as it was last in front: its time also ends while something else is.
+    pub visited: std::collections::HashMap<String, Foreground>,
     /// What the small window shows; a notice stays until its time even while a visit runs.
     pub hud: Option<HudView>,
     pub notice_until: i64,
@@ -488,7 +490,25 @@ fn put_away(state: &Shared, fg: &Foreground) {
         g.just_exited = Some((fg.pid, now + EXIT_GRACE_MS));
         clear_foreground_of(&mut g, fg.pid, now);
     }
-    platform::minimize(fg.hwnd);
+    platform::minimize_program(fg.hwnd, fg.pid);
+}
+
+/// The visit of a program that is not in front has run out (a video on the other monitor, say). No flood over what
+/// the user is doing now: the program is put away and a notice says so.
+fn end_behind(state: &Shared, object: &str, fg: &Foreground) {
+    if !platform::process_alive(fg.pid) || !platform::window_exists(fg.hwnd) || platform::is_minimized(fg.hwnd) {
+        return;
+    }
+    // Not `put_away`: the program in front, and the grace of one just left, stay as they are.
+    platform::minimize_program(fg.hwnd, fg.pid);
+    let covered = {
+        let g = state.guard();
+        g.warning.is_some() || g.time_up.is_some()
+    };
+    if !covered {
+        let name = object_name(state, object);
+        show_toast(state, &format!("Hết giờ {name}"), "Đập đã đóng và chương trình được thu nhỏ. Mở lại thì DopaDam hỏi từ đầu.", None);
+    }
 }
 
 pub fn time_up_done(state: &Shared) {
@@ -508,7 +528,8 @@ pub fn close_visit(state: &Shared, object: Option<&str>) {
         if g.visit.as_ref().is_some_and(|v| v.object == object) {
             g.visit = None;
         }
-        let fg = g.foreground.clone().or_else(|| g.visiting.clone()).filter(|f| f.exe == object);
+        let last = g.visited.remove(&object);
+        let fg = g.foreground.clone().filter(|f| f.exe == object).or(last);
         g.visiting = None;
         (object, fg)
     };
@@ -539,7 +560,10 @@ fn update_visit(state: &Shared, now: i64) {
         (blocked && store.protection_enabled()).then_some((window, total))
     });
     let same = {
-        let g = state.guard();
+        let mut g = state.guard();
+        if let (Some(fg), true) = (&fg, open.is_some()) {
+            g.visited.insert(fg.exe.clone(), fg.clone());
+        }
         match (&g.visit, &open) {
             (Some(v), Some((w, _))) => v.object == w.object && v.ends_at == w.expires_at,
             (None, None) => true,
@@ -595,7 +619,27 @@ pub fn decide(
 ) -> Result<(), ErrorCode> {
     let now = now_ms();
     let fg = state.guard().warning.as_ref().filter(|w| w.context.event_id == event_id).map(|w| w.fg.clone());
-    let event = state.store().decide(event_id, decision, allow_minutes, activity, activity_minutes, now)?;
+    let ask = || state.store().decide(event_id, decision, allow_minutes, activity, activity_minutes, now);
+    let mut outcome = ask();
+    if let Err(ErrorCode::UnknownEvent) = outcome {
+        // The log was cleared under the wall: the warning on screen goes back into it.
+        if let Some(c) = current_warning(state).filter(|c| c.event_id == event_id) {
+            let store = state.store();
+            let tag = store.rule(KIND_EXE, &c.object).map_or_else(|| "entertainment".to_string(), |r| r.tag);
+            store.record_warning(event_id, &c.object, &tag, c.shown_at);
+            drop(store);
+            outcome = ask();
+        }
+    }
+    let (activity, minutes, study_label) = match outcome {
+        Ok(event) => (event.activity, event.activity_minutes, event.study_label),
+        // Whatever the database says, Thoát leaves: nobody may be stuck behind the wall.
+        Err(e) if decision == Decision::Exit && fg.is_some() => {
+            eprintln!("DopaDam: Thoát was not recorded: {e:?}");
+            (None, None, None)
+        }
+        Err(e) => return Err(e),
+    };
     match decision {
         Decision::Enter => {
             hide_warning(state);
@@ -612,18 +656,13 @@ pub fn decide(
                     // Focus returns to our own windows: the warned program is no longer in front.
                     clear_foreground_of(&mut g, fg.pid, now);
                 }
-                platform::minimize(fg.hwnd);
+                platform::minimize_program(fg.hwnd, fg.pid);
                 #[cfg(windows)]
                 watch_stubborn(state, fg.clone());
             }
             hide_warning(state);
             if decision == Decision::Alternative {
-                schedule_alternative_end(
-                    state,
-                    event.activity.unwrap_or_default(),
-                    event.activity_minutes.unwrap_or(5),
-                    event.study_label,
-                );
+                schedule_alternative_end(state, activity.unwrap_or_default(), minutes.unwrap_or(5), study_label);
             }
         }
     }
@@ -715,6 +754,15 @@ pub fn tick(state: &Shared) {
         }
     }
 
+    // A Store app starts inside a frame of the system; its window belongs to the app a moment later, without an event.
+    #[cfg(windows)]
+    {
+        let framed = state.guard().foreground.as_ref().filter(|f| f.exe == "applicationframehost.exe").map(|f| f.hwnd);
+        if framed.is_some_and(|raw| raw == platform::foreground_window()) {
+            on_foreground(state, framed.unwrap_or_default());
+        }
+    }
+
     // The visit in front has run out: burst instead of a new warning.
     let ended = {
         let mut g = state.guard();
@@ -723,10 +771,18 @@ pub fn tick(state: &Shared) {
     };
     let expired: Vec<String> =
         state.store().allow_windows().into_iter().filter(|w| now >= w.expires_at).map(|w| w.object).collect();
+    let ended = ended.filter(|(v, fg)| v.object == fg.exe && platform::process_alive(fg.pid));
     for object in &expired {
         state.store().remove_allow_window(object);
+        let last = state.guard().visited.remove(object);
+        if let Some(fg) = last.filter(|_| ended.as_ref().is_none_or(|(v, _)| v.object != *object)) {
+            let in_front = state.guard().foreground.as_ref().is_some_and(|f| f.exe == *object);
+            if !in_front {
+                end_behind(state, object, &fg);
+            }
+        }
     }
-    if let Some((visit, fg)) = ended.filter(|(v, fg)| v.object == fg.exe && platform::process_alive(fg.pid)) {
+    if let Some((visit, fg)) = ended {
         time_up(state, fg, &visit, now);
     }
     if !expired.is_empty() {
@@ -781,7 +837,7 @@ fn slow_tick(state: &Shared, now: i64) {
     }
 
     // Edge running while the extension is not connected: the web is not protected.
-    let edge_running = platform::running_exes().iter().any(|e| e == platform::EDGE_EXE);
+    let edge_running = platform::edge_open();
     let linked = state.connected_extensions() > 0;
     let notify = {
         let mut g = state.guard();

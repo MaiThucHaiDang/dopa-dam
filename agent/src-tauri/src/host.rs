@@ -11,7 +11,7 @@ use tokio::net::windows::named_pipe::ClientOptions;
 use tokio::net::UnixStream;
 
 #[cfg(windows)]
-use crate::nmhost::PIPE_NAME;
+use crate::nmhost::pipe_name;
 /// Edge refuses messages from the host larger than 1 MB.
 const MAX_OUT: usize = 1024 * 1024;
 
@@ -47,7 +47,7 @@ pub fn run_relay() {
 
 #[cfg(windows)]
 async fn connect() -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
-    ClientOptions::new().open(PIPE_NAME)
+    ClientOptions::new().open(pipe_name())
 }
 
 #[cfg(unix)]

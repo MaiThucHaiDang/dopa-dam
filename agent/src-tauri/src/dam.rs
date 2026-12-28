@@ -100,8 +100,11 @@ fn day_before(day: &str, count: i64) -> String {
 pub fn keep_streak(store: &Store, now: i64) {
     let state = dam_state(store, now);
     let today = state.week.last().map(|d| d.day.clone()).unwrap_or_default();
-    store.kv_set("firstDay", &day_before(&today, (state.streak - 1).max(0)));
-    store.kv_set("streakStart", "");
+    // A day already over the budget does not count either: with its minutes gone, counting starts tomorrow.
+    let over = state.budget_minutes > 0 && state.streak == 0;
+    let start = day_before(&today, if over { -1 } else { (state.streak - 1).max(0) });
+    store.kv_set("firstDay", &start);
+    store.kv_set("streakStart", if state.streak > 0 { &start } else { "" });
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

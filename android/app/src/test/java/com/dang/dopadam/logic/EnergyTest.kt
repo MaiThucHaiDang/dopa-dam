@@ -53,6 +53,27 @@ class EnergyTest {
     }
 
     @Test
+    fun `clearing the log keeps a long streak and a day over the budget`() {
+        val clean = (0L..29L).map { day(java.time.LocalDate.parse("2026-12-27").minusDays(it).toString(), 0.0) }
+        val start = dayAfterClear("2026-12-27", 40, 90)
+        assertEquals("2026-11-18", start)
+        assertEquals(40, damStreak(clean, "2026-12-27", start, 90, start))
+        val tomorrow = dayAfterClear("2026-12-27", 0, 90)
+        assertEquals("2026-12-28", tomorrow)
+        assertEquals(0, damStreak(clean, "2026-12-27", tomorrow, 90))
+        assertEquals("2026-12-27", dayAfterClear("2026-12-27", 0, 0))
+    }
+
+    @Test
+    fun `more study time goes after the planned end`() {
+        val min = 60_000L
+        assertEquals(25 * min, studyEnd(0, null, 25))
+        assertEquals(65 * min, studyEnd(0, 40 * min, 25))
+        assertEquals(480 * min, studyEnd(0, 40 * min, 480))
+        assertEquals(500 * min, studyEnd(0, 500 * min, 25))
+    }
+
+    @Test
     fun `opened most counts leaving and doing something else as turning back`() {
         val list = openedMost(listOf("a" to "exit", "a" to "enter", "b" to "alternative", "a" to null, "c" to "exit"), limit = 2)
         assertEquals(listOf(OpenedMost("a", 3, 1), OpenedMost("b", 1, 1)), list)
