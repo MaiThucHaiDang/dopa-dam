@@ -1,7 +1,7 @@
 {
   "supabaseUrl": "https://imseimhfgnqlntisnmoq.supabase.co",
   "supabaseAnonKey": "sb_publishable__hCjSmUZCh6XHIfujYUEuA_xVdbmOII",
-  "google": false,
+  "google": true,
   "android": {
     "versionCode": 20101,
     "versionName": "2.1.1",
