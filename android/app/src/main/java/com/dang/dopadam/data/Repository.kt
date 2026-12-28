@@ -451,6 +451,12 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         val start = dayAfterClear(dayKey(now, localTzOffsetMinutes(now)), dam.streak, dam.budgetMinutes)
         prefs.putString("firstDay", start)
         prefs.putString("streakStart", if (dam.streak > 0) start else "")
+        // The electricity of the warnings wiped today stays earned (study is not wiped); its day is written down as usual when it is over.
+        val ledger = prefs.getString("energyLedger")?.split('|')?.takeIf { it.size == 2 }
+        val lastDay = ledger?.get(1).orEmpty()
+        if (lastDay < dayKey(now, localTzOffsetMinutes(now))) {
+            prefs.putString("energyLedger", "${(ledger?.get(0)?.toIntOrNull() ?: 0) + stats(now, 1).last().let { energyOf(it.exit, it.alternative, 0.0) }}|$lastDay")
+        }
         wipeLog()
         return null
     }

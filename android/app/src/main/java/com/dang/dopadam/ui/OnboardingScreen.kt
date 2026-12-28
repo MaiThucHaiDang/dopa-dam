@@ -11,11 +11,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.tween
-import android.Manifest
-import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -181,7 +177,7 @@ private fun PermissionSteps() {
     val context = LocalContext.current
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumes++ }
+    val ask = rememberNotificationAsk { resumes++ }
     var tried by remember { mutableStateOf(false) }
     val accessibility = remember(resumes) { Permissions.accessibilityEnabled(context) }
     PermissionStep(1, "Trợ năng", "Ứng dụng đã tải xuống → DopaDam bảo vệ → Bật. Chỉ để biết app nào vừa mở, không đọc màn hình.", accessibility) {
@@ -195,7 +191,7 @@ private fun PermissionSteps() {
         }
     }
     PermissionStep(2, "Thông báo", "Đồng hồ đếm ngược trên thanh thông báo.", remember(resumes) { Permissions.notificationsAllowed(context) }) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else context.tryStart(Permissions.notificationSettings(context))
+        ask()
     }
     PermissionStep(3, "Pin không giới hạn", "Để máy không cho người gác nghỉ việc.", remember(resumes) { Permissions.batteryUnrestricted(context) }) {
         context.tryStart(Permissions.batteryExemption(context), Permissions.appDetails(context))

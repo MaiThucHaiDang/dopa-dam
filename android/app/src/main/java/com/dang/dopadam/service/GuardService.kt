@@ -14,7 +14,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Browser
+import android.telecom.TelecomManager
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.ui.unit.Density
 import androidx.core.app.ServiceCompat
@@ -30,6 +32,7 @@ import com.dang.dopadam.data.KIND_APP
 import com.dang.dopadam.data.KIND_DOMAIN
 import com.dang.dopadam.data.TagRuleEntity
 import com.dang.dopadam.logic.ACTIVITIES
+import com.dang.dopadam.logic.ALTERNATIVES_COUNTED
 import com.dang.dopadam.logic.Decision
 import com.dang.dopadam.logic.OpenTracker
 import com.dang.dopadam.ui.dam.BURST_COVERED_MS
@@ -38,14 +41,14 @@ import com.dang.dopadam.ui.dam.Opening
 import com.dang.dopadam.ui.dam.WallCache
 import com.dang.dopadam.ui.warning.WarningActions
 import com.dang.dopadam.ui.warning.WarningUiState
+import java.lang.ref.WeakReference
+import java.util.UUID
+import kotlin.math.ceil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.lang.ref.WeakReference
-import java.util.UUID
-import kotlin.math.ceil
 
 /**
  * Watches which app comes to the front (window-state events only, never screen content) and covers
@@ -59,6 +62,9 @@ class GuardService : AccessibilityService() {
     private val tracker = OpenTracker()
 
     private var ignored: Set<String> = emptySet()
+
+    /** What comes to the front when an app is left: the home screens, DopaDam and the phone app with a call. */
+    private var elsewhere: Set<String> = emptySet()
     private var rules: Map<String, TagRuleEntity> = emptyMap()
     private var domainRules: List<TagRuleEntity> = emptyList()
     /** Browser package to the host its address bar last showed. */
@@ -80,7 +86,7 @@ class GuardService : AccessibilityService() {
     private var locked = false
     /** The app just left reported itself again during the grace: opened anew, or only a last word? */
     private var returned: String? = null
-    /** When something else first reported after the last Thoát; 0 until then. */
+    /** When something else first reported after the last Thoát; 0 until then. As [justExitedUntil], on the clock that nobody can set. */
     private var otherSince = 0L
     /** App and event of a wall that went away with the screen. */
     private var unanswered: Pair<String, String>? = null
@@ -89,6 +95,8 @@ class GuardService : AccessibilityService() {
     private var overlayObj: String? = null
     private var overlayEventId: String? = null
     private var focusRequest: AudioFocusRequest? = null
+    /** Something of [elsewhere] came to the front since the wall fell. */
+    private var wentElsewhere = false
     private var justExited: String? = null
     private var justExitedUntil = 0L
 
@@ -139,6 +147,8 @@ class GuardService : AccessibilityService() {
         session = SessionUi(this, repo.prefs) { closeGate() }
         instance = WeakReference(this)
         ignored = setOf("android", "com.android.systemui") + InstalledApps.PERMISSION_DIALOGS + InstalledApps.keyboardPackages(this)
+        elsewhere = InstalledApps.homePackages(this) + packageName +
+            setOfNotNull(getSystemService(TelecomManager::class.java)?.defaultDialerPackage, "com.android.incallui", "com.samsung.android.incallui")
         startGuardForeground()
         ContextCompat.registerReceiver(
             this,
@@ -157,6 +167,12 @@ class GuardService : AccessibilityService() {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         scope.launch {
+            // First: a rule without the visits would drop a new wall in the middle of one.
+            repo.allowWindows().forEach { windows[it.obj] = it }
+            val now = System.currentTimeMillis()
+            for (open in windows.values) {
+                if (open.expiresAt > now) Notifier.gateOpen(this@GuardService, open.obj, InstalledApps.label(this@GuardService, open.obj), open.expiresAt)
+            }
             repo.observeRules().collect { list ->
                 rules = list.filter { it.kind == KIND_APP }.associateBy { it.pattern }
                 domainRules = list.filter { it.kind == KIND_DOMAIN }
@@ -164,7 +180,6 @@ class GuardService : AccessibilityService() {
             }
         }
         scope.launch { repo.observeSettings().collect { settings = it } }
-        scope.launch { repo.allowWindows().forEach { windows[it.obj] = it } }
         Notifier.cancelAccessibilityLost(this)
         handler.post(tick)
         handler.post(sessionTick)
@@ -200,15 +215,17 @@ class GuardService : AccessibilityService() {
         val now = System.currentTimeMillis()
         // Right after Thoát the blocked app may still report itself while the home screen opens. Opened again it
         // reports most of a second after the home screen, the time a finger needs: looked at when the grace is over.
-        if (pkg == justExited && now < justExitedUntil) {
-            if (now - otherSince < REOPEN_MS || otherSince == 0L) return
+        val up = SystemClock.elapsedRealtime()
+        if (pkg == justExited && up < justExitedUntil) {
+            if (up - otherSince < REOPEN_MS || otherSince == 0L) return
             returned = pkg
             handler.removeCallbacks(checkReturned)
-            handler.postDelayed(checkReturned, justExitedUntil - now + 50)
+            handler.postDelayed(checkReturned, justExitedUntil - up + 50)
             return
         }
         returned = null
-        if (otherSince == 0L) otherSince = now
+        if (otherSince == 0L) otherSince = up
+        if (pkg in elsewhere) wentElsewhere = true
         onForeground(pkg, now)
     }
 
@@ -220,9 +237,16 @@ class GuardService : AccessibilityService() {
 
     /** Asks the system again only while the screen was locked when it went on. */
     private fun isLocked(): Boolean {
-        if (locked) locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (locked) {
+            locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            // The minutes on the lock screen belong to no app.
+            if (!locked) segmentStart = System.currentTimeMillis()
+        }
         return locked
     }
+
+    /** The phone rings: the wall lies over everything, also over the call. It waits until the call is answered or gone. */
+    private fun isRinging(): Boolean = getSystemService(AudioManager::class.java)?.mode == AudioManager.MODE_RINGTONE
 
     override fun onInterrupt() = Unit
 
@@ -265,9 +289,9 @@ class GuardService : AccessibilityService() {
             current = next
         } else {
             flushUsage(now)
-            previous?.let { tracker.leave(it.obj, now) }
+            previous?.let { tracker.leave(it.obj, SystemClock.elapsedRealtime()) }
             current = next
-            next?.let { tracker.enter(it.obj, now) }
+            next?.let { tracker.enter(it.obj, SystemClock.elapsedRealtime()) }
             if (overlay != null && next?.obj != overlayObj) {
                 handler.removeCallbacks(checkLeft)
                 handler.postDelayed(checkLeft, LEFT_MS)
@@ -284,6 +308,9 @@ class GuardService : AccessibilityService() {
      */
     private val checkLeft = Runnable {
         if (overlay == null || current?.obj == overlayObj) return@Runnable
+        // From app to app without the home screen: the other half of a split screen reported itself (or the app opened
+        // another one). The app behind the wall may be in full view, so the question stays.
+        if (!wentElsewhere) return@Runnable
         val now = System.currentTimeMillis()
         overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
         dismissOverlay()
@@ -294,7 +321,7 @@ class GuardService : AccessibilityService() {
 
     /** Shows the warning for what is in front if it is blocked, not allowed right now, and its delay is over. */
     private fun evaluate(now: Long) {
-        if (!screenOn || overlay != null || !repo.prefs.protectionEnabled || isLocked()) return
+        if (!screenOn || overlay != null || !repo.prefs.protectionEnabled || isLocked() || isRinging()) return
         val target = current ?: return
         val rule = target.rule?.takeIf(::isBlocked) ?: return
         val window = windows[target.obj]
@@ -308,7 +335,7 @@ class GuardService : AccessibilityService() {
         }
         // The delay lets a game load; a website has none.
         val delaySeconds = if (rule.kind == KIND_DOMAIN) 0 else effectiveDelay(rule.delaySeconds, rule.tag, settings.tagDelays)
-        if (!tracker.isDue(target.obj, now, delaySeconds * 1000L)) return
+        if (!tracker.isDue(target.obj, SystemClock.elapsedRealtime(), delaySeconds * 1000L)) return
         showWarning(target.obj, rule, now)
     }
 
@@ -316,7 +343,7 @@ class GuardService : AccessibilityService() {
         if (pages[pkg] == host) return
         val now = System.currentTimeMillis()
         // Right after Thoát on a site the old page may still be there while the empty one opens.
-        if (host != null && now < justExitedUntil &&
+        if (host != null && SystemClock.elapsedRealtime() < justExitedUntil &&
             matchDomainRule(host, domainRules) { it.pattern }?.pattern == justExited
         ) {
             return
@@ -327,6 +354,12 @@ class GuardService : AccessibilityService() {
 
     private fun onTick(now: Long) {
         if (!screenOn) return
+        val asked = overlayObj
+        val event = overlayEventId
+        if (asked != null && event != null && isRinging()) {
+            unanswered = asked to event
+            dismissOverlay()
+        }
         for (window in windows.values.toList()) if (now >= window.expiresAt && window.obj != current?.obj) closeWindow(window.obj)
         evaluate(now)
         if (now - lastFlush >= 60_000) {
@@ -349,7 +382,7 @@ class GuardService : AccessibilityService() {
     private fun onSession(now: Long) {
         val target = current
         val window = target?.let { windows[it.obj] }
-        if (!screenOn || overlay != null || target == null || window == null || !isBlocked(target.rule) || isLocked()) {
+        if (!screenOn || overlay != null || target == null || window == null || !isBlocked(target.rule) || !repo.prefs.protectionEnabled || isLocked()) {
             session.hide()
             return
         }
@@ -391,8 +424,8 @@ class GuardService : AccessibilityService() {
         // would meet a closed window and drop the wall as if it had been opened again.
         justExited = target.obj
         otherSince = 0L
-        justExitedUntil = now + BURST_COVERED_MS + EXIT_GRACE_MS
-        tracker.leave(target.obj, now)
+        justExitedUntil = SystemClock.elapsedRealtime() + BURST_COVERED_MS + EXIT_GRACE_MS
+        tracker.leave(target.obj, SystemClock.elapsedRealtime())
         if (site && browser != null) pages[browser] = null
         current = null
         foreground = null
@@ -400,7 +433,7 @@ class GuardService : AccessibilityService() {
             if (site && browser != null) leaveSite(target.obj, browser, System.currentTimeMillis())
             justExited = target.obj
             otherSince = 0L
-            justExitedUntil = System.currentTimeMillis() + EXIT_GRACE_MS
+            justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
             val open = MainActivity.timeUp(this, label, minutes)
             handler.postDelayed({ runCatching { startActivity(open) } }, if (site) 250 else 0)
         }, BURST_COVERED_MS)
@@ -414,13 +447,15 @@ class GuardService : AccessibilityService() {
     /** Adds the time since the last flush to the tag of the app in front (not while the warning covers it). */
     private fun flushUsage(now: Long) {
         lastFlush = now
+        val away = isLocked()
         val target = current
         val start = segmentStart
         segmentStart = now
-        if (target == null || !screenOn || overlay != null || now <= start || isLocked()) return
+        if (target == null || !screenOn || overlay != null || now <= start || away) return
         val tag = target.rule?.tag ?: return
         if (tag == Tag.IGNORE.id) return
-        val seconds = (now - start) / 1000.0
+        // Written down every minute: a longer stretch means that the clock was moved.
+        val seconds = ((now - start) / 1000.0).coerceAtMost(LONGEST_SEGMENT_S)
         scope.launch { repo.addUsage(tag, seconds, now) }
     }
 
@@ -433,6 +468,7 @@ class GuardService : AccessibilityService() {
         val replaced = unanswered?.takeIf { it.first == obj }?.second
         unanswered = null
         overlay = ov
+        wentElsewhere = false
         overlayObj = obj
         overlayEventId = eventId
         shownEventId = eventId
@@ -443,6 +479,7 @@ class GuardService : AccessibilityService() {
             val (_, plan) = repo.recordWarning(eventId, obj, rule.tag, now)
             val budget = repo.budgetView(now)
             val study = repo.studyStatus(now)
+            val alternatives = repo.stats(now, 1).last().alternative
             if (overlay !== ov) return@launch
             ov.update(
                 WarningUiState(
@@ -457,6 +494,7 @@ class GuardService : AccessibilityService() {
                     studyMinutesLeft = study.endsAt?.let { ceil((it - now) / 60_000.0).toInt() },
                     activities = ACTIVITIES,
                     seed = (now / 1000).toInt(),
+                    alternativePays = alternatives < ALTERNATIVES_COUNTED,
                 ),
             )
         }
@@ -508,12 +546,12 @@ class GuardService : AccessibilityService() {
     private fun leaveToHome(pkg: String, now: Long) {
         justExited = pkg
         otherSince = 0L
-        justExitedUntil = now + EXIT_GRACE_MS
+        justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
         dismissOverlay(Opening.LIFT)
         // We are sending the user home: stop treating the blocked app as the one in front right away,
         // otherwise the next tick could warn again before the home screen reports itself.
         if (current?.obj == pkg) {
-            tracker.leave(pkg, now)
+            tracker.leave(pkg, SystemClock.elapsedRealtime())
             current = null
             foreground = null
         }
@@ -527,7 +565,7 @@ class GuardService : AccessibilityService() {
     private fun leaveSite(obj: String, browser: String, now: Long) {
         justExited = obj
         otherSince = 0L
-        justExitedUntil = now + EXIT_GRACE_MS
+        justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
         dismissOverlay(Opening.LIFT)
         pages[browser] = null
         // The time spent on the warning does not count as use of the site.
@@ -590,6 +628,7 @@ class GuardService : AccessibilityService() {
         /** For windows whose length was lost with the process. */
         private const val LONGEST_VISIT_MS = 30 * 60_000L
         private const val EXIT_GRACE_MS = 1500L
+        private const val LONGEST_SEGMENT_S = 90.0
 
         @Volatile
         private var instance: WeakReference<GuardService>? = null

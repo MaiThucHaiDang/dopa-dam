@@ -307,8 +307,14 @@ extension AppState {
         // A day already over the budget does not count either: with its minutes gone, counting starts tomorrow.
         let over = summary.budgetMinutes > 0 && summary.streak == 0
         let start = daysBefore(dayKey(now, tzOffsetMinutes: tz), over ? -1 : max(0, summary.streak - 1))
+        // What today's warnings earned stays earned (study is not wiped).
+        closeBooks(now: now, tz: tz)
         firstUsedDay = start
         streakStart = summary.streak > 0 ? start : nil
+        let today = dayKey(now, tzOffsetMinutes: tz)
+        let mine = events.filter { dayKey($0.shownAt, tzOffsetMinutes: tz) == today }
+        let earned = energyOf(exits: mine.filter { $0.decision == .exit }.count, alternatives: mine.filter { $0.decision == .alternative }.count, studyMinutes: 0)
+        if let books = ledger, books.lastDay < today { ledger = EnergyLedger(total: books.total + earned, lastDay: books.lastDay) }
         events = []
         grantedMinutes = [:]
         // A gate that is open stays in sight, so it can still be closed.

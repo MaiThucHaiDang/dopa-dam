@@ -96,8 +96,8 @@ fn day_before(day: &str, count: i64) -> String {
     day.parse::<chrono::NaiveDate>().map_or_else(|_| day.to_string(), |d| (d - chrono::Duration::days(count)).to_string())
 }
 
-/// Before the log is wiped: the streak stays what it is, and the days wiped do not become clean ones.
-pub fn keep_streak(store: &Store, now: i64) {
+/// Before the log is wiped: the streak and the electricity stay, and the days wiped do not become clean ones.
+pub fn keep_earned(store: &Store, now: i64) {
     let state = dam_state(store, now);
     let today = state.week.last().map(|d| d.day.clone()).unwrap_or_default();
     // A day already over the budget does not count either: with its minutes gone, counting starts tomorrow.
@@ -105,6 +105,12 @@ pub fn keep_streak(store: &Store, now: i64) {
     let start = day_before(&today, if over { -1 } else { (state.streak - 1).max(0) });
     store.kv_set("firstDay", &start);
     store.kv_set("streakStart", if state.streak > 0 { &start } else { "" });
+    // What today's warnings earned stays earned (study is not wiped). `dam_state` has just closed the days before.
+    let mut ledger: Ledger = store.kv_get("energyLedger").and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default();
+    if let Some(d) = store.stats(now, 1).last().filter(|d| ledger.last_day < d.day) {
+        ledger.total += energy_of(d.exit, d.alternative, 0.0);
+        store.kv_set("energyLedger", &serde_json::to_string(&ledger).expect("ledger serialize"));
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

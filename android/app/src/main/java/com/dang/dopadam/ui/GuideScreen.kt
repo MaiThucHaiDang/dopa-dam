@@ -4,13 +4,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -122,7 +119,7 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
     val webGuard = remember(resumes) { Permissions.webGuardEnabled(context) }
     val notifications = remember(resumes) { Permissions.notificationsAllowed(context) }
     val battery = remember(resumes) { Permissions.batteryUnrestricted(context) }
-    val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumes++ }
+    val askNotifications = rememberNotificationAsk { resumes++ }
 
     SubPage("Quyền và hướng dẫn", onBack) {
         SectionCard("Kiểm tra tình trạng") {
@@ -132,11 +129,7 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
                 "Cài đặt → Trợ năng → Ứng dụng đã tải xuống → DopaDam bảo vệ → Bật. DopaDam chỉ biết app nào vừa mở, không đọc nội dung màn hình.",
             ) { context.tryStart(Permissions.accessibilitySettings()) }
             CheckRow("Thông báo", notifications, "Để có đồng hồ đếm ngược, báo hết giờ nghỉ và báo khi mất quyền Trợ năng.") {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    context.tryStart(Permissions.notificationSettings(context))
-                }
+                askNotifications()
             }
             CheckRow("Chạy nền không giới hạn pin", battery, "Để hệ thống không tắt DopaDam khi tiết kiệm pin.") {
                 context.tryStart(Permissions.batteryExemption(context), Permissions.appDetails(context))

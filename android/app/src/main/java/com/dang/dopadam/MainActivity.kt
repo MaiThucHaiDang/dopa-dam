@@ -113,7 +113,10 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) requestedRoute = routeOf(intent)
-        if (savedInstanceState == null) timeUp = timeUpOf(intent)
+        // Turning the phone upright after a film must not take the "Hết giờ" screen away.
+        timeUp = if (savedInstanceState == null) timeUpOf(intent) else {
+            savedInstanceState.getString(EXTRA_TIME_UP)?.let { TimeUp(it, savedInstanceState.getInt(EXTRA_MINUTES), savedInstanceState.getLong(EXTRA_TIME_UP_AT)) }
+        }
         // Not after a rotation: the activity is recreated with the intent it already handled.
         if (savedInstanceState == null) handleAuthCallback(intent)
         val prefs = (application as DopaDamApp).repository.prefs
@@ -136,6 +139,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        timeUp?.let {
+            outState.putString(EXTRA_TIME_UP, it.label)
+            outState.putInt(EXTRA_MINUTES, it.minutes)
+            outState.putLong(EXTRA_TIME_UP_AT, it.at)
         }
     }
 

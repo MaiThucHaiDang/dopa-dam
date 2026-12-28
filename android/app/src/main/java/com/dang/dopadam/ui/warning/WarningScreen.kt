@@ -84,6 +84,8 @@ data class WarningUiState(
     val error: String? = null,
     /** Picks the line on the wall; the same for as long as this warning is up. */
     val seed: Int = 0,
+    /** "Làm việc khác" still earns something today (it is capped). */
+    val alternativePays: Boolean = true,
 )
 
 interface WarningActions {
@@ -146,7 +148,8 @@ fun WarningScreen(state: WarningUiState?, actions: WarningActions, opening: Open
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    Status(state)
+                    // The guard stands on the right.
+                    Box(Modifier.fillMaxWidth(0.62f)) { Status(state) }
                     // The crest and the guard are up here.
                     Spacer(Modifier.height(room * 0.17f))
                     Box(Modifier.weight(1f).verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
@@ -331,5 +334,5 @@ private fun Alternative(state: WarningUiState, actions: WarningActions, go: (Ste
         Text("$minutes phút", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1.4f))
         Block("+", Modifier.weight(1f).semantics { contentDescription = "Thêm một phút" }) { if (minutes < 10) minutes++ }
     }
-    Block("Bắt đầu · thưởng 2 kWh", Modifier.fillMaxWidth(), color = Tokens.Power, textColor = Tokens.AccentText) { actions.alternative(activity, minutes) }
+    Block(if (state.alternativePays) "Bắt đầu · thưởng 2 kWh" else "Bắt đầu", Modifier.fillMaxWidth(), color = Tokens.Power, textColor = Tokens.AccentText) { actions.alternative(activity, minutes) }
 }

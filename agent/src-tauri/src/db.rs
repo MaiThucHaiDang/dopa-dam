@@ -916,7 +916,7 @@ impl Store {
         if !confirmed {
             return Err(ErrorCode::NeedsConfirm);
         }
-        crate::dam::keep_streak(self, now);
+        crate::dam::keep_earned(self, now);
         self.wipe_log();
         Ok(())
     }
@@ -1195,6 +1195,17 @@ mod tests {
         assert_eq!(s.start_study(25, None, NOW + 10 * MIN).unwrap().end, NOW + 75 * MIN);
         assert_eq!(s.study_status(NOW + 60 * MIN).ends_at, Some(NOW + 75 * MIN));
         assert_eq!(s.start_study(480, None, NOW + 11 * MIN).unwrap().end, NOW + 491 * MIN);
+    }
+
+    #[test]
+    fn clearing_the_log_keeps_todays_electricity() {
+        let s = store();
+        let total = |now: i64| crate::dam::dam_state(&s, now).total_energy;
+        s.record_warning("a", "steam.exe", "game", NOW);
+        s.decide("a", Decision::Exit, None, None, None, NOW).unwrap();
+        assert_eq!(total(NOW), 1);
+        assert_eq!(s.clear_log(true, NOW), Ok(()));
+        assert_eq!((total(NOW), total(NOW + DAY_MS)), (1, 1));
     }
 
     #[test]

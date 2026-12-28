@@ -198,6 +198,17 @@ final class VisitTests: XCTestCase {
         XCTAssertEqual(summary.studyMinutes28, 100)
     }
 
+    func testClearingTheLogKeepsTodaysElectricity() {
+        var state = entered(minutes: 30)
+        guard case .success(let context) = state.recordWarning(app: "TikTok", now: now + 40 * minute, tz: 420) else {
+            return XCTFail("no warning")
+        }
+        _ = state.decide(eventId: context.eventId, choice: .exit, now: now + 40 * minute, tz: 420)
+        guard case .success = state.clearLog(confirmed: true, now: now + 41 * minute, tz: 420) else { return XCTFail("refused") }
+        XCTAssertEqual(state.damSummary(now: now + 41 * minute, tz: 420).totalEnergy, 1)
+        XCTAssertEqual(state.damSummary(now: now + Ms.day, tz: 420).totalEnergy, 1)
+    }
+
     func testMoreStudyTimeIsAddedAfterThePlannedEnd() throws {
         var s = AppState()
         _ = try s.startStudy(minutes: 50, label: nil, now: now, tz: 420).get()
