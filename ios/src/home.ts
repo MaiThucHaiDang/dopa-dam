@@ -55,7 +55,7 @@ import {
 import { damLevel, keepStreak, waterComment, waterLevel } from "../../extension/src/ui/dam/energy";
 import { mountScene, type Scene } from "../../extension/src/ui/dam/scene";
 import { mountDial } from "../../extension/src/ui/dam/turbine";
-import { recordEnergy, totalEnergy } from "./energy";
+import { carryOver, recordEnergy, totalEnergy } from "./energy";
 import { icon } from "./icons";
 import { isStandalone, mountSwipeBack, transition, type NavKind } from "./motion";
 import { TAB_HASH, parseTab, warnHash, type MePage, type Tab } from "./route";
@@ -133,7 +133,13 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
   let asking: AbortController | null = null;
   /** Something was typed or ticked and not saved yet: the regular refresh leaves the form alone. */
   let dirty = false;
-  const onInput = () => (dirty = true);
+  /** Forms (by id) with unsaved text: they keep it while something else on the screen changes. */
+  const drafts = new Set<string>();
+  const onInput = (e: Event) => {
+    dirty = true;
+    const form = (e.target as HTMLInputElement).form;
+    if (form?.id) drafts.add(form.id);
+  };
   root.addEventListener("input", onInput);
 
   /** Says what went wrong (or takes it away) without touching the screen, so a form keeps what was typed. */
@@ -149,7 +155,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       ? el("p", { class: "notice error-bar", role: "alert", id: "error", text: error, onclick: (() => showError(null)) as EventListener })
       : null;
 
-  async function submit(change: (d: State, now: number, tz: number, confirmed: boolean) => Result, action: string): Promise<boolean> {
+  async function submit(change: (d: State, now: number, tz: number, confirmed: boolean) => Result, action: string, form = ""): Promise<boolean> {
     showError(null);
     const run = (confirmed: boolean) => {
       const { now, tz } = clock();
@@ -174,7 +180,8 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       showError(ERROR_TEXT[res.error]);
       return false;
     }
-    dirty = false;
+    drafts.delete(form);
+    dirty = drafts.size > 0;
     render();
     return true;
   }
@@ -276,6 +283,15 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
         el("a", { href: TAB_HASH[t.tab], "aria-current": t.tab === tab ? "page" : undefined, "data-tab": t.tab }, [icon(t.tab), el("span", { text: t.label })]),
       ),
     );
+    const fields = (within: ParentNode, id: string) => [...within.querySelectorAll<HTMLInputElement>(`form[id="${id}"] input`)];
+    for (const id of drafts) {
+      const old = fields(root, id);
+      fields(main, id).forEach((input, i) => {
+        if (!old[i]) return;
+        input.value = old[i].value;
+        input.checked = old[i].checked;
+      });
+    }
     root.replaceChildren(
       main,
       bar,
@@ -421,7 +437,8 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
               else if (own.length >= MAX_CUSTOM) showError(`Thêm được nhiều nhất ${MAX_CUSTOM} trang.`);
               else {
                 error = null;
-                dirty = false;
+                drafts.delete("gate-add");
+                dirty = drafts.size > 0;
                 saveCustomApps(kv, [...own, { name: label, url }]);
                 render();
               }
@@ -504,7 +521,12 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
           class: "btn-quiet",
           disabled: locked,
           text: "Xóa nhật ký",
-          onclick: (() => void submit((d, n, z, c) => clearLog(d, c, n, z), "Xóa toàn bộ nhật ký cảnh báo và số phút đã cho vào.")) as EventListener,
+          onclick: (() => void submit((d, n, z, c) => {
+              const before = structuredClone(d);
+              const res = clearLog(d, c, n, z);
+              if (res.ok) carryOver(kv, before, n, z);
+              return res;
+            }, "Xóa toàn bộ nhật ký cảnh báo và số phút đã cho vào.")) as EventListener,
         }),
       ]);
     }
@@ -702,7 +724,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
               return;
             }
             const rule: StudyRule = { id: "", days: chosen, start: start.value, end: end.value, label: ruleLabel.value.trim() || null, exceptions: [] };
-            void submit((d, n, z, c) => setStudyRule(d, rule, c, n, z), "Thêm khung giờ học.");
+            void submit((d, n, z, c) => setStudyRule(d, rule, c, n, z), "Thêm khung giờ học.", "add-rule");
           }) as EventListener,
         },
         [
@@ -913,6 +935,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       const from = route;
       asking?.abort();
       dirty = false;
+      drafts.clear();
       swipe.reset();
       route = parseTab(location.hash);
       error = null;

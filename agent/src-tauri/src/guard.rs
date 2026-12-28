@@ -160,6 +160,20 @@ fn notice_nothing_in_front(state: &Shared, now: i64) {
     }
 }
 
+/// The program came back to the front without an event of its own (after a prompt of the system or the lock screen).
+fn notice_front_again(state: &Shared, now: i64) {
+    {
+        let g = state.guard();
+        if g.foreground.is_some() || g.warning.is_some() || g.time_up.is_some() || g.just_exited.is_some_and(|(_, t)| now < t) {
+            return;
+        }
+    }
+    let front = platform::foreground_window();
+    if front != 0 && !platform::is_minimized(front) {
+        on_foreground(state, front);
+    }
+}
+
 pub fn on_foreground(state: &Shared, raw: isize) {
     let now = now_ms();
     let fg = describe(state, raw).filter(|fg| !is_no_program(raw, fg.pid, std::process::id()));
@@ -534,6 +548,13 @@ fn end_behind(state: &Shared, object: &str, fg: &Foreground) {
     if !platform::process_alive(fg.pid) || !platform::window_exists(fg.hwnd) || platform::is_minimized(fg.hwnd) {
         return;
     }
+    // Protection may be off by now, or the program no longer guarded.
+    {
+        let store = state.store();
+        if !store.protection_enabled() || !store.rule(KIND_EXE, object).is_some_and(|r| is_blocked_tag(Some(&r.tag))) {
+            return;
+        }
+    }
     // Not `put_away`: the program in front, and the grace of one just left, stay as they are.
     platform::minimize_program(fg.hwnd, fg.pid);
     let covered = {
@@ -800,6 +821,7 @@ pub fn tick(state: &Shared) {
     }
 
     notice_nothing_in_front(state, now);
+    notice_front_again(state, now);
 
     // A Store app starts inside a frame of the system; its window belongs to the app a moment later, without an event.
     #[cfg(windows)]

@@ -363,7 +363,7 @@ export function startStudy(draft: State, minutes: number, label: string | null, 
   const planned = status.active ? Math.max(now, status.endsAt ?? now) : now;
   const end = Math.max(planned, Math.min(planned + minutes * MINUTE_MS, now + 480 * MINUTE_MS));
   const clean = truncateStudyLabel((label ?? "").trim());
-  draft.study.manual.push({ id: crypto.randomUUID(), start: now, end, label: clean || null });
+  draft.study.manual.push({ id: crypto.randomUUID(), start: now, end, label: clean || (status.active ? status.label : null) });
   return { ok: true };
 }
 

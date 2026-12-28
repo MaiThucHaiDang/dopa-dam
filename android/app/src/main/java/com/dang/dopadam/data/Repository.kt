@@ -398,7 +398,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         if (db.study().sessionsEndingAfter(now).any { it.source == "manual" && now - it.start in 0 until DOUBLE_TAP_MS }) return@withLock null
         val status = studyStatus(now)
         val end = studyEnd(now, status.endsAt.takeIf { status.active }, minutes)
-        val clean = label?.trim()?.takeCodePoints(STUDY_LABEL_MAX)?.ifEmpty { null }
+        val clean = label?.trim()?.takeCodePoints(STUDY_LABEL_MAX)?.ifEmpty { null } ?: status.label.takeIf { status.active }
         db.study().upsertSession(
             StudySessionEntity(UUID.randomUUID().toString(), "manual", now, end, clean, null, now),
         )

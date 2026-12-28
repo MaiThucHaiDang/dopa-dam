@@ -192,7 +192,7 @@ extension AppState {
         let planned = status.active ? max(now, status.endsAt ?? now) : now
         let end = max(planned, min(planned + Int64(minutes) * Ms.minute, now + 480 * Ms.minute))
         let clean = truncateStudyLabel((label ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
-        let session = Session(id: UUID().uuidString, start: now, end: end, label: clean.isEmpty ? nil : clean)
+        let session = Session(id: UUID().uuidString, start: now, end: end, label: clean.isEmpty ? (status.active ? status.label : nil) : clean)
         manualStudy.append(session)
         return .success(session)
     }

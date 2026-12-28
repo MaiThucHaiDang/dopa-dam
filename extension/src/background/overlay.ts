@@ -13,6 +13,18 @@ export async function closeOrBlank(tabId: number, windowId: number): Promise<voi
   else await chrome.tabs.update(tabId, { url: BLANK_PAGE });
 }
 
+/** Closes tabs without waiting for each: one may ask "Leave site?" and never answer. A window keeps one empty page. */
+export async function closeAll(tabs: readonly { id: number; windowId: number }[]): Promise<void> {
+  for (const windowId of new Set(tabs.map((t) => t.windowId))) {
+    const going = tabs.filter((t) => t.windowId === windowId).map((t) => t.id);
+    const open = await chrome.tabs.query({ windowId });
+    if (open.every((t) => t.id !== undefined && going.includes(t.id))) {
+      void chrome.tabs.update(going.pop()!, { url: BLANK_PAGE }).catch(() => undefined);
+    }
+    for (const id of going) void chrome.tabs.remove(id).catch(() => undefined);
+  }
+}
+
 export async function fxStored(): Promise<FxPrefs> {
   return fxPrefs((await chrome.storage.local.get(FX_KEY))[FX_KEY]);
 }

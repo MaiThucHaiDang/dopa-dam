@@ -551,6 +551,22 @@ try {
     await ctx.close();
   });
 
+  await test("starting a session does not wipe a half-filled weekly rule", async () => {
+    const ctx = await newContext();
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}#/tap-trung`);
+    await p.locator("#rule-label").fill("Ôn thi");
+    await p.locator("#add-rule .weekdays input").first().uncheck();
+    await p.locator("#study-start").tap();
+    await p.locator("#study-stop").waitFor();
+    assert.equal(await p.locator("#rule-label").inputValue(), "Ôn thi");
+    assert.equal(await p.locator("#add-rule .weekdays input").first().isChecked(), false);
+    await p.locator("#add-rule button[type=submit]").tap();
+    await p.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).study.rules.length === 1, [STORAGE_KEY]);
+    assert.equal(await p.locator("#rule-label").inputValue(), "", "saved: the form starts afresh");
+    await ctx.close();
+  });
+
   await test("study ends while a weekly rule is being typed: the clock card changes, the form stays", async () => {
     const ctx = await newContext();
     const now = Date.now();

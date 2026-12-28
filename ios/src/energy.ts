@@ -12,6 +12,8 @@ export interface Ledger {
   first: string | null;
   days: Record<string, number>;
   over: string[];
+  /** What a day had earned when its log was cleared: later warnings of that day come on top. */
+  carry?: Record<string, number>;
 }
 
 export function readLedger(kv: KeyValueStore | null): Ledger {
@@ -21,6 +23,7 @@ export function readLedger(kv: KeyValueStore | null): Ledger {
       first: typeof raw?.first === "string" ? raw.first : null,
       days: Object.fromEntries(Object.entries(raw?.days ?? {}).filter(([, v]) => Number.isFinite(v))),
       over: Array.isArray(raw?.over) ? raw.over.filter((d) => typeof d === "string") : [],
+      carry: Object.fromEntries(Object.entries(raw?.carry ?? {}).filter(([, v]) => Number.isFinite(v))),
     };
   } catch {
     return { first: null, days: {}, over: [] };
@@ -34,7 +37,7 @@ export function recordEnergy(kv: KeyValueStore | null, state: State, now: number
   const ledger = readLedger(kv);
   const today = dayKey(now, tz);
   for (const [day, kwh] of Object.entries(energyByDay(state.events, state.study.manual, now, tz))) {
-    ledger.days[day] = Math.max(ledger.days[day] ?? 0, kwh);
+    ledger.days[day] = Math.max(ledger.days[day] ?? 0, kwh + (ledger.carry?.[day] ?? 0));
   }
   const seen = [ledger.first, today, ...Object.keys(ledger.days), ...state.events.map((e) => dayKey(e.shownAt, tz))];
   ledger.first = seen.filter((d): d is string => d !== null).sort()[0];
@@ -47,4 +50,16 @@ export function recordEnergy(kv: KeyValueStore | null, state: State, now: number
     // Storage refused: today's figures are still shown.
   }
   return ledger;
+}
+
+/** Before the log is cleared: what today's warnings earned is set aside, so that later ones come on top. */
+export function carryOver(kv: KeyValueStore | null, state: State, now: number, tz: number): void {
+  const ledger = recordEnergy(kv, state, now, tz);
+  const today = dayKey(now, tz);
+  const study = energyByDay([], state.study.manual, now, tz)[today] ?? 0;
+  try {
+    kv?.setItem(ENERGY_KEY, JSON.stringify({ ...ledger, carry: { [today]: Math.max(0, (ledger.days[today] ?? 0) - study) } }));
+  } catch {
+    // Storage refused: nothing to keep.
+  }
 }

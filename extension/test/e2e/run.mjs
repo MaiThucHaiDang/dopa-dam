@@ -663,6 +663,32 @@ try {
     await page.close();
   });
 
+  /** Lets the time that Stay buys run out. */
+  const dueNow = () =>
+    worker().evaluate(async () => {
+      for (const [key, due] of Object.entries(await chrome.storage.session.get(null))) {
+        if (key.startsWith("due|")) await chrome.storage.session.set({ [key]: { ...due, at: 0 } });
+      }
+      chrome.alarms.create("due", { when: Date.now() + 300 });
+    });
+
+  await test("visit: Đóng closes every tab, also behind a Leave site? question answered with Stay", async () => {
+    await endAll();
+    const page = await openVisit("/page-light");
+    await page.evaluate(() => window.addEventListener("beforeunload", (e) => e.preventDefault()));
+    await page.mouse.click(300, 300);
+    const second = await context.newPage();
+    await second.goto(`${VISIT}/page-dark`);
+    const stayed = new Promise((r) => page.once("dialog", (d) => void d.dismiss().then(() => r(true))));
+    const gone = second.waitForEvent("close", { timeout: 5000 });
+    assert.deepEqual(await send({ type: "visit:close", object: "visit.test" }), { ok: true });
+    await Promise.all([gone, stayed]);
+    page.on("dialog", (d) => void d.dismiss());
+    const closed = page.waitForEvent("close", { timeout: 8000 });
+    await dueNow();
+    await closed;
+  });
+
   await test("visit: Stay in a page's Leave site? question only puts the end off", async () => {
     await endAll();
     const page = await openVisit("/page-light");
@@ -678,7 +704,7 @@ try {
     assert.ok(page.url().startsWith(VISIT), "still there after Stay");
     let asked = 0;
     page.on("dialog", (d) => (asked++, void d.dismiss()));
-    await worker().evaluate(() => chrome.alarms.create("due", { when: Date.now() + 300 }));
+    await dueNow();
     await page.waitForURL((u) => u.href.startsWith(`${EXT}/timeup.html`), { timeout: 10_000 });
     assert.equal(asked, 0);
     await page.close();

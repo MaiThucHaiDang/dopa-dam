@@ -79,6 +79,8 @@ final class EnergyTests: XCTestCase {
         guard case .success = s.clearLog(confirmed: true, now: now, tz: 420) else { return XCTFail("refused") }
         s.closeBooks(now: now, tz: 420)
         XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 0)
+        // Opening an app again that day does not bring the day back.
+        _ = s.recordWarning(app: "TikTok", now: now + 1000, tz: 420)
         XCTAssertEqual(s.damSummary(now: now + Ms.day, tz: 420).streak, 1)
     }
 

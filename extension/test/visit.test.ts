@@ -1,6 +1,6 @@
 // The running visit: milestones, which pages get the overlay, merging the agent's windows and the ledger.
 import { describe, expect, it } from "vitest";
-import { damFigures, readLedger, updateLedger } from "../src/background/ledger";
+import { carryOver, damFigures, readLedger, updateLedger } from "../src/background/ledger";
 import { closeVisit, recordWarning, applyDecision, takeExpiredWindows } from "../src/background/logic";
 import { initialState, type AllowWindow } from "../src/background/state";
 import { mergeAgentWindows, visitWindow } from "../src/background/visits";
@@ -102,6 +102,19 @@ describe("ending a visit", () => {
 });
 
 describe("the electricity ledger", () => {
+  it("goes on counting after the log of the day was cleared", () => {
+    const s = initialState("p");
+    const exit = (id: string) => {
+      recordWarning(s, { id, object: "youtube.com", tag: "entertainment", url: "https://youtube.com/", now: NOW, tz: 0 });
+      applyDecision(s, id, { decision: "exit" }, NOW);
+    };
+    for (const id of ["a", "b", "c"]) exit(id);
+    let ledger = carryOver(updateLedger(readLedger(null), s, NOW, 0), s, NOW, 0);
+    s.events = [];
+    exit("d");
+    ledger = updateLedger(readLedger(JSON.parse(JSON.stringify(ledger))), s, NOW, 0);
+    expect(ledger.days[dayKey(NOW, 0)]).toBe(4);
+  });
   it("counts overlapping study once", () => {
     const at = (from: number, to: number) => ({ start: NOW - from * MIN, end: NOW - to * MIN });
     const kwh = (sessions: { start: number; end: number }[]) => Object.values(energyByDay([], sessions, NOW, 0)).reduce((a, b) => a + b, 0);

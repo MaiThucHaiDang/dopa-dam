@@ -25,12 +25,12 @@ import type {
   WarningInit,
 } from "../shared/messages";
 import { AgentBridge, type AgentConfig, type AgentResult, type WarningContext } from "./agent";
-import { damFigures, readLedger, updateLedger } from "./ledger";
+import { carryOver, damFigures, readLedger, updateLedger } from "./ledger";
 import * as L from "./logic";
 import { allowRegexes, buildDnrRules } from "./rules";
 import { ACTIVITIES, DOMAIN_SUGGESTIONS, type AllowWindow, type Decision, type State, type WarningEvent } from "./state";
 import { readState, updateState } from "./store";
-import { acceptVisitPort, closeOrBlank, fxStored, noticeShown, pushVisits, syncTab } from "./overlay";
+import { acceptVisitPort, closeAll, closeOrBlank, fxStored, noticeShown, pushVisits, syncTab } from "./overlay";
 import { mergeAgentWindows } from "./visits";
 import { damLevel } from "../ui/dam/energy";
 
@@ -58,13 +58,17 @@ function warningUrlFor(target: string): string {
 
 /** Mirrors the agent's configuration so blocking keeps working if the agent disappears. */
 async function mirrorAgentConfig(cfg: AgentConfig): Promise<void> {
+  // Visits closed here while the agent was away.
+  const stored = await chrome.storage.session.get(null);
+  const closedHere = (w: AllowWindow) => Math.abs(((stored[`closed|${w.object}`] as number | undefined) ?? 0) - w.expiresAt) < 30_000;
+  for (const w of cfg.allowWindows.filter(closedHere)) agent.send({ type: "close_visit", object: w.object, requestId: crypto.randomUUID() });
   const merged = await updateState((d) => {
     d.domainRules = cfg.domainRules;
     d.allowUrls = cfg.allowUrls;
     d.settings = { ...d.settings, ...cfg.settings };
     d.protectionEnabled = cfg.protectionEnabled;
     // Website allow windows live in the agent; programs' windows (*.exe) are not ours.
-    const theirs = cfg.allowWindows.filter((w) => !w.object.endsWith(".exe"));
+    const theirs = cfg.allowWindows.filter((w) => !w.object.endsWith(".exe") && !closedHere(w));
     const m = mergeAgentWindows(d.allowWindows, theirs, Date.now());
     d.allowWindows = m.windows;
     return m;
@@ -180,29 +184,49 @@ async function timeUp(ended: AllowWindow[]): Promise<void> {
     if (!ev.intercept || !objects.includes(ev.object)) continue;
     // The navigation also stops whatever the page was playing. Not awaited: a page may ask "Leave site?" first.
     void chrome.tabs.update(tab.id, { url: `${TIMEUP_PAGE}#${tab.url}` }).catch(() => undefined);
-    await chrome.storage.session.set({ [`due|${tab.id}`]: ev.object });
+    await markDue(tab.id, { object: ev.object, at: now + DUE_MS, close: false });
   }
-  chrome.alarms.create(DUE_ALARM, { when: now + DUE_MS });
+  await scheduleDue();
+}
+
+/** A tab that has to leave its site; `close`: by closing, after "Đóng đập". */
+interface Due {
+  object: string;
+  at: number;
+  close: boolean;
+}
+
+const markDue = (tabId: number, due: Due) => chrome.storage.session.set({ [`due|${tabId}`]: due });
+
+async function dueTabs(): Promise<{ key: string; tabId: number; due: Due }[]> {
+  return Object.entries(await chrome.storage.session.get(null))
+    .filter(([key]) => key.startsWith("due|"))
+    .map(([key, due]) => ({ key, tabId: Number(key.slice(4)), due: due as Due }));
+}
+
+async function scheduleDue(): Promise<void> {
+  const times = (await dueTabs()).map((t) => t.due.at);
+  if (times.length) chrome.alarms.create(DUE_ALARM, { when: Math.min(...times) });
 }
 
 /**
  * "Stay" in a page's "Leave site?" question leaves a moment to save a draft, not a way around the end: a tab that is
  * still on the site then goes without being asked.
  */
-async function finishTimeUp(): Promise<void> {
+async function finishLeaving(): Promise<void> {
   const now = Date.now();
   const cfg = L.interceptConfig(await readState());
-  let left = false;
-  for (const [key, object] of Object.entries(await chrome.storage.session.get(null))) {
-    if (!key.startsWith("due|")) continue;
-    const tabId = Number(key.slice(4));
-    const url = (await chrome.tabs.get(tabId).catch(() => null))?.url ?? "";
+  for (const { key, tabId, due } of await dueTabs()) {
+    if (due.at > now + 500) continue;
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    const url = tab?.url ?? "";
     const ev = L.evaluateUrl(cfg, url, now);
-    if (!ev.intercept || ev.object !== object) {
+    if (!tab || !ev.intercept || ev.object !== due.object) {
       await chrome.storage.session.remove(key);
       continue;
     }
-    left = true;
+    // Looked at again, should it still not go.
+    await markDue(tabId, { ...due, at: now + DUE_MS });
     const silence = chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
       world: "MAIN",
@@ -219,19 +243,23 @@ async function finishTimeUp(): Promise<void> {
     });
     // An open question holds the page still; the navigation then waits for its answer.
     await Promise.race([silence.catch(() => undefined), new Promise((r) => setTimeout(r, 2000))]);
-    void chrome.tabs.update(tabId, { url: `${TIMEUP_PAGE}#${url}` }).catch(() => undefined);
+    if (due.close) await closeAll([{ id: tabId, windowId: tab.windowId }]);
+    else void chrome.tabs.update(tabId, { url: `${TIMEUP_PAGE}#${url}` }).catch(() => undefined);
   }
-  if (left) chrome.alarms.create(DUE_ALARM, { when: now + DUE_MS });
+  await scheduleDue();
 }
 
 /** "Đóng đập": the visit ends now and the site's tabs close, as Thoát does. */
 async function endVisit(object: string): Promise<SimpleResponse> {
   const now = Date.now();
-  if (!(await readState()).allowWindows.some((w) => w.object === object && w.expiresAt > now)) return { ok: false, error: "invalid" };
+  const open = (await readState()).allowWindows.find((w) => w.object === object && w.expiresAt > now);
+  if (!open) return { ok: false, error: "invalid" };
   closing.add(object);
   try {
     // The agent drops its window too and sends a configuration without it. Offline or refused, it ends here only.
     if (agent.connected) await agent.request<AgentResult>({ type: "close_visit", object });
+    // The agent hears of it when it is back; until then its window for the site is not taken over.
+    else await chrome.storage.session.set({ [`closed|${object}`]: open.expiresAt });
     await clearVisit(object);
   } finally {
     closing.delete(object);
@@ -248,11 +276,16 @@ async function clearVisit(object: string): Promise<void> {
   await applyRules();
   await chrome.alarms.clear(`expire|${object}`);
   await chrome.alarms.clear(`headsup|${object}`);
+  const going: { id: number; windowId: number }[] = [];
   for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
     if (tab.id === undefined || !tab.url) continue;
     const ev = L.evaluateUrl(cfg, tab.url, now);
-    if (ev.intercept && ev.object === object) await closeOrBlank(tab.id, tab.windowId).catch(() => undefined);
+    if (!ev.intercept || ev.object !== object) continue;
+    going.push({ id: tab.id, windowId: tab.windowId });
+    await markDue(tab.id, { object, at: now + DUE_MS, close: true });
   }
+  await closeAll(going);
+  await scheduleDue();
 }
 
 async function timeUpView(url: string): Promise<TimeUpView> {
@@ -678,8 +711,14 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
         if (!res.ok) return res;
       }
       // The electricity already earned stays.
-      if (!agent.connected) await recordDam();
-      return mutate((d, now, tz) => L.clearLog(d, msg.confirmed, now, tz), false);
+      const ledger = agent.connected ? null : await recordDam();
+      const before = await readState();
+      const res = await mutate((d, now, tz) => L.clearLog(d, msg.confirmed, now, tz), false);
+      if (res.ok && ledger) {
+        const { now, tz } = clock();
+        await chrome.storage.local.set({ energy: carryOver(ledger, before, now, tz) });
+      }
+      return res;
     }
     case "options:setRiskWindows":
       // With the agent connected, risk hours are viewed and changed in the app on the computer.
@@ -732,7 +771,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   const kind = sep < 0 ? alarm.name : alarm.name.slice(0, sep);
   const arg = sep < 0 ? "" : alarm.name.slice(sep + 1);
   if (kind === TICK_ALARM) void tick();
-  else if (kind === DUE_ALARM) void finishTimeUp();
+  else if (kind === DUE_ALARM) void finishLeaving();
   else if (kind === "expire") void expireWindows();
   else if (kind === "headsup") void headsUp(arg);
   else if (kind === "alt") void alternativeDone(arg);

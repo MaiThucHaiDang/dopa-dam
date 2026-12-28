@@ -267,6 +267,11 @@ a.big-link:active {
   stroke-linejoin: round;
 }
 
+/* Room to scroll the form's button out from under it. */
+.page:has(~ .error-bar) {
+  padding-bottom: calc(var(--tabbar) + 120px + env(safe-area-inset-bottom, 0px));
+}
+
 .error-bar {
   position: fixed;
   left: var(--dd-space-md);

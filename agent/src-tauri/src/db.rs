@@ -448,6 +448,7 @@ impl Store {
         let status = self.study_status(now);
         let planned = if status.active { status.ends_at.unwrap_or(now).max(now) } else { now };
         let end = planned.max((planned + minutes * MINUTE_MS).min(now + 480 * MINUTE_MS));
+        let label = label.or_else(|| status.label.clone().filter(|_| status.active));
         let session = Session { id: uuid::Uuid::new_v4().to_string(), start: now, end, label };
         let _ = self.conn.execute(
             "INSERT INTO study_sessions(id, source, start, \"end\", label, updated_at, dirty) VALUES(?1, 'manual', ?2, ?3, ?4, ?2, 1)",
