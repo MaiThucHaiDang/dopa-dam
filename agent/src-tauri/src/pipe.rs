@@ -362,7 +362,7 @@ fn warning_request(state: &Shared, msg: &Value, request_id: &Value, now: i64) ->
     let store = state.store();
     let rules: Vec<(String, String)> = store.rules(KIND_DOMAIN).into_iter().map(|r| (r.pattern, r.tag)).collect();
     let tag = rules.iter().find(|(p, _)| *p == object).map(|(_, t)| t.clone());
-    let allowed_link = store.allow_entries().iter().any(|e| e.matches(url));
+    let allowed_link = crate::db::is_call_url(url) || store.allow_entries().iter().any(|e| e.matches(url));
     let in_window = store.allow_windows().iter().any(|w| w.object == object && w.expires_at > now);
     let blocked = crate::core::is_blocked_tag(tag.as_deref());
     if !store.protection_enabled() || !blocked || allowed_link || in_window {
@@ -410,13 +410,15 @@ fn decision(state: &Shared, msg: &Value, now: i64) -> Result<(), ErrorCode> {
         .map(|_| ())
 }
 
-/// Time on a website reported by the extension, attributed to the site's tag (allowed links count as study).
+/// Time on a website reported by the extension, attributed to the site's tag (allowed links count as study, calls as communication).
 fn usage(state: &Shared, msg: &Value, now: i64) {
     let Some(seconds) = msg.get("seconds").and_then(Value::as_f64).filter(|s| *s > 0.0 && *s <= 180.0) else { return };
     let url = str_field(msg, "url").unwrap_or("");
     let host = str_field(msg, "domain").unwrap_or("");
     let store = state.store();
-    let tag = if store.allow_entries().iter().any(|e| e.matches(url)) {
+    let tag = if crate::db::is_call_url(url) {
+        Some("communication".to_string())
+    } else if store.allow_entries().iter().any(|e| e.matches(url)) {
         Some("study".to_string())
     } else {
         let rules: Vec<(String, String)> = store.rules(KIND_DOMAIN).into_iter().map(|r| (r.pattern, r.tag)).collect();

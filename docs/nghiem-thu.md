@@ -277,3 +277,4 @@ Cần kiểm tra trên thiết bị thật: launcher của các hãng khác, cu�
 Sau khi phát hành 2.1.1, lần đầu đăng nhập Google trên máy Ubuntu thật:
 
 - [x] Linux: trình duyệt cài bằng snap không mở được `dopadam://` ("No Apps Available") vì danh mục ứng dụng chưa được dựng lại sau khi agent ghi file đăng ký. Agent nay tự chạy `update-desktop-database` mỗi lần khởi động. Có từ bản 2.1.2.
+- [x] Trình duyệt: cuộc gọi Messenger mở ở `facebook.com/groupcall/` nên bị chặn như Facebook. Trang cuộc gọi nay luôn mở thẳng. Có từ bản 2.1.2; đã thử bằng trang giả, chưa thử trong một cuộc gọi thật.

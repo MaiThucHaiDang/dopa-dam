@@ -1,10 +1,10 @@
 // Builds declarativeNetRequest rules so blocked sites are redirected before any byte of them loads.
-import { hostMatches, isBlockedTag, type AllowEntry } from "../core";
+import { CALL_HOSTS, CALL_PAGE_REGEX, hostMatches, isBlockedTag, type AllowEntry } from "../core";
 import type { InterceptConfig } from "./logic";
 
 export type DnrRule = chrome.declarativeNetRequest.Rule;
 
-/** Allow windows and allowed links beat every domain rule. */
+/** Calls, allow windows and allowed links beat every domain rule. */
 export const ALLOW_PRIORITY = 1000;
 
 /** Deeper (more specific) patterns get a higher priority so the longest match wins, like matchDomainRule. */
@@ -109,6 +109,15 @@ export function buildDnrRules(cfg: InterceptConfig, now: number, warningPageUrl:
       priority: depthPriority(rule.pattern) + 1,
       action: { type: "allow" as chrome.declarativeNetRequest.RuleActionType },
       condition: { requestDomains: [rule.pattern], resourceTypes: mainFrame },
+    });
+  }
+
+  if (blocked.some((b) => CALL_HOSTS.some((h) => hostMatches(h, b.pattern) || hostMatches(b.pattern, h)))) {
+    rules.push({
+      id: id++,
+      priority: ALLOW_PRIORITY,
+      action: { type: "allow" as chrome.declarativeNetRequest.RuleActionType },
+      condition: { regexFilter: CALL_PAGE_REGEX, isUrlFilterCaseSensitive: true, requestDomains: CALL_HOSTS, resourceTypes: mainFrame },
     });
   }
 

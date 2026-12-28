@@ -14,6 +14,7 @@ import {
   dayKey,
   inRiskWindow,
   isAllowedUrl,
+  isCallUrl,
   isBlockedTag,
   matchDomainRule,
   normalizeDomainInput,
@@ -79,7 +80,7 @@ export function evaluateUrl(cfg: InterceptConfig, url: string, now: number): Eva
   if (!cfg.protectionEnabled) return { intercept: false };
   const rule = matchDomainRule(parsed.hostname, cfg.domainRules);
   if (!rule || !isBlockedTag(rule.tag)) return { intercept: false };
-  if (isAllowedUrl(url, cfg.allowUrls)) return { intercept: false };
+  if (isCallUrl(url) || isAllowedUrl(url, cfg.allowUrls)) return { intercept: false };
   if (cfg.allowWindows.some((w) => w.object === rule.pattern && w.expiresAt > now)) return { intercept: false };
   return { intercept: true, object: rule.pattern, tag: rule.tag, host: normalizeHost(parsed.hostname) };
 }

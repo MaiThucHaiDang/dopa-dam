@@ -14,6 +14,7 @@ import {
   effectiveDelay,
   inRiskWindow,
   isAllowedUrl,
+  isCallUrl,
   MAX_RISK_WINDOWS,
   matchDomainTag,
   normalizeRiskWindow,
@@ -88,6 +89,12 @@ describe("allow-url.json", () => {
   }
   for (const c of v.matchCases) {
     it(`match ${c.url}`, () => expect(isAllowedUrl(c.url, v.allowList as AllowEntry[])).toBe(c.expected));
+  }
+});
+
+describe("call-url.json", () => {
+  for (const c of vectors("call-url.json").cases) {
+    it(`call ${c.url}`, () => expect(isCallUrl(c.url)).toBe(c.expected));
   }
 });
 

@@ -169,6 +169,18 @@ impl AllowEntry {
     }
 }
 
+/// A Messenger call page: talking to someone is never entertainment. Mirrors extension/src/core/callUrl.ts.
+pub fn is_call_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")) else {
+        return false;
+    };
+    let Some((authority, path)) = rest.split_once('/') else { return false };
+    let host = authority.split(':').next().unwrap_or("").to_lowercase();
+    let on = |site: &str| host == site || host.strip_suffix(site).is_some_and(|sub| sub.ends_with('.'));
+    let page = path.split(['/', '?', '#']).next().unwrap_or("");
+    (on("facebook.com") || on("messenger.com")) && matches!(page, "groupcall" | "videocall")
+}
+
 pub fn rule_id(kind: &str, pattern: &str) -> String {
     format!("{kind}:{pattern}")
 }

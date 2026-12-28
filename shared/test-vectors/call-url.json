@@ -1,0 +1,22 @@
+{
+  "description": "isCallUrl: trang cuộc gọi của Messenger, không bao giờ là giải trí. Xem docs/thiet-ke-ky-thuat.md mục 2.2.",
+  "cases": [
+    { "url": "https://www.facebook.com/groupcall/ROOM:123/?call_id=1&has_video=true&users_to_ring[0]=2&server_info_data=GAN%2Bx%3D", "expected": true },
+    { "url": "https://www.facebook.com/groupcall/ROOM:123/", "expected": true },
+    { "url": "https://facebook.com/groupcall", "expected": true },
+    { "url": "https://web.facebook.com/groupcall/ROOM:123/#x", "expected": true },
+    { "url": "https://www.messenger.com/groupcall/ROOM:123/?call_id=1", "expected": true },
+    { "url": "https://www.facebook.com/videocall/incall/?peer_id=1", "expected": true },
+    { "url": "https://www.facebook.com/", "expected": false },
+    { "url": "https://www.facebook.com/messages/t/123", "expected": false },
+    { "url": "https://www.facebook.com/groupcalls/", "expected": false },
+    { "url": "https://www.facebook.com/watch/groupcall/1", "expected": false },
+    { "url": "https://www.facebook.com/?next=/groupcall/", "expected": false },
+    { "url": "https://www.facebook.com/#/groupcall/", "expected": false },
+    { "url": "https://www.youtube.com/groupcall/ROOM:123/", "expected": false },
+    { "url": "https://notfacebook.com/groupcall/1", "expected": false },
+    { "url": "https://facebook.com.evil.com/groupcall/1", "expected": false },
+    { "url": "ftp://facebook.com/groupcall/1", "expected": false },
+    { "url": "", "expected": false }
+  ]
+}

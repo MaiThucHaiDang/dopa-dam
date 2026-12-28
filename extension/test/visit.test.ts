@@ -1,7 +1,7 @@
 // The running visit: milestones, which pages get the overlay, merging the agent's windows and the ledger.
 import { describe, expect, it } from "vitest";
 import { carryOver, damFigures, readLedger, updateLedger } from "../src/background/ledger";
-import { closeVisit, recordWarning, applyDecision, takeExpiredWindows } from "../src/background/logic";
+import { closeVisit, evaluateUrl, recordWarning, applyDecision, takeExpiredWindows } from "../src/background/logic";
 import { initialState, type AllowWindow } from "../src/background/state";
 import { mergeAgentWindows, visitWindow } from "../src/background/visits";
 import { dayKey } from "../src/core";
@@ -61,6 +61,18 @@ describe("which pages get the overlay", () => {
     expect(visitWindow(cfg, "https://m.youtube.com/watch?v=B", NOW)?.object).toBe("youtube.com");
     expect(visitWindow(cfg, "https://example.com/", NOW)).toBeNull();
     expect(visitWindow(cfg, "chrome://newtab/", NOW)).toBeNull();
+  });
+  it("a call has no timer, and the end of the visit leaves it open", () => {
+    const facebook = {
+      ...cfg,
+      domainRules: [{ pattern: "facebook.com", tag: "entertainment" as const }],
+      allowWindows: [{ object: "facebook.com", expiresAt: NOW + MIN, headsUpSent: false }],
+    };
+    const call = "https://www.facebook.com/groupcall/ROOM:123/?call_id=1";
+    expect(visitWindow(facebook, "https://www.facebook.com/", NOW)?.object).toBe("facebook.com");
+    expect(visitWindow(facebook, call, NOW)).toBeNull();
+    expect(evaluateUrl({ ...facebook, allowWindows: [] }, call, NOW).intercept).toBe(false);
+    expect(evaluateUrl({ ...facebook, allowWindows: [] }, "https://www.facebook.com/", NOW).intercept).toBe(true);
   });
   it("never on an allowed study link, after the end, or with protection off", () => {
     expect(visitWindow(cfg, "https://www.youtube.com/watch?v=A", NOW)).toBeNull();

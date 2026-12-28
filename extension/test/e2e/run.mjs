@@ -79,7 +79,7 @@ const context = await chromium.launchPersistentContext(profile, {
     `--load-extension=${dist}`,
     "--no-first-run",
     // youtube.com hosts resolve to the local fake site, so YouTube rules can be exercised without a network.
-    "--host-resolver-rules=MAP youtube.com 127.0.0.1, MAP *.youtube.com 127.0.0.1, MAP blocked.test 127.0.0.1, MAP visit.test 127.0.0.1, MAP other.test 127.0.0.1",
+    "--host-resolver-rules=MAP youtube.com 127.0.0.1, MAP *.youtube.com 127.0.0.1, MAP test.facebook.com 127.0.0.1, MAP blocked.test 127.0.0.1, MAP visit.test 127.0.0.1, MAP other.test 127.0.0.1",
   ],
   ...(browserHome && {
     env: {
@@ -232,6 +232,21 @@ try {
     assert.match(await page.locator("#content").textContent(), /Nội dung giải trí \/watch\?v=A/);
     // Only the first v counts: another video first is still blocked.
     await page.goto(`http://www.youtube.com:${PORT}/watch?v=B&v=A`).catch(() => undefined);
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
+    await page.close();
+  });
+
+  await test("a Messenger call opens on a blocked facebook.com, the rest of the site does not", async () => {
+    assert.deepEqual(await send({ type: "options:setDomainRule", pattern: "facebook.com", tag: "entertainment", confirmed: false }), { ok: true });
+    const page = await context.newPage();
+    const call = `http://test.facebook.com:${PORT}/groupcall/ROOM:123/?call_id=1&has_video=true&users_to_ring[0]=2`;
+    await page.goto(call);
+    await page.waitForTimeout(1500);
+    assert.equal(page.url(), call);
+    // From the call to the feed without a page load.
+    await page.evaluate(() => history.pushState({}, "", "/"));
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 5000 });
+    await page.goto(`http://test.facebook.com:${PORT}/messages/t/1`).catch(() => undefined);
     await page.waitForURL((u) => u.href.startsWith(`${EXT}/warning.html`), { timeout: 10_000 });
     await page.close();
   });

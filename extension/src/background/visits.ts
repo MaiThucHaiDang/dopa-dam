@@ -1,9 +1,9 @@
 // Which pages get the running-visit overlay, and how allow windows merge with the agent's. Pure, for tests.
-import { isAllowedUrl, isBlockedTag, matchDomainRule } from "../core";
+import { isAllowedUrl, isBlockedTag, isCallUrl, matchDomainRule } from "../core";
 import type { InterceptConfig } from "./logic";
 import type { AllowWindow } from "./state";
 
-/** The running allow window that covers `url`, or null: no overlay on other pages or on allowed study links. */
+/** The running allow window that covers `url`, or null: no overlay on other pages, on calls or on allowed study links. */
 export function visitWindow(cfg: InterceptConfig, url: string, now: number): AllowWindow | null {
   let parsed: URL;
   try {
@@ -12,7 +12,7 @@ export function visitWindow(cfg: InterceptConfig, url: string, now: number): All
     return null;
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-  if (!cfg.protectionEnabled || isAllowedUrl(url, cfg.allowUrls)) return null;
+  if (!cfg.protectionEnabled || isCallUrl(url) || isAllowedUrl(url, cfg.allowUrls)) return null;
   const rule = matchDomainRule(parsed.hostname, cfg.domainRules);
   if (!rule || !isBlockedTag(rule.tag)) return null;
   return cfg.allowWindows.find((w) => w.object === rule.pattern && w.expiresAt > now) ?? null;

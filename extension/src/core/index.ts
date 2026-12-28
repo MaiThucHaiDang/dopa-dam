@@ -6,6 +6,7 @@ export * from "./delay";
 export * from "./study";
 export * from "./domain";
 export * from "./allowUrl";
+export * from "./callUrl";
 export * from "./friction";
 export * from "./countdown";
 export * from "./risk";

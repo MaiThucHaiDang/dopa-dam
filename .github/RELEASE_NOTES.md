@@ -4,8 +4,9 @@ DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng 
 
 - **Đăng nhập đã mở.** Vào **Tôi → Tài khoản và đồng bộ**, đăng nhập bằng Google hoặc email để điện thoại Android và máy tính dùng chung tag, cài đặt, giờ học và thống kê. Đang dùng 2.1.1 thì mục này cũng tự hiện, không cần cài lại. Máy chủ lưu gì: [Quyền riêng tư](https://maithuchaidang.github.io/dopa-dam/privacy.html).
 - **Linux:** đăng nhập Google từ trình duyệt cài bằng snap (Brave, Chromium trên Ubuntu) không còn báo "No Apps Available". Ai dùng Linux nên cập nhật.
+- **Trình duyệt trên máy tính:** cuộc gọi Messenger (trên facebook.com và messenger.com) không còn bị chặn, không bị đóng khi hết giờ và không tính là giải trí. Phần còn lại của Facebook vẫn được canh. Cần thay extension, và cập nhật cả chương trình trên máy tính để thời gian gọi được tính đúng.
 
-Các nền tảng khác không có gì thay đổi so với 2.1.1. Ai còn dùng 2.1.0 trở về trước thì nên cập nhật: cài đè lên bản cũ, dữ liệu còn nguyên.
+Android và iPhone không có gì thay đổi so với 2.1.1. Ai còn dùng 2.1.0 trở về trước thì nên cập nhật: cài đè lên bản cũ, dữ liệu còn nguyên.
 
 ## Mới trong 2.1.1
 

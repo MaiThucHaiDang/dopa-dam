@@ -620,6 +620,14 @@ mod tests {
     }
 
     #[test]
+    fn call_url_vectors() {
+        for c in load("call-url.json")["cases"].as_array().unwrap() {
+            let url = c["url"].as_str().unwrap();
+            assert_eq!(crate::db::is_call_url(url), c["expected"].as_bool().unwrap(), "{url}");
+        }
+    }
+
+    #[test]
     fn domain_vectors() {
         let v = load("domain.json");
         let rules: Vec<(String, String)> = v["rules"]

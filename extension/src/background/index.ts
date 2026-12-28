@@ -4,6 +4,7 @@
 import {
   dayKey,
   isAllowedUrl,
+  isCallUrl,
   localTzOffset,
   matchDomainRule,
   normalizeDomainInput,
@@ -356,6 +357,7 @@ async function recordDam() {
 }
 
 function usageTag(state: State, url: string): string | null {
+  if (isCallUrl(url)) return "communication";
   if (isAllowedUrl(url, state.allowUrls)) return "study";
   try {
     const parsed = new URL(url);

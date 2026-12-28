@@ -55,6 +55,10 @@ const cfg: InterceptConfig = {
 };
 
 const urls = [
+  "https://www.facebook.com/groupcall/ROOM:123/?call_id=1&has_video=true&users_to_ring[0]=2",
+  "https://www.facebook.com/groupcalls/",
+  "https://www.facebook.com/messages/t/123",
+  "https://www.youtube.com/groupcall/ROOM:123/",
   "https://www.youtube.com/",
   "https://youtube.com/feed/subscriptions",
   "https://m.youtube.com/watch?v=abc123",

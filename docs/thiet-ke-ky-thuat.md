@@ -51,6 +51,7 @@ Mỗi nền tảng hiện thực các hàm dưới đây bằng ngôn ngữ củ
   - Link `http(s)` khác → `{kind: "prefix", value}`: bỏ scheme, bỏ `www.`, bỏ `#…`, bỏ `/` cuối.
   - Không phải link hợp lệ → `null`.
 - `isAllowedUrl(url, allowList)`: video khớp theo `v` (trang `/watch`) hoặc đường dẫn của `youtu.be`; playlist khớp theo tham số `list` trên `/watch` hoặc `/playlist`; prefix khớp khi URL đã chuẩn hóa như trên bắt đầu bằng `value` và ký tự kế tiếp (nếu có) là `/`, `?` hoặc `#`.
+- `isCallUrl(url)` (`call-url.json`; extension và agent): trang cuộc gọi của Messenger, `facebook.com` hoặc `messenger.com` (kể cả tên miền con) có đoạn đường dẫn đầu là `groupcall` hay `videocall`. Luôn mở thẳng, không có viên đếm giờ, không bị đóng khi hết giờ, và tính vào Liên lạc. Phần còn lại của trang vẫn theo tag. Trên trình duyệt Android, DopaDam chỉ biết tên miền nên không áp dụng.
 
 ### 2.3 Thay đổi làm yếu bảo vệ
 
