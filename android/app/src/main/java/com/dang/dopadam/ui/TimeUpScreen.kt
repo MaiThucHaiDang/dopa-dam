@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,6 +56,12 @@ data class TimeUp(val label: String, val minutes: Int, val at: Long)
 fun TimeUpScreen(info: TimeUp, vm: MainViewModel, onDone: () -> Unit) {
     val context = LocalContext.current
     val dam by vm.dam.collectAsStateWithLifecycle()
+    LaunchedEffect(info.at) {
+        // The last minutes of the visit are written down while this screen opens.
+        vm.refreshToday()
+        delay(1200)
+        vm.refreshToday()
+    }
     val motion = rememberMotionAllowed()
     val seconds by rememberSeconds(motion)
     val stones = remember { flyingStones(8) }
