@@ -10,6 +10,7 @@ import * as P from './protocol.js';
 
 const RETRY_SECONDS = 5;
 const IDLE_SECONDS = 30;
+const LOOK_AGAIN_MS = 600;
 const RAISE_TOTAL_MS = 2000;
 const RAISE_POLL_MS = 100;
 
@@ -26,6 +27,9 @@ export default class DopaDamExtension extends Extension {
         this._state = null; // 'connected' | 'disconnected', to log only on change
         this._retryId = 0;
         this._idleId = 0;
+        this._lookAgainId = 0;
+        this._programId = 0;
+        this._programBefore = 0;
         this._focusWindow = null;
         this._focusSignals = [];
         this._displaySignals = [];
@@ -65,6 +69,9 @@ export default class DopaDamExtension extends Extension {
             this._forgetNotice(id);
         this._noticeFocus = null;
         this._noticeSignals = null;
+        if (this._lookAgainId)
+            GLib.source_remove(this._lookAgainId);
+        this._lookAgainId = 0;
         this._closeConnection();
         this._tracker = null;
         this._deduper = null;
@@ -258,10 +265,28 @@ export default class DopaDamExtension extends Extension {
         };
     }
 
+    /**
+     * The focused window; null when only our notice is left with the focus because the program it belongs to was
+     * closed or minimised. Nothing is in use then.
+     */
+    _programInFront() {
+        const w = global.display.focus_window;
+        if (!w || !this._noticeSignals.has(w.get_id())) {
+            const id = w ? w.get_id() : 0;
+            if (id !== this._programId) {
+                this._programBefore = this._programId;
+                this._programId = id;
+            }
+            return w;
+        }
+        const program = this._programId ? this._findWindow(this._programId) : null;
+        return program && !program.minimized ? w : null;
+    }
+
     _sendFocus(force = false) {
         if (!this._output)
             return;
-        const msg = P.focusMessage(this._focusInfo(global.display.focus_window));
+        const msg = P.focusMessage(this._focusInfo(this._programInFront()));
         if (!force && !this._deduper.shouldSend(msg))
             return;
         if (force)
@@ -299,6 +324,16 @@ export default class DopaDamExtension extends Extension {
             this._focusSignals.push(w.connect('unmanaged', () => this._safe(() => this._clearFocusWindow())));
         }
         this._sendFocus();
+        // A window being closed or minimised is still there when the focus leaves it: look again in a moment.
+        if (w && this._noticeSignals.has(w.get_id())) {
+            if (this._lookAgainId)
+                GLib.source_remove(this._lookAgainId);
+            this._lookAgainId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, LOOK_AGAIN_MS, () => {
+                this._lookAgainId = 0;
+                this._safe(() => this._sendFocus());
+                return GLib.SOURCE_REMOVE;
+            });
+        }
     }
 
     // ---- commands ----
@@ -408,6 +443,10 @@ export default class DopaDamExtension extends Extension {
                 w.connect('unmanaged', () => this._safe(() => this._forgetNotice(id))),
             ];
             this._noticeSignals.set(id, {window: w, ids});
+            // Mutter focused it before we knew that it is a notice.
+            if (this._programId === id)
+                this._programId = this._programBefore;
+            this._safe(() => this._sendFocus());
         }
         const back = this._noticeFocus.markNotice(id, GLib.get_monotonic_time() / 1000);
         this._placeNotice(w);

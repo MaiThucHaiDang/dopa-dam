@@ -124,6 +124,7 @@ fn refresh(conn: &RustConnection, root: Window, screen_rect: Rect, atoms: &Atoms
             pid,
             fullscreen: is_fullscreen(conn, active, atoms),
             monitor: Some(monitor_of(conn, root, active).unwrap_or(screen_rect)),
+            app_id: None,
         })
     };
     conn.flush()?;

@@ -42,6 +42,8 @@ pub struct Foreground {
     /// Lower-case file name, e.g. "steam.exe".
     pub exe: String,
     pub path: String,
+    /// Another name the installed list has for it; Windows always knows a program by its own file.
+    pub listed: Option<String>,
 }
 
 pub fn hwnd(raw: isize) -> HWND {
@@ -159,7 +161,7 @@ pub fn describe(raw: isize) -> Option<Foreground> {
             path = process_path(pid)?;
         }
     }
-    Some(Foreground { hwnd: raw, pid, exe: file_name_lower(&path), path })
+    Some(Foreground { hwnd: raw, pid, exe: file_name_lower(&path), path, listed: None })
 }
 
 pub fn process_alive(pid: u32) -> bool {

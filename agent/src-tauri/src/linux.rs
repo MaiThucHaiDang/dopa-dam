@@ -33,6 +33,8 @@ pub struct Foreground {
     /// Lower-case file name, e.g. "steam".
     pub exe: String,
     pub path: String,
+    /// The name the list of installed programs has for it, when the program was started by another file.
+    pub listed: Option<String>,
 }
 
 /// What a source reports about the focused window.
@@ -42,6 +44,8 @@ pub struct Focus {
     pub pid: u32,
     pub fullscreen: bool,
     pub monitor: Option<Rect>,
+    /// The desktop file the shell found for the window.
+    pub app_id: Option<String>,
 }
 
 /// A message from the shell extension.
@@ -79,6 +83,7 @@ pub fn parse_shell_event(msg: &Value) -> Option<ShellEvent> {
                 pid: pid as u32,
                 fullscreen: msg.get("fullscreen").and_then(Value::as_bool).unwrap_or(false),
                 monitor,
+                app_id: msg.get("appId").and_then(Value::as_str).map(String::from),
             })))
         }
         "idle" => Some(ShellEvent::Idle(msg.get("seconds").and_then(Value::as_u64)?)),
@@ -311,8 +316,12 @@ pub fn fit_window(window: &tauri::WebviewWindow, (width, height): (f64, f64)) {
     let target = window.clone();
     let _ = window.run_on_main_thread(move || {
         if let Ok(w) = target.gtk_window() {
-            w.set_size_request(width as i32, height as i32);
-            w.resize(width as i32, height as i32);
+            // Larger text in the system settings makes everything in the page larger.
+            let dpi = gtk::Settings::default().map_or(0, |s| gtk::prelude::GtkSettingsExt::gtk_xft_dpi(&s));
+            let text = if dpi > 0 { (f64::from(dpi) / 1024.0 / 96.0).clamp(1.0, 2.0) } else { 1.0 };
+            let (width, height) = ((width * text).round() as i32, (height * text).round() as i32);
+            w.set_size_request(width, height);
+            w.resize(width, height);
         }
     });
 }
@@ -393,7 +402,9 @@ pub fn describe(raw: isize) -> Option<Foreground> {
         return None;
     }
     let path = process_path(focus.pid)?;
-    Some(Foreground { hwnd: raw, pid: focus.pid, exe: file_name_lower(&path), path })
+    let exe = file_name_lower(&path);
+    let listed = focus.app_id.as_deref().and_then(apps::listed_name).filter(|name| *name != exe);
+    Some(Foreground { hwnd: raw, pid: focus.pid, exe, path, listed })
 }
 
 /// Target of /proc/<pid>/exe (the kernel appends " (deleted)" when the file was replaced while running).
@@ -536,7 +547,7 @@ mod tests {
     use super::*;
 
     fn focus(id: isize, pid: u32) -> Focus {
-        Focus { window_id: id, pid, fullscreen: false, monitor: Some((0, 0, 1920, 1080)) }
+        Focus { window_id: id, pid, fullscreen: false, monitor: Some((0, 0, 1920, 1080)), app_id: None }
     }
 
     fn channel() -> UnboundedSender<String> {
@@ -545,7 +556,7 @@ mod tests {
 
     #[test]
     fn parses_the_focus_message() {
-        let msg = json!({"type":"focus","windowId":42,"pid":1234,"wmClass":"Steam","appId":null,"fullscreen":true,
+        let msg = json!({"type":"focus","windowId":42,"pid":1234,"wmClass":"Steam","appId":"steam.desktop","fullscreen":true,
             "monitor":{"x":1920,"y":0,"width":2560,"height":1440}});
         assert_eq!(
             parse_shell_event(&msg),
@@ -553,14 +564,15 @@ mod tests {
                 window_id: 42,
                 pid: 1234,
                 fullscreen: true,
-                monitor: Some((1920, 0, 2560, 1440))
+                monitor: Some((1920, 0, 2560, 1440)),
+                app_id: Some("steam.desktop".into()),
             })))
         );
         let no_monitor =
             json!({"type":"focus","windowId":7,"pid":9,"wmClass":null,"appId":null,"fullscreen":false,"monitor":null});
         assert_eq!(
             parse_shell_event(&no_monitor),
-            Some(ShellEvent::Focus(Some(Focus { window_id: 7, pid: 9, fullscreen: false, monitor: None })))
+            Some(ShellEvent::Focus(Some(Focus { window_id: 7, pid: 9, fullscreen: false, monitor: None, app_id: None })))
         );
     }
 

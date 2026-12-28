@@ -478,13 +478,20 @@ impl OpenTracker {
     pub fn leave(&mut self, pid: u32, now: i64) {
         if let Some(st) = self.states.get_mut(&pid) {
             if let Some(at) = st.entered_at.take() {
-                st.accumulated_ms += now - at;
+                st.accumulated_ms += (now - at).max(0);
             }
         }
     }
 
     pub fn forget(&mut self, pid: u32) {
         self.states.remove(&pid);
+    }
+
+    /// The clock was set back: nothing was entered in the future.
+    pub fn clock_is(&mut self, now: i64) {
+        for st in self.states.values_mut() {
+            st.entered_at = st.entered_at.map(|at| at.min(now));
+        }
     }
 
     pub fn known_pids(&self) -> Vec<u32> {
@@ -830,6 +837,11 @@ mod tests {
         assert!(t.is_due(7, 200_000, 30_000));
         t.forget(7);
         assert!(!t.is_due(7, 200_000, 0));
+        // The clock goes back an hour after the program came to the front.
+        t.enter(7, 5_000_000);
+        t.clock_is(1_400_000);
+        assert!(t.is_due(7, 1_400_000, 0));
+        assert!(t.is_due(7, 1_430_000, 30_000));
     }
 
     #[test]

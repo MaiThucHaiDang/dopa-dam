@@ -38,9 +38,12 @@ import com.dang.dopadam.logic.checkStudyRuleChange
 import com.dang.dopadam.logic.checkStudyStop
 import com.dang.dopadam.logic.checkTagChange
 import com.dang.dopadam.logic.closeDays
+import com.dang.dopadam.logic.DOUBLE_TAP_MS
 import com.dang.dopadam.logic.damStreak
+import com.dang.dopadam.logic.dayAfterClear
 import com.dang.dopadam.logic.energyOf
 import com.dang.dopadam.logic.openedMost
+import com.dang.dopadam.logic.studyEnd
 import com.dang.dopadam.logic.planWarning
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

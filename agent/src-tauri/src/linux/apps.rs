@@ -191,16 +191,36 @@ fn resolve_command(command: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(command)).find(|p| p.is_file())
 }
 
-/// Installed programs: (program file name, display name, full path).
-pub fn scan() -> Vec<(String, String, String)> {
+fn dirs() -> Vec<PathBuf> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let dirs = application_dirs(
+    application_dirs(
         home.as_deref(),
         std::env::var_os("XDG_DATA_HOME").as_deref(),
         std::env::var_os("XDG_DATA_DIRS").as_deref(),
-    );
+    )
+}
+
+/// The program name [`scan`] lists for a desktop file id ("org.gnome.Characters.desktop"). Many launchers are
+/// scripts, so the process of the window has another name than the one the user picked from the list.
+pub fn listed_name(desktop_id: &str) -> Option<String> {
+    static KNOWN: std::sync::Mutex<std::collections::BTreeMap<String, String>> =
+        std::sync::Mutex::new(std::collections::BTreeMap::new());
+    if !desktop_id.ends_with(".desktop") || desktop_id.contains('/') {
+        return None;
+    }
+    if let Some(name) = KNOWN.lock().unwrap_or_else(|e| e.into_inner()).get(desktop_id) {
+        return Some(name.clone());
+    }
+    let text = dirs().iter().find_map(|d| std::fs::read_to_string(d.join(desktop_id)).ok())?;
+    let name = parse_desktop_entry(&text)?.exe;
+    KNOWN.lock().unwrap_or_else(|e| e.into_inner()).insert(desktop_id.to_string(), name.clone());
+    Some(name)
+}
+
+/// Installed programs: (program file name, display name, full path).
+pub fn scan() -> Vec<(String, String, String)> {
     let mut files = vec![];
-    for dir in &dirs {
+    for dir in &dirs() {
         collect_desktop_files(dir, &mut files, 0);
     }
     let mut out = vec![];

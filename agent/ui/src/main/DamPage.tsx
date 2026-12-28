@@ -83,7 +83,7 @@ export function DamPage() {
       <div className="figures">
         <Figure icon="bolt" tone="power" value={<Count value={kwh} />} label="kWh hôm nay" />
         <Figure icon="dam" tone="accent" value={dam ? <Count value={dam.streak} /> : "–"} label="ngày giữ đập" />
-        <Figure icon="turn" tone="stone" value={`${o.exitsToday}/${o.warningsToday}`} label="lần quay đầu" />
+        <Figure icon="turn" tone="stone" value={`${o.exitsToday}/${o.warningsToday}`} label="lần Thoát" />
         {studying ? (
           <button className="focus-card running" onClick={() => navigate({ tab: "focus", view: "dial" })}>
             <strong>{countdownText(o.study.endsAt! - now)}</strong>

@@ -66,6 +66,8 @@ pub struct Guard {
     /// A warning is being prepared (event being recorded) but not yet in `warning`.
     pub preparing: bool,
     pub just_exited: Option<(u32, i64)>,
+    /// Since when no window has had the focus.
+    pub nothing_since: Option<i64>,
     pub last_flush: i64,
     pub last_slow_tick: i64,
     pub last_prune: i64,
@@ -96,6 +98,8 @@ const NOTICE_MS: i64 = 12_000;
 const FLOOD_MS: u64 = 900;
 /// How long after being put up the wall is looked for again: focus events need a moment to settle.
 const WALL_CHECK_MS: i64 = 2500;
+/// How long nothing may be in front before the last program counts as left.
+const NOTHING_MS: i64 = 1500;
 /// A program that cannot be minimised (it runs as administrator) is left alone this long after Thoát.
 #[cfg(windows)]
 const STUBBORN_MS: i64 = 60_000;
@@ -125,9 +129,40 @@ fn is_system_program(path: &str) -> bool {
     }
 }
 
+/// The program behind a window, under the name its rule has. On Linux a program picked from the installed list may
+/// run as another file (Chrome, Steam and Lutris start from scripts); a rule for that file itself comes first.
+fn describe(state: &Shared, raw: isize) -> Option<Foreground> {
+    let mut fg = platform::describe(raw)?;
+    if let Some(listed) = fg.listed.take() {
+        if state.store().rule(KIND_EXE, &fg.exe).is_none() {
+            fg.exe = listed;
+        }
+    }
+    Some(fg)
+}
+
+/// Nothing has had the focus for a moment (the last window closed or minimised, the screen locked): no program is in
+/// use. Moving from one window to the next passes through "nothing" too, so one look is not enough.
+fn notice_nothing_in_front(state: &Shared, now: i64) {
+    let left = {
+        let mut g = state.guard();
+        if platform::foreground_window() != 0 || g.foreground.is_none() || g.warning.is_some() || g.time_up.is_some() {
+            g.nothing_since = None;
+            return;
+        }
+        now - *g.nothing_since.get_or_insert(now) >= NOTHING_MS
+    };
+    if left {
+        flush_usage(state, now);
+        let mut g = state.guard();
+        g.nothing_since = None;
+        clear_foreground(&mut g, now);
+    }
+}
+
 pub fn on_foreground(state: &Shared, raw: isize) {
     let now = now_ms();
-    let fg = platform::describe(raw).filter(|fg| !is_no_program(raw, fg.pid, std::process::id()));
+    let fg = describe(state, raw).filter(|fg| !is_no_program(raw, fg.pid, std::process::id()));
     let Some(fg) = fg else {
         // Our own window, an undescribable one or "no focus": no program is in front.
         // While a warning is up the warned program stays the subject of the decision.
@@ -431,7 +466,7 @@ fn keep_wall(state: &Shared, now: i64) {
     if platform::is_minimized(front) {
         return;
     }
-    let Some(fg) = platform::describe(front).filter(|fg| !is_no_program(front, fg.pid, std::process::id())) else { return };
+    let Some(fg) = describe(state, front).filter(|fg| !is_no_program(front, fg.pid, std::process::id())) else { return };
     let blocked = {
         let store = state.store();
         store.rule(KIND_EXE, &fg.exe).is_some_and(|r| is_blocked_tag(Some(&r.tag)))
@@ -512,8 +547,16 @@ fn end_behind(state: &Shared, object: &str, fg: &Foreground) {
 }
 
 pub fn time_up_done(state: &Shared) {
-    if state.guard().time_up.take().is_none() {
-        return;
+    let over = {
+        let mut g = state.guard();
+        if g.time_up.take().is_none() {
+            return;
+        }
+        g.time_up_over.take()
+    };
+    // Under a locked screen the first try goes nowhere, and the program would meet a new wall at once.
+    if let Some(fg) = over.filter(|fg| platform::window_exists(fg.hwnd) && !platform::is_minimized(fg.hwnd)) {
+        put_away(state, &fg);
     }
     hide_wall(state);
 }
@@ -736,6 +779,8 @@ pub fn tick(state: &Shared) {
         g.last_slow_tick = g.last_slow_tick.min(now);
         g.last_prune = g.last_prune.min(now);
         g.presented_at = g.presented_at.min(now);
+        g.tracker.clock_is(now);
+        g.nothing_since = g.nothing_since.map(|t| t.min(now));
         g.notice_until = g.notice_until.min(now + NOTICE_MS);
     }
     // The warned program was closed: nothing left to decide.
@@ -753,6 +798,8 @@ pub fn tick(state: &Shared) {
             on_foreground(state, front);
         }
     }
+
+    notice_nothing_in_front(state, now);
 
     // A Store app starts inside a frame of the system; its window belongs to the app a moment later, without an event.
     #[cfg(windows)]
@@ -958,7 +1005,7 @@ mod tests {
     use super::*;
 
     fn fg(pid: u32) -> Foreground {
-        Foreground { hwnd: 7, pid, exe: "game".into(), path: "/usr/bin/game".into() }
+        Foreground { hwnd: 7, pid, exe: "game".into(), path: "/usr/bin/game".into(), listed: None }
     }
 
     #[test]
@@ -1075,7 +1122,7 @@ mod tests {
         // The look finds nothing in front (or another program): the minimised one is not entered,
         // so there is no foreground to evaluate and nothing to claim.
         assert!(g.foreground.is_none());
-        let other = Foreground { hwnd: 9, pid: 8, exe: "editor".into(), path: "/usr/bin/editor".into() };
+        let other = Foreground { hwnd: 9, pid: 8, exe: "editor".into(), path: "/usr/bin/editor".into(), listed: None };
         g.tracker.enter(other.pid, EXIT_GRACE_MS);
         g.foreground = Some(other);
         assert!(!g.tracker.is_due(8, EXIT_GRACE_MS, 30_000));
