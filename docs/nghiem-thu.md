@@ -252,3 +252,24 @@ Bài thử tự động mới: `linux/e2e/visit_flow.py` (cả một phiên xem 
 - [ ] Trang web trên iPhone: vuốt mép để quay lại chỉ có khi trang được thêm vào màn hình chính; trong Safari dùng cử chỉ của Safari.
 
 Cần kiểm tra trên thiết bị thật: độ mượt của hiệu ứng, Live Activity trên iPhone, Windows với hai màn hình khác tỉ lệ.
+
+## Bản 2.1.1: thử tới khi không còn lỗi đáng kể
+
+Sau 2.1.0, mỗi vòng gồm: tester tìm và tái hiện lỗi, sửa, thêm bài thử, rồi thử lại. Dừng khi một vòng không còn lỗi nặng (lách được tường, kẹt, mất hoặc sai dữ liệu, văng) hay lỗi vừa (người dùng bình thường sẽ gặp).
+
+Đã sửa, đáng kể nhất:
+
+- [x] Trình duyệt: link được phép quá dài làm Chromium từ chối cả bộ quy tắc, nút Vào hỏng ở mọi trang. "Ở lại" trong câu hỏi rời trang né được lúc hết giờ và "Đóng đập". Agent nối vào sau khi tường đã hiện thì mất lần chặn hoặc mất phiên.
+- [x] Linux: chương trình chạy qua script không khớp tên trong danh sách nên không gặp tường. Hộp thoại đang mở làm Thoát không ăn. Không có cửa sổ nào ở trước mà giờ vẫn chạy. Khóa màn hình giữa phiên thì hết giờ không có tác dụng.
+- [x] Máy tính: hết giờ bị bỏ qua khi chương trình không ở phía trước. Tag vừa gán trông như bị trả lại. Ghi dữ liệu hỏng mà không báo.
+- [x] Android: mở lại sau Thoát 0,3–0,7 giây không bị hỏi. Chia đôi màn hình làm mất tường. Chỉnh đồng hồ lùi sau Thoát thì không canh. Mở từ đa nhiệm bị tính hai lần. Tường che cuộc gọi đến.
+- [x] Mọi nền tảng: "Thêm giờ" có khi không thêm gì. Xóa nhật ký cắt chuỗi ngày dài hơn 30 ngày và bỏ điện của ngày đó.
+
+Đã biết, chưa làm:
+
+- [ ] Android, chia đôi màn hình: phiên hết giờ khi đang chạm nửa bên kia thì tường chỉ rơi lúc chạm lại app được canh. Biết được cửa sổ nào đang hiện cần quyền đọc nội dung màn hình, thứ DopaDam đã hứa không dùng.
+- [ ] Android: Thoát rồi mở lại trong nửa giây thì máy về màn hình chính thay vì hiện tường.
+- [ ] Trình duyệt: cửa sổ ẩn danh hiện trang lỗi của trình duyệt thay cho tường (trang vẫn bị chặn). Tên miền tiếng Việt chưa thêm được. Trang đang mở sẵn lúc được thêm chỉ bị hỏi khi chuyển trang.
+- [ ] Học thêm bằng tay trong khung giờ cố định được tính điện cho cả khung.
+
+Cần kiểm tra trên thiết bị thật: launcher của các hãng khác, cuộc gọi Zalo và Messenger, Windows với hai màn hình, app từ Microsoft Store.

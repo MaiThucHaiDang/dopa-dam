@@ -1,5 +1,17 @@
 DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó không cấm, chỉ chen vào một nhịp để bạn kịp nghĩ.
 
+## Mới trong 2.1.1
+
+Bản sửa lỗi, nên cập nhật trên mọi thiết bị. Cài đè lên bản cũ, dữ liệu còn nguyên.
+
+- **Gán tag cho chương trình (máy tính):** gán xong, chương trình nằm yên tại chỗ và hiện "Đã lưu". Trước đây dòng đó nhảy lên đầu trang nên trông như chưa gán được. Báo lỗi nay hiện ở cuối cửa sổ, cuộn tới đâu cũng thấy.
+- **Hết giờ là hết giờ.** Trong trình duyệt, chọn "Ở lại" khi trang hỏi có muốn rời đi không còn giữ được trang quá giờ. Trên máy tính, chương trình nằm ở màn hình khác hay phía sau cửa sổ khác cũng được thu nhỏ khi hết giờ.
+- **Thoát là thoát hẳn.** Mọi cửa sổ của chương trình cùng thu nhỏ, kể cả khi đang mở hộp thoại. "Đóng đập" đóng hết các tab của trang.
+- **Android:** mở lại app ngay sau khi Thoát không còn lọt; chia đôi màn hình không làm mất tường; mở app từ màn hình đa nhiệm chỉ tính một lần; có cuộc gọi đến thì tường tự tránh ra; xoay máy không làm mất màn hình "Hết giờ".
+- **Linux:** canh được cả chương trình chạy qua script, như Chrome hay Steam cài từ `.deb`. **Windows:** Discord và các app tương tự được ghi đúng tên trong danh sách.
+- **Trình duyệt:** một link được phép quá dài không còn làm hỏng nút Vào ở các trang khác.
+- **Số liệu đúng hơn:** "Thêm giờ" cộng tiếp vào giờ đang học; xóa nhật ký không làm mất chuỗi ngày dài hay số điện đã có; thời gian ở màn hình khóa không bị tính là giải trí.
+
 ## Mới trong 2.1
 
 - **Máy tính, trình duyệt và iPhone nay ngang với Android.** Cùng năm mục Đập, Canh giữ, Tập trung, Thống kê, Tôi; cùng điện, cấp đập, chuỗi ngày và huy hiệu.
