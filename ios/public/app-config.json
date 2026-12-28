@@ -1,6 +1,6 @@
 {
-  "supabaseUrl": "",
-  "supabaseAnonKey": "",
+  "supabaseUrl": "https://imseimhfgnqlntisnmoq.supabase.co",
+  "supabaseAnonKey": "sb_publishable__hCjSmUZCh6XHIfujYUEuA_xVdbmOII",
   "google": false,
   "android": {
     "versionCode": 20101,

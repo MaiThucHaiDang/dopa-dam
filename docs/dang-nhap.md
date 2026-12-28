@@ -6,17 +6,18 @@ Phần A là đủ để đăng nhập bằng email. Phần B thêm nút **Đăn
 
 ## A. Máy chủ Supabase
 
-1. Vào <https://supabase.com>, đăng nhập bằng GitHub, bấm **New project**.
+1. Vào <https://supabase.com>, đăng nhập bằng GitHub. Lần đầu Supabase bắt tạo organization (chỗ chứa các project): Name `DopaDam`, Type **Personal**, Plan **Free**. Rồi bấm **New project**.
    - Name: `dopadam`. Region: **Southeast Asia (Singapore)**.
    - Database password: bấm **Generate a password** và lưu lại. App không dùng mật khẩu này.
+   - Data access: giữ cả ba ô đang tích (**Data API** bắt buộc bật).
 2. Chờ project tạo xong, mở **SQL Editor**, dán toàn bộ [setup.sql](https://raw.githubusercontent.com/MaiThucHaiDang/dopa-dam/main/supabase/setup.sql), bấm **Run**. Kết quả đúng là "Success. No rows returned".
-3. Mở **Authentication → Sign In / Providers → Email**, tắt **Confirm email**, bấm **Save**. Máy chủ email đi kèm gói miễn phí chỉ gửi được rất ít thư, để bật thì bạn bè sẽ không nhận được thư xác nhận.
+3. Mở **Authentication → Sign In / Providers**, ở phần **User Signups** (phía trên danh sách Auth Providers, không phải trong bảng Email) tắt **Confirm email**, bấm **Save changes**. Máy chủ email đi kèm gói miễn phí chỉ gửi được rất ít thư, để bật thì bạn bè sẽ không nhận được thư xác nhận.
 4. Mở **Authentication → URL Configuration**:
    - **Site URL**: `https://maithuchaidang.github.io/dopa-dam/`
-   - **Redirect URLs**, thêm hai dòng: `dopadam://auth-callback` và `https://maithuchaidang.github.io/dopa-dam/reset.html`
-5. Mở **Project Settings → API** (hoặc **API Keys**), chép hai thứ:
+   - **Redirect URLs**, chép đúng từng chữ, thêm hai dòng: `dopadam://auth-callback` và `https://maithuchaidang.github.io/dopa-dam/reset.html`
+5. Mở **Project Settings → API Keys**, chép khóa ở mục **Publishable key**. Project URL là `https://<mã project>.supabase.co`, mã project nằm trong địa chỉ trang quản trị, sau chữ `/project/`. Cần hai thứ:
    - **Project URL**, dạng `https://abcdefgh.supabase.co`
-   - khóa **anon** (hoặc khóa **publishable**, bắt đầu bằng `sb_publishable_`)
+   - khóa **publishable**, bắt đầu bằng `sb_publishable_` (hoặc khóa **anon** ở mục Legacy)
 
    Hai thứ này công khai được. **Không bao giờ** đưa khóa `service_role` hay `sb_secret_…` cho ai hay vào mã nguồn: khóa đó đọc được dữ liệu của mọi người.
 
