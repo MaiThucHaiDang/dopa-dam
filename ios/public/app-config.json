@@ -3,8 +3,8 @@
   "supabaseAnonKey": "sb_publishable__hCjSmUZCh6XHIfujYUEuA_xVdbmOII",
   "google": true,
   "android": {
-    "versionCode": 20101,
-    "versionName": "2.1.1",
-    "url": "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v2.1.1/DopaDam-android.apk"
+    "versionCode": 20102,
+    "versionName": "2.1.2",
+    "url": "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v2.1.2/DopaDam-android.apk"
   }
 }

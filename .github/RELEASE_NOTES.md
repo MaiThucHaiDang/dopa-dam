@@ -1,8 +1,13 @@
 DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó không cấm, chỉ chen vào một nhịp để bạn kịp nghĩ.
 
-## Mới trong 2.1.1
+## Mới trong 2.1.2
 
-Bản sửa lỗi, nên cập nhật trên mọi thiết bị. Cài đè lên bản cũ, dữ liệu còn nguyên.
+- **Đăng nhập đã mở.** Vào **Tôi → Tài khoản và đồng bộ**, đăng nhập bằng Google hoặc email để điện thoại Android và máy tính dùng chung tag, cài đặt, giờ học và thống kê. Đang dùng 2.1.1 thì mục này cũng tự hiện, không cần cài lại. Máy chủ lưu gì: [Quyền riêng tư](https://maithuchaidang.github.io/dopa-dam/privacy.html).
+- **Linux:** đăng nhập Google từ trình duyệt cài bằng snap (Brave, Chromium trên Ubuntu) không còn báo "No Apps Available". Ai dùng Linux nên cập nhật.
+
+Các nền tảng khác không có gì thay đổi so với 2.1.1. Ai còn dùng 2.1.0 trở về trước thì nên cập nhật: cài đè lên bản cũ, dữ liệu còn nguyên.
+
+## Mới trong 2.1.1
 
 - **Gán tag cho chương trình (máy tính):** gán xong, chương trình nằm yên tại chỗ và hiện "Đã lưu". Trước đây dòng đó nhảy lên đầu trang nên trông như chưa gán được. Báo lỗi nay hiện ở cuối cửa sổ, cuộn tới đâu cũng thấy.
 - **Hết giờ là hết giờ.** Trong trình duyệt, chọn "Ở lại" khi trang hỏi có muốn rời đi không còn giữ được trang quá giờ. Trên máy tính, chương trình nằm ở màn hình khác hay phía sau cửa sổ khác cũng được thu nhỏ khi hết giờ.
@@ -49,7 +54,7 @@ Chủ đề đập thủy điện, tường đá, Hải Ly, widget và ô "Tập
 
 ## Cần biết trước
 
-- **Đăng nhập và đồng bộ** mở khi máy chủ của DopaDam sẵn sàng; mục đó tự hiện trong Cài đặt, không cần cài lại. Không đăng nhập thì mọi dữ liệu chỉ nằm trên máy bạn.
+- **Đăng nhập** không bắt buộc. Không đăng nhập thì mọi dữ liệu chỉ nằm trên máy bạn. Có đăng nhập thì dữ liệu đồng bộ nằm trên máy chủ của DopaDam, xem [Quyền riêng tư](https://maithuchaidang.github.io/dopa-dam/privacy.html).
 - **Android:** ai đang dùng bản 0.1.0 phải gỡ trước khi cài. Từ 0.2.0 trở đi thì cài đè được, dữ liệu còn nguyên.
 - App Android và chương trình máy tính thỉnh thoảng đọc một file công khai trên trang của DopaDam để biết có máy chủ và bản mới hay không. Lượt đọc này không kèm thông tin gì về bạn.
 - Ai muốn tắt DopaDam thì vẫn tắt được: phải chờ 60 giây và gõ một câu xác nhận.
