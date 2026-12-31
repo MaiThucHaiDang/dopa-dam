@@ -145,9 +145,16 @@
         grid-template-columns: repeat(3, 1fr);
         gap: 6px;
       }
+      /* Three equal choices: none of them shouts. */
       .study-buttons button {
         padding: 8px 4px;
         font-size: 13px;
+        background: transparent;
+        color: var(--dd-text);
+        border-color: var(--dd-text-faint);
+      }
+      .study-buttons button:hover {
+        background: var(--dd-surface-raised) !important;
       }
       .foot {
         display: flex;

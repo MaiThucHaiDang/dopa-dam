@@ -372,3 +372,14 @@
   flex: none;
   margin: 2px 0 0;
 }
+
+/* Three equal choices: none of them shouts. */
+#study-buttons button {
+  background: transparent;
+  color: var(--dd-text);
+  border-color: var(--dd-text-faint);
+}
+
+#study-buttons button:hover {
+  background: var(--dd-surface-raised);
+}
