@@ -4,8 +4,7 @@ import { dayEnergy, waterLevel } from "../../../../extension/src/ui/dam/energy";
 import type { Mood } from "../../../../extension/src/ui/dam/beaver";
 import { api, describeFocusSource, shellExtensionState } from "../api";
 import { DamScene } from "../components/Dam";
-import { Icon, type IconName } from "../components/Icon";
-import { Avatar, Meter } from "../components/ui";
+import { Meter } from "../components/ui";
 import { rankBar } from "../display";
 import { Count, FlipList } from "../lib/anim";
 import { useMotion } from "../lib/motion";
@@ -59,31 +58,28 @@ export function DamPage() {
   const problems = needsShell || (focus !== null && !focus.ok) || !linked || !!mismatched || !o.protectionEnabled || !o.autostart;
 
   return (
-    <div className="page">
+    <div className="page home">
       <h1 className="sr-only">Đập</h1>
       <section className="hero">
         <div ref={picture} className="hero-scene">
           <DamScene level={waterLevel(o.budget.usedMinutes, budget)} energy={kwh} active={studying} mood={mood} />
         </div>
         <div className="hero-status">
-          <span className="guard-chip">
-            <span className={`dot${o.protectionEnabled ? " on" : ""}`} />
-            {o.protectionEnabled ? "Đập đang canh" : "Bảo vệ đang tắt"}
-          </span>
           <p className={`hero-minutes${budget > 0 && raw >= 1 ? " over" : ""}`}>
             <strong>
               <Count value={used} />
             </strong>
-            {budget > 0 ? ` / ${budget} phút` : " phút"}
+            {budget > 0 ? `trong ${budget} phút hôm nay` : "phút giải trí hôm nay"}
           </p>
           <p className="hero-line">{lakeLine(raw, studying, budget > 0)}</p>
         </div>
       </section>
 
+      <div className="home-body">
       <div className="figures">
-        <Figure icon="bolt" tone="power" value={<Count value={kwh} />} label="kWh hôm nay" />
-        <Figure icon="dam" tone="accent" value={dam ? <Count value={dam.streak} /> : "–"} label="ngày giữ đập" />
-        <Figure icon="turn" tone="stone" value={`${o.exitsToday}/${o.warningsToday}`} label="lần Thoát" />
+        <Figure power value={<Count value={kwh} />} label="kWh hôm nay" />
+        <Figure value={dam ? <Count value={dam.streak} /> : "–"} label="ngày giữ đập" />
+        <Figure value={`${o.exitsToday}/${o.warningsToday}`} label="lần đã Thoát" />
         {studying ? (
           <button className="focus-card running" onClick={() => navigate({ tab: "focus", view: "dial" })}>
             <strong>{countdownText(o.study.endsAt! - now)}</strong>
@@ -100,7 +96,6 @@ export function DamPage() {
             }
           >
             <strong>Tập trung 25 phút</strong>
-            <span>Chạy tuabin, khóa đập chặt hơn</span>
           </button>
         )}
       </div>
@@ -123,7 +118,6 @@ export function DamPage() {
           <FlipList className="items" items={open} keyOf={(v) => v.object}>
             {(v) => (
               <div className="item-row">
-                <Avatar name={v.name} />
                 <span className="item-name">{v.name}</span>
                 <strong className="gate-time">{countdownText(v.expiresAt - now)}</strong>
                 <button className="btn-secondary small-btn" onClick={() => void api.closeVisit(v.object).finally(reloadVisits)}>
@@ -149,14 +143,14 @@ export function DamPage() {
           <Meter value={rank.progress} label="Tiến tới cấp đập tiếp theo" power />
         </section>
       )}
+      </div>
     </div>
   );
 }
 
-function Figure({ icon, tone, value, label }: { icon: IconName; tone: "power" | "accent" | "stone"; value: ReactNode; label: string }) {
+function Figure({ power, value, label }: { power?: boolean; value: ReactNode; label: string }) {
   return (
-    <div className={`figure ${tone}`}>
-      <Icon name={icon} />
+    <div className={`figure${power ? " power" : ""}`}>
       <strong>{value}</strong>
       <span>{label}</span>
     </div>

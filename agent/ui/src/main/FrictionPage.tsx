@@ -5,7 +5,7 @@ import { ErrorBanner, useSubmit } from "../components/Confirm";
 import { PageHead } from "../components/ui";
 import { useRefresh } from "./context";
 
-const LEVELS = ["Cấp 0 · lần đầu trong giờ", "Cấp 1 · lần 2–3", "Cấp 2 · từ lần 4", "Cấp 3 · đang học hoặc vượt ngân sách"];
+const LEVELS = ["Cấp 0, lần đầu trong giờ", "Cấp 1, lần 2–3", "Cấp 2, từ lần 4", "Cấp 3, đang học hoặc vượt ngân sách"];
 
 export function FrictionPage({ onBack }: { onBack: () => void }) {
   const tick = useRefresh();

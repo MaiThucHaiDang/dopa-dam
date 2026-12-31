@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DopaDam · Cài đặt</title>
     <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="options.css" />
@@ -13,18 +14,18 @@
     <div class="shell">
       <nav class="sidebar" aria-label="Mục">
         <div class="brand">
-          <img src="icons/icon-48.png" alt="" width="36" height="36" />
+          <img src="icons/icon-48.png" alt="" width="32" height="32" />
           <div>
             <h1>DopaDam</h1>
             <p class="muted" id="status-line">&nbsp;</p>
           </div>
         </div>
-        <a href="#sites" data-nav="sites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18" /></svg>Trang web</a>
-        <a href="#study" data-nav="study"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 100 16 8 8 0 000-16z M12 8v4l3 2" /></svg>Chế độ Học</a>
-        <a href="#friction" data-nav="friction"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M7 20c0-6 2-9 2-14h4c0 5 2 9 6 14" /></svg>Mức cản trở</a>
-        <a href="#risk" data-nav="risk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M3 20h18" /></svg>Giờ nguy cơ</a>
-        <a href="#data" data-nav="data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z" /></svg>Bảo vệ và nhật ký</a>
-        <a href="#fx" data-nav="fx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14M5 21h14M7 3c0 7 10 11 10 18M17 3c0 7-10 11-10 18" /></svg>Đếm giờ và hiệu ứng</a>
+        <a href="#sites" data-nav="sites">Trang web</a>
+        <a href="#study" data-nav="study">Chế độ Học</a>
+        <a href="#friction" data-nav="friction">Mức cản trở</a>
+        <a href="#risk" data-nav="risk">Giờ nguy cơ</a>
+        <a href="#data" data-nav="data">Bảo vệ và nhật ký</a>
+        <a href="#fx" data-nav="fx">Đếm giờ và hiệu ứng</a>
       </nav>
       <main class="page">
       <p id="study-lock" class="notice hidden"></p>
@@ -102,10 +103,10 @@
         <h2>Mức cản trở</h2>
         <p class="muted">Số giây khóa nút Vào ở mỗi cấp và ngân sách giải trí mỗi ngày. Tăng thì áp dụng ngay, giảm thì cần xác nhận.</p>
         <form id="friction" class="grid-form">
-          <label>Cấp 0 · lần đầu trong giờ <input type="number" min="0" max="300" data-level="0" /></label>
-          <label>Cấp 1 · lần 2–3 <input type="number" min="0" max="300" data-level="1" /></label>
-          <label>Cấp 2 · từ lần 4 <input type="number" min="0" max="300" data-level="2" /></label>
-          <label>Cấp 3 · đang học hoặc vượt ngân sách <input type="number" min="0" max="300" data-level="3" /></label>
+          <label>Cấp 0, lần đầu trong giờ <input type="number" min="0" max="300" data-level="0" /></label>
+          <label>Cấp 1, lần 2–3 <input type="number" min="0" max="300" data-level="1" /></label>
+          <label>Cấp 2, từ lần 4 <input type="number" min="0" max="300" data-level="2" /></label>
+          <label>Cấp 3, đang học hoặc vượt ngân sách <input type="number" min="0" max="300" data-level="3" /></label>
           <label>Ngân sách mỗi ngày (phút, 0 = tắt) <input id="budget-input" type="number" min="0" max="1440" /></label>
           <div><button class="btn-primary" type="submit">Lưu</button></div>
         </form>

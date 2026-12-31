@@ -11,7 +11,7 @@ export function GuardPage({ view }: { view: GuardView }) {
   const navigate = useNavigate();
   return (
     <div className="page">
-      <PageHead title="Canh giữ" sub="Chương trình và trang web nào phải đứng trước tường đá." />
+      <PageHead title="Canh giữ" />
       <Segments<GuardView>
         label="Canh giữ"
         value={view}

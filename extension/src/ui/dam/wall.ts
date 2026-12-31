@@ -131,7 +131,7 @@ export function mountWall(canvas: HTMLCanvasElement, options: WallOptions = {}):
     ctx.fillStyle = mix(body, colors.bg, 0.25);
     for (let i = 0; i < 5; i++) ctx.fillRect(s.x + 8 + random() * Math.max(1, s.w - 18), s.y + 8 + random() * Math.max(1, s.h - 18), 2 + random() * 3, 1.5);
     if (s.moss) {
-      ctx.fillStyle = "#3F6B57";
+      ctx.fillStyle = "#4C6B45";
       for (let i = 0; i < 9; i++) {
         ctx.beginPath();
         ctx.arc(c[0][0] + 6 + random() * s.w * 0.45, c[0][1] + 2 + random() * 5, 1.5 + random() * 3, 0, Math.PI * 2);
@@ -176,8 +176,8 @@ export function mountWall(canvas: HTMLCanvasElement, options: WallOptions = {}):
     state = was;
     // Darkness towards the foot of the dam gives it depth and keeps the controls readable.
     const shade = ctx.createLinearGradient(0, view.height * CREST, 0, view.height);
-    shade.addColorStop(0, "rgb(4 16 23 / 0)");
-    shade.addColorStop(1, "rgb(4 16 23 / 0.38)");
+    shade.addColorStop(0, "rgb(15 43 38 / 0)");
+    shade.addColorStop(1, "rgb(15 43 38 / 0.42)");
     ctx.fillStyle = shade;
     ctx.fillRect(0, view.height * CREST + 5, view.width, view.height);
     return (cache = copy);
@@ -219,7 +219,7 @@ export function mountWall(canvas: HTMLCanvasElement, options: WallOptions = {}):
       if (age < 0 || age > DUST_MS) continue;
       const random = rng(c * 97 + 5);
       const p = age / DUST_MS;
-      ctx.fillStyle = `rgb(160 178 188 / ${0.45 * (1 - p)})`;
+      ctx.fillStyle = `rgb(200 194 176 / ${0.45 * (1 - p)})`;
       for (let i = 0; i < 12; i++) {
         ctx.beginPath();
         ctx.arc(random() * view.width + (random() - 0.5) * 60 * p, view.height - c * courseH - random() * 24 * p, 3 + random() * 9 * p, 0, Math.PI * 2);
@@ -264,7 +264,7 @@ export function mountWall(canvas: HTMLCanvasElement, options: WallOptions = {}):
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    waves(ctx, Math.max(0, x - 60 * p), Math.min(width, x + w + 60 * p), height - height * 0.14 * p, height, 7, 50, now / 60, colors.accent, colors.foam);
+    waves(ctx, x - x * p, x + w + x * p, height - height * 0.14 * p, height, 7, 50, now / 60, colors.accent, colors.foam);
     // The steel gate itself, sliding up into the wall.
     const gateH = (height - top) * (1 - lift);
     ctx.fillStyle = colors.stoneDark;

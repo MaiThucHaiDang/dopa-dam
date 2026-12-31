@@ -3,7 +3,6 @@ import { useState } from "react";
 import { api, type Look } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
 import { Beaver } from "../components/Dam";
-import { Icon } from "../components/Icon";
 import { MenuRow, Meter, PageHead, Switch } from "../components/ui";
 import { badgeProgress, earned, rankBar, sortBadges } from "../display";
 import { setEffects } from "../lib/motion";
@@ -63,27 +62,25 @@ function Menu() {
         <Beaver mood={o && !o.protectionEnabled ? "sleepy" : "happy"} size={96} />
         <div>
           <h2>{dam ? dam.rank.title : "Người gác đập"}</h2>
-          <p className="muted">{dam ? `${dam.totalEnergy} kWh · giữ đập ${dam.streak} ngày` : "Hải Ly đang đứng gác."}</p>
+          <p className="muted">{dam ? `${dam.totalEnergy} kWh, giữ đập ${dam.streak} ngày` : "Hải Ly đang đứng gác."}</p>
         </div>
       </section>
       <div className="menu">
-        <MenuRow icon="medal" title="Huy hiệu" detail={badges.length ? `${badges.filter(earned).length} / ${badges.length} đã đạt` : "Thành tích giữ đập"} onClick={open("badges")} />
+        <MenuRow title="Huy hiệu" detail={badges.length ? `${badges.filter(earned).length} / ${badges.length} đã đạt` : "Thành tích giữ đập"} onClick={open("badges")} />
         <MenuRow
-          icon="cloud"
           title="Tài khoản và đồng bộ"
           detail={account?.signedIn ? (account.email ?? "Đã đăng nhập bằng Google") : account?.configured ? "Chưa đăng nhập" : "Dùng chung dữ liệu với điện thoại"}
           onClick={open("account")}
         />
         <MenuRow
-          icon="sliders"
           title="Mức cản trở"
           detail={o && o.budget.budgetMinutes > 0 ? `Ngân sách ${o.budget.budgetMinutes} phút mỗi ngày` : "Chưa đặt ngân sách"}
           onClick={open("friction")}
         />
-        <MenuRow icon="timer" title="Đếm giờ và hiệu ứng" detail="Đồng hồ nổi, mốc báo, chuyển động" onClick={open("effects")} />
-        <MenuRow icon="link" title="Kết nối và hướng dẫn" detail={o && !linked ? "Chưa nối trình duyệt" : "Trình duyệt, GNOME, tự chạy"} warn={!!o && !linked} onClick={open("connect")} />
-        <MenuRow icon="shield" title="Bảo vệ và dữ liệu" detail={o && !o.protectionEnabled ? "Bảo vệ đang tắt" : "Bảo vệ đang bật"} warn={!!o && !o.protectionEnabled} onClick={open("data")} />
-        <MenuRow icon="info" title="Giới thiệu" detail={o ? `DopaDam ${o.version}` : "DopaDam"} onClick={open("about")} />
+        <MenuRow title="Đếm giờ và hiệu ứng" detail="Đồng hồ nổi, mốc báo, chuyển động" onClick={open("effects")} />
+        <MenuRow title="Kết nối và hướng dẫn" detail={o && !linked ? "Chưa nối trình duyệt" : "Trình duyệt, GNOME, tự chạy"} warn={!!o && !linked} onClick={open("connect")} />
+        <MenuRow title="Bảo vệ và dữ liệu" detail={o && !o.protectionEnabled ? "Bảo vệ đang tắt" : "Bảo vệ đang bật"} warn={!!o && !o.protectionEnabled} onClick={open("data")} />
+        <MenuRow title="Giới thiệu" detail={o ? `DopaDam ${o.version}` : "DopaDam"} onClick={open("about")} />
       </div>
     </div>
   );
@@ -110,21 +107,10 @@ function Badges({ onBack }: { onBack: () => void }) {
       <ul className="badges">
         {sortBadges(dam?.badges ?? []).map((b) => (
           <li key={b.id} className={`row-in${earned(b) ? " earned" : ""}`}>
-            <span className="badge-medal">
-              <Icon name="medal" />
-            </span>
             <strong>{b.title}</strong>
+            <span className="badge-state">{earned(b) ? "Đã đạt" : `${b.have} / ${b.need}`}</span>
             <span className="muted">{b.detail}</span>
-            {earned(b) ? (
-              <span className="badge-done">Đã đạt</span>
-            ) : (
-              <>
-                <Meter value={badgeProgress(b)} label={b.title} power />
-                <span className="faint">
-                  {b.have} / {b.need}
-                </span>
-              </>
-            )}
+            {!earned(b) && <Meter value={badgeProgress(b)} label={b.title} power />}
           </li>
         ))}
       </ul>
@@ -235,7 +221,7 @@ function About({ onBack }: { onBack: () => void }) {
         <h2>Người gác đập</h2>
         <p>Hải Ly, kỹ sư thủy lợi. Nghiêm khắc vì thương bạn, và vì đập này do nó xây.</p>
       </section>
-      <p className="faint">Phông chữ Be Vietnam Pro, giấy phép SIL OFL 1.1.</p>
+      <p className="faint">Phông chữ Be Vietnam Pro và Barlow Condensed, giấy phép SIL OFL 1.1.</p>
     </div>
   );
 }

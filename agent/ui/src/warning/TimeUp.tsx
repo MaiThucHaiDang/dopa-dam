@@ -69,7 +69,7 @@ export function TimeUp({ ctx }: { ctx: TimeUpContext }) {
       <div className="timeup-picture">
         <DamScene level={Math.max(0.1, Math.min(1.2, level))} energy={0} active={false} />
       </div>
-      <section className="timeup-card">
+      <section className="timeup-card plaque">
         <Beaver mood="stern" size={112} className="timeup-beaver" />
         <h1>Hết giờ {ctx.appName}</h1>
         <p className="timeup-line">{ctx.line}</p>
@@ -77,7 +77,7 @@ export function TimeUp({ ctx }: { ctx: TimeUpContext }) {
           <>
             <Meter value={level} danger={level >= 1} label="Phút giải trí hôm nay" />
             <p className="muted">
-              Hôm nay {used} / {budget.budgetMinutes} phút giải trí
+              Hôm nay {used} trong {budget.budgetMinutes} phút giải trí
             </p>
           </>
         ) : (

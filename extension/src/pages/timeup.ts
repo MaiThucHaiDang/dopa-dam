@@ -25,8 +25,8 @@ function calmWater(): void {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d")!;
-  waves(ctx, 0, width, height * 0.56, height, 11, 170, 1, "#0B3A55", "#46CBEA");
-  waves(ctx, 0, width, height * 0.9, height, 8, 120, 3, "#155A72", "#D9F5FF");
+  waves(ctx, 0, width, height * 0.56, height, 11, 170, 1, "#17695A", "#6BCBA9");
+  waves(ctx, 0, width, height * 0.9, height, 8, 120, 3, "#1F7F6D", "#DDF1E1");
 }
 
 async function leave(): Promise<void> {
@@ -52,7 +52,7 @@ async function main(): Promise<void> {
   byId("line").textContent = view.minutes > 0 ? timeUpLine(view.minutes, seed) : "Hết giờ. Xin mời lên bờ.";
   const { usedMinutes, budgetMinutes } = view.budget;
   const used = Math.round(usedMinutes);
-  byId("used").textContent = budgetMinutes > 0 ? `Hôm nay ${used} / ${budgetMinutes} phút giải trí` : `Hôm nay ${used} phút giải trí`;
+  byId("used").textContent = budgetMinutes > 0 ? `Hôm nay ${used} trong ${budgetMinutes} phút giải trí` : `Hôm nay ${used} phút giải trí`;
   const level = byId("level");
   show(level, budgetMinutes > 0);
   level.classList.toggle("over", usedMinutes >= budgetMinutes);

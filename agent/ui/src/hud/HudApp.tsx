@@ -81,7 +81,7 @@ function Counting({ view }: { view: CountingHud }) {
             <strong>Còn {view.minutesLeft} phút</strong>
             <span>{view.line}</span>
             <span className="hud-app">
-              {view.appName} · <b>{time}</b>
+              {view.appName} <b>{time}</b>
             </span>
           </div>
           <CloseVisit className="btn-secondary small-btn" />

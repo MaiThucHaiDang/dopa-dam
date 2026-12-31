@@ -1,0 +1,4 @@
+/* Bundled, so nothing is fetched from elsewhere. Both are under the SIL Open Font License 1.1 (see the OFL files). */
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 400; src: url("fonts/be_vietnam_regular.ttf"); font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 500 800; src: url("fonts/be_vietnam_semibold.ttf"); font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 400 800; src: url("fonts/barlow_condensed_semibold.ttf"); font-display: swap; }

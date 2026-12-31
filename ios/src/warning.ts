@@ -230,7 +230,7 @@ export function mountWarning(
     breathe();
     setScreen(
       [
-        el("p", { class: "meta", text: `Lần thứ ${view.countThisHour} trong 60 phút qua · nút Vào khóa ${view.lockSeconds} giây` }),
+        el("p", { class: "meta", text: `Lần thứ ${view.countThisHour} trong 60 phút qua, nút Vào khóa ${view.lockSeconds} giây` }),
         el("section", {}, [
           el("h1", { class: "question" }, ["Bạn mở ", el("span", { class: "app-name", text: app }), " để làm gì?"]),
           el("p", { class: "muted subtitle", text: "Dành vài giây trả lời câu hỏi này trong đầu." }),
@@ -250,7 +250,7 @@ export function mountWarning(
               : `Hôm nay: ${Math.round(budget.usedMinutes)} phút giải trí`,
         }),
         el("span", { class: "faint", text: "Tính theo số phút đã cho vào" }),
-        study ? el("span", { class: "chip", text: `Đang học: ${study.label} · còn ${minutesUntil(study.endsAt!)} phút` }) : null,
+        study ? el("span", { class: "chip", text: `Đang học: ${study.label}, còn ${minutesUntil(study.endsAt!)} phút` }) : null,
       ]),
     );
 
@@ -466,7 +466,7 @@ export function mountWarning(
     const refresh = () => {
       const left = Math.min(minutes, Math.max(1, Math.round((endsAt - Date.now()) / 60_000)));
       link.href = enterLink(app, left);
-      link.textContent = `Mở ${app} · ${formatMinutes(left)}`;
+      link.textContent = `Mở ${app}, còn ${formatMinutes(left)}`;
     };
     refresh();
     link.addEventListener("click", refresh);

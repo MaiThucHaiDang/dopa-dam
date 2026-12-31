@@ -3,17 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <title>DopaDam</title>
+    <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="base.css" />
     <style>
       body {
-        width: 340px;
+        width: 344px;
+        font-size: 15px;
       }
+      p,
+      dl {
+        margin: 0;
+      }
+      main {
+        padding: 0 18px 18px;
+        display: grid;
+        gap: 14px;
+      }
+      /* The picture carries the one number that matters. */
       .hero {
         position: relative;
-        margin: calc(-1 * var(--dd-space-md)) calc(-1 * var(--dd-space-md)) 0;
-        height: 150px;
-        border-bottom: 3px solid var(--dd-stone-dark);
+        margin: 0 -18px;
+        height: 178px;
       }
       .hero canvas {
         display: block;
@@ -22,38 +33,59 @@
       }
       .hero header {
         position: absolute;
-        top: var(--dd-space-sm);
-        left: var(--dd-space-md);
-        text-shadow: 0 1px 6px var(--dd-bg);
+        top: 10px;
+        left: 18px;
       }
-      main {
-        padding: var(--dd-space-md);
+      .hero h1 {
+        font-size: 20px;
+      }
+      .today {
+        position: absolute;
+        left: 18px;
+        top: 34px;
+        max-width: 74px;
+        font-family: var(--dd-display);
+        font-size: 16px;
+        line-height: 1.1;
+        font-weight: 600;
+      }
+      .today b {
+        display: block;
+        font-size: 60px;
+        line-height: 0.95;
+        font-variant-numeric: tabular-nums;
+      }
+      .off {
+        padding: 6px 10px;
+        border-radius: var(--dd-radius-sm);
+        background: var(--dd-danger);
+        color: var(--dd-accent-text);
+        font-weight: 600;
+      }
+      .figures {
         display: grid;
-        gap: var(--dd-space-md);
+        grid-template-columns: repeat(3, auto);
+        justify-content: space-between;
+        gap: 2px 12px;
       }
-      header {
+      .figures div {
         display: flex;
-        gap: var(--dd-space-sm);
-        align-items: center;
+        flex-direction: column-reverse;
       }
-      dl {
-        margin: 0;
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 6px var(--dd-space-md);
-        padding: var(--dd-space-md);
-        background: var(--dd-surface);
-        border: 1px solid var(--dd-border);
-        border-radius: var(--dd-radius-md);
-      }
-      dd#budget {
-        color: var(--dd-accent);
-      }
-      dd#exits {
-        color: var(--dd-power);
-      }
-      dl.hidden {
+      .figures.hidden {
         display: none;
+      }
+      dt {
+        color: var(--dd-text-muted);
+        font-size: 13px;
+      }
+      dd {
+        margin: 0;
+        font-family: var(--dd-display);
+        font-size: 26px;
+        line-height: 1.1;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
       }
       dd#energy {
         color: var(--dd-power);
@@ -63,16 +95,14 @@
         margin: 0;
         padding: 0;
         display: grid;
-        gap: var(--dd-space-sm);
+        gap: 1px;
       }
       #visit-list li {
         display: flex;
         align-items: center;
-        gap: var(--dd-space-sm);
-        padding: var(--dd-space-sm) var(--dd-space-md);
-        background: var(--dd-accent-soft);
-        border: 1px solid var(--dd-accent);
-        border-radius: var(--dd-radius-md);
+        gap: 12px;
+        padding: 8px 10px 8px 12px;
+        background: var(--dd-water-deep);
       }
       #visit-list span {
         flex: 1;
@@ -80,27 +110,29 @@
         overflow-wrap: anywhere;
       }
       #visit-list b {
+        font-family: var(--dd-display);
         font-variant-numeric: tabular-nums;
-        font-size: var(--dd-font-large);
+        font-size: 24px;
+        line-height: 1;
+        font-weight: 600;
       }
       #visit-list button {
         padding: 4px 12px;
-        font-size: var(--dd-font-small);
+        font-size: 13px;
+        background: transparent;
+        border-color: var(--dd-text);
       }
-      dt {
-        color: var(--dd-text-muted);
+      #progress {
+        border-top: 1px solid var(--dd-border);
+        padding-top: 12px;
       }
-      dd {
-        margin: 0;
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-      }
-      p {
-        margin: 0;
+      #progress h2 {
+        font-size: 19px;
+        margin-bottom: 4px;
       }
       #study-start {
         display: grid;
-        gap: var(--dd-space-sm);
+        gap: 8px;
       }
       #study-start.hidden {
         display: none;
@@ -108,11 +140,22 @@
       .study-buttons {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: var(--dd-space-xs);
+        gap: 6px;
       }
       .study-buttons button {
-        padding: 6px 4px;
-        font-size: var(--dd-font-small);
+        padding: 8px 4px;
+        font-size: 13px;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        border-top: 1px solid var(--dd-border);
+        padding-top: 12px;
+      }
+      .foot .faint {
+        font-size: 13px;
       }
     </style>
   </head>
@@ -121,12 +164,12 @@
       <div class="hero">
         <canvas id="scene" aria-hidden="true"></canvas>
         <header>
-          <img src="icons/icon-32.png" alt="" width="24" height="24" />
-          <h1 style="font-size: var(--dd-font-large)">DopaDam</h1>
+          <h1>DopaDam</h1>
         </header>
+        <p class="today"><b id="budget">0</b> <span id="budget-note">phút giải trí hôm nay</span></p>
       </div>
-      <p id="protection" class="muted"></p>
-      <p id="study" class="chip hidden"></p>
+      <p id="protection" class="off hidden"></p>
+      <p id="study" class="hidden"></p>
       <section id="study-start" class="hidden" aria-label="Chế độ Học">
         <input id="study-label" type="text" maxlength="60" placeholder="Học gì? vd: Ôn Hệ điều hành" aria-label="Nhãn phiên học" />
         <div id="study-buttons" class="study-buttons"></div>
@@ -136,30 +179,25 @@
       <section id="visits" class="hidden" aria-label="Đang mở cửa xả">
         <ul id="visit-list"></ul>
       </section>
-      <dl id="dam-figures" class="hidden">
-        <dt>Điện hôm nay</dt>
-        <dd id="energy"></dd>
-        <dt>Cấp đập</dt>
-        <dd id="rank"></dd>
-        <dt>Ngày giữ đập</dt>
-        <dd id="streak"></dd>
+      <dl id="dam-figures" class="figures hidden">
+        <div><dt>điện hôm nay</dt><dd id="energy"></dd></div>
+        <div><dt>giữ đập</dt><dd id="streak"></dd></div>
+        <div><dt>cấp đập</dt><dd id="rank"></dd></div>
       </dl>
-      <dl>
-        <dt>Bị chặn hôm nay</dt>
-        <dd id="warnings">0</dd>
-        <dt>Chọn Thoát</dt>
-        <dd id="exits">0</dd>
-        <dt>Giải trí hôm nay</dt>
-        <dd id="budget">0 phút</dd>
+      <dl class="figures" id="counts">
+        <div><dt>lần bị chặn hôm nay</dt><dd id="warnings">0</dd></div>
+        <div><dt>lần chọn Thoát</dt><dd id="exits">0</dd></div>
       </dl>
       <section id="progress" class="hidden" aria-label="Tiến bộ tuần này">
-        <p><strong>Tiến bộ tuần này</strong></p>
+        <h2>Tiến bộ tuần này</h2>
         <p id="progress-rate"></p>
         <p id="progress-rate-verdict" class="muted"></p>
         <p id="progress-study" class="muted"></p>
       </section>
-      <p id="agent" class="faint"></p>
-      <button id="open-options" class="btn-secondary">Mở cài đặt</button>
+      <div class="foot">
+        <p id="agent" class="faint"></p>
+        <button id="open-options" class="btn-link">Mở cài đặt</button>
+      </div>
     </main>
     <script src="popup.js"></script>
   </body>

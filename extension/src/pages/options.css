@@ -10,65 +10,59 @@
   height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: var(--dd-space-xs);
-  padding: var(--dd-space-md);
-  background: var(--dd-surface);
-  border-right: 3px solid var(--dd-stone-dark);
+  padding: 24px 0;
+  background: #0b211d;
 }
 
 .brand {
   display: flex;
-  gap: var(--dd-space-sm);
+  gap: 12px;
   align-items: center;
-  margin-bottom: var(--dd-space-lg);
+  padding: 0 20px;
+  margin-bottom: 28px;
 }
 
 .brand h1 {
-  font-size: var(--dd-font-large);
+  font-size: 26px;
+  line-height: 1;
 }
 
 .brand p {
-  margin: 0;
-  font-size: var(--dd-font-small);
+  margin: 2px 0 0;
+  font-size: 13px;
 }
 
 .sidebar a {
   display: flex;
-  gap: var(--dd-space-sm);
   align-items: center;
   min-height: 44px;
-  padding: 8px 12px;
-  border-radius: var(--dd-radius-sm);
-  color: var(--dd-text-muted);
+  margin-right: 24px;
+  padding: 0 20px;
+  border-radius: 0 var(--dd-radius-sm) var(--dd-radius-sm) 0;
+  font-family: var(--dd-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--dd-text);
   text-decoration: none;
 }
 
 .sidebar a:hover {
-  color: var(--dd-text);
-  background: var(--dd-surface-raised);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
+/* The section you are in: an enamel plate. */
 .sidebar a[aria-current="page"] {
-  color: var(--dd-text);
-  background: var(--dd-accent-soft);
-  box-shadow: inset 3px 0 0 var(--dd-accent);
-}
-
-.sidebar svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--dd-bg);
+  background: var(--dd-text);
+  text-decoration: none;
 }
 
 .page {
   width: 100%;
   max-width: 820px;
-  padding: var(--dd-space-lg) var(--dd-space-lg) var(--dd-space-xl);
+  padding: 32px 44px 48px;
   display: grid;
   gap: var(--dd-space-lg);
   align-content: start;
@@ -84,8 +78,23 @@
   display: grid;
 }
 
+.view > .card:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.card p {
+  max-width: 68ch;
+}
+
+/* The first heading names the page. */
 .card h2 {
-  font-size: var(--dd-font-large);
+  font-size: 25px;
+}
+
+.view > .card:first-child h2 {
+  font-size: 40px;
+  line-height: 1.1;
 }
 
 @media (max-width: 720px) {
@@ -99,13 +108,19 @@
     height: auto;
     flex-direction: row;
     flex-wrap: wrap;
-    border-right: 0;
-    border-bottom: 3px solid var(--dd-stone-dark);
+    padding: 14px 0 0;
+    overflow: hidden;
   }
 
   .brand {
     width: 100%;
-    margin-bottom: var(--dd-space-sm);
+    margin-bottom: 6px;
+  }
+
+  .sidebar a {
+    margin: 0;
+    padding: 0 14px;
+    border-radius: 0;
   }
 
   .page {
@@ -142,8 +157,8 @@
 
 .suggestions button {
   font-size: var(--dd-font-small);
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: 5px 10px;
+  background: transparent;
 }
 
 .list {
@@ -154,7 +169,7 @@
 .list th {
   text-align: left;
   color: var(--dd-text-muted);
-  font-weight: 500;
+  font-weight: 400;
   font-size: var(--dd-font-small);
   padding: 6px 4px;
   border-bottom: 1px solid var(--dd-border);
@@ -236,8 +251,8 @@
 }
 
 .card h3 {
-  margin: 0;
-  font-size: var(--dd-font-base);
+  margin: 8px 0 0;
+  font-size: 21px;
 }
 
 .weekdays {
@@ -278,7 +293,7 @@
   white-space: nowrap;
 }
 
-/* Risk hours: one hue (the accent), darker where there are more opens. */
+/* Risk hours: one hue (silt), stronger where there are more opens. */
 .risk-body {
   display: grid;
   gap: var(--dd-space-md);
@@ -310,24 +325,23 @@
 
 .heat-cell {
   height: 20px;
-  border-radius: 3px;
   background: color-mix(in srgb, var(--dd-border) 35%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="1"] {
-  background: color-mix(in srgb, var(--dd-accent) 25%, var(--dd-surface));
+  background: color-mix(in srgb, var(--dd-silt-light) 25%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="2"] {
-  background: color-mix(in srgb, var(--dd-accent) 45%, var(--dd-surface));
+  background: color-mix(in srgb, var(--dd-silt-light) 45%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="3"] {
-  background: color-mix(in srgb, var(--dd-accent) 70%, var(--dd-surface));
+  background: color-mix(in srgb, var(--dd-silt-light) 70%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="4"] {
-  background: var(--dd-accent);
+  background: var(--dd-silt-light);
 }
 
 .risk-suggestion {

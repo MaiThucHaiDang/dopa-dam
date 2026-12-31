@@ -13,19 +13,21 @@ export function reducedMotion(): boolean {
 }
 
 const FALLBACK = {
-  bg: "#07141B",
-  surface: "#0E222C",
-  raised: "#16313E",
-  border: "#264957",
-  text: "#EEF8FB",
-  accent: "#46CBEA",
-  power: "#FFC65C",
-  danger: "#FF8A66",
-  waterDeep: "#0B3A55",
-  foam: "#D9F5FF",
-  stone: "#5C6E77",
-  stoneLight: "#82959E",
-  stoneDark: "#36454D",
+  bg: "#0F2B26",
+  surface: "#17382F",
+  raised: "#21483E",
+  border: "#345C50",
+  text: "#F4EDDB",
+  accent: "#6BCBA9",
+  power: "#F2BE4A",
+  danger: "#F39A73",
+  waterDeep: "#17695A",
+  foam: "#DDF1E1",
+  stone: "#8B8A7B",
+  stoneLight: "#B8B4A1",
+  stoneDark: "#55594F",
+  silt: "#A44A2C",
+  siltLight: "#D97848",
 };
 export type Palette = typeof FALLBACK;
 
@@ -43,6 +45,8 @@ const VARS: Record<keyof Palette, string> = {
   stone: "stone",
   stoneLight: "stone-light",
   stoneDark: "stone-dark",
+  silt: "silt",
+  siltLight: "silt-light",
 };
 
 export function palette(): Palette {

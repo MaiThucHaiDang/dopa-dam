@@ -1,5 +1,6 @@
-// The hero picture: the reservoir, the dam and its powerhouse at night. The water height is today's entertainment
-// time against the budget; the windows light up with the electricity earned.
+// The hero picture: a reservoir among karst hills, the dam and its powerhouse. The water height is today's
+// entertainment time against the budget: jade while it is within the budget, red with silt once it runs over, as the
+// Đà river turns from spring to autumn. The windows light up with the electricity earned.
 import { mix, palette, reducedMotion, surface } from "./canvas";
 import { rng } from "./layout";
 import { drawTurbine } from "./turbine";
@@ -63,16 +64,33 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overl
     () => (last = null),
   );
 
-  function ridge(ctx: CanvasRenderingContext2D, seed: number, base: number, rise: number, color: string): void {
+  /** A line of karst hills: steep, rounded, uneven. */
+  function hills(ctx: CanvasRenderingContext2D, seed: number, base: number, rise: number, step: number, color: string): void {
     const random = rng(seed);
     const { width, height } = view;
     ctx.beginPath();
-    ctx.moveTo(0, height);
-    ctx.lineTo(0, base - random() * rise);
-    for (let x = 0; x <= width + 60; x += width / 7) ctx.lineTo(x + random() * 20, base - random() * rise);
-    ctx.lineTo(width, height);
+    ctx.moveTo(-step, height);
+    ctx.lineTo(-step, base);
+    for (let x = -step; x < width + step; ) {
+      const wide = step * (0.55 + random() * 0.8);
+      const top = base - rise * (0.35 + random() * 0.65);
+      ctx.bezierCurveTo(x + wide * 0.16, top + rise * 0.12, x + wide * 0.3, top, x + wide * 0.5, top);
+      ctx.bezierCurveTo(x + wide * 0.74, top, x + wide * 0.8, base - rise * 0.2, x + wide, base - rise * 0.12 * random());
+      x += wide;
+    }
+    ctx.lineTo(width + step * 2, height);
     ctx.fillStyle = color;
     ctx.fill();
+  }
+
+  /** Morning mist lying in the valley. */
+  function mist(ctx: CanvasRenderingContext2D, top: number, bottom: number, strength: number): void {
+    const veil = ctx.createLinearGradient(0, top, 0, bottom);
+    veil.addColorStop(0, "rgb(221 241 225 / 0)");
+    veil.addColorStop(0.7, `rgb(221 241 225 / ${strength})`);
+    veil.addColorStop(1, "rgb(221 241 225 / 0)");
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, top, view.width, bottom - top);
   }
 
   function draw(now: number): void {
@@ -82,30 +100,22 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overl
     const ground = h * 0.86;
     const crest = h * 0.46;
 
+    // The river runs clear, then red once the budget is spent.
+    const red = Math.max(0, Math.min(1, (shown - 0.92) / 0.1));
+    const deep = mix(colors.waterDeep, colors.silt, red);
+    const light = mix(colors.accent, colors.siltLight, red);
+
     const sky = ctx.createLinearGradient(0, 0, 0, ground);
     sky.addColorStop(0, colors.bg);
-    sky.addColorStop(1, mix(colors.bg, colors.waterDeep, 0.75));
+    sky.addColorStop(0.62, mix(colors.waterDeep, colors.foam, 0.16));
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
-    const stars = rng(3);
-    ctx.fillStyle = colors.foam;
-    for (let i = 0; i < 34; i++) {
-      ctx.globalAlpha = 0.25 + 0.45 * Math.abs(Math.sin(now / 1400 + i * 2.1));
-      const size = stars() < 0.2 ? 2 : 1.2;
-      ctx.fillRect(stars() * w, stars() * h * 0.42, size, size);
-    }
-    ctx.globalAlpha = 1;
-    const moonR = Math.min(20, h * 0.055);
-    ctx.fillStyle = "#E9F1D8";
-    ctx.beginPath();
-    ctx.arc(w * 0.87, h * 0.15, moonR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = mix(colors.bg, colors.waterDeep, 0.12);
-    ctx.beginPath();
-    ctx.arc(w * 0.87 + moonR * 0.45, h * 0.15 - moonR * 0.25, moonR * 0.85, 0, Math.PI * 2);
-    ctx.fill();
-    ridge(ctx, 12, h * 0.56, h * 0.17, mix(colors.bg, colors.waterDeep, 0.45));
-    ridge(ctx, 29, h * 0.68, h * 0.13, mix(colors.bg, colors.surface, 0.8));
+    const step = Math.max(70, Math.min(170, w * 0.17));
+    hills(ctx, 12, h * 0.6, h * 0.3, step, mix(colors.waterDeep, colors.foam, 0.07));
+    mist(ctx, h * 0.36, h * 0.66, 0.2);
+    hills(ctx, 31, h * 0.7, h * 0.25, step * 1.25, mix(colors.bg, colors.waterDeep, 0.62));
+    mist(ctx, h * 0.5, h * 0.76, 0.12);
+    hills(ctx, 8, h * 0.84, h * 0.2, step * 1.5, mix(colors.bg, colors.waterDeep, 0.22));
 
     // Reservoir behind the dam, up to today's level (never quite dry).
     const fill = (q: number) => ground - (ground - crest) * (0.14 + 0.86 * q);
@@ -113,16 +123,38 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overl
     const phase = now / 700;
     const topL = w * 0.34;
     const topR = w * 0.69;
-    waves(ctx, 0, topL + w * 0.06, surfaceY - 4, h, 3, 90, -phase * 0.7, mix(colors.waterDeep, colors.accent, 0.18));
-    waves(ctx, 0, topL + w * 0.06, surfaceY + 3, h, 3, 62, phase, colors.waterDeep, mix(colors.waterDeep, colors.accent, 0.85));
-    // Depth marks: quarter, half, three quarters and the brim.
-    ctx.fillStyle = "rgb(217 245 255 / 0.45)";
-    for (const q of [0.25, 0.5, 0.75, 1]) ctx.fillRect(topL - (q === 1 ? 26 : 14), fill(q), q === 1 ? 24 : 12, 1.5);
+    waves(ctx, 0, topL + w * 0.06, surfaceY - 4, h, 3, 90, -phase * 0.7, mix(deep, light, 0.45));
+    waves(ctx, 0, topL + w * 0.06, surfaceY + 3, h, 3, 62, phase, deep, light);
+    // The staff gauge: a painted board in the water, red above the last quarter.
+    const boardW = Math.max(9, Math.min(15, w * 0.016));
+    const boardX = topL - boardW * 2.1;
+    const boardTop = fill(1) - h * 0.02;
+    ctx.fillStyle = colors.text;
+    ctx.fillRect(boardX, boardTop, boardW, ground - boardTop);
+    for (let i = 0; i < 20; i++) {
+      const y = fill(1 - i / 20);
+      const next = fill(1 - (i + 0.5) / 20);
+      ctx.fillStyle = i < 5 ? colors.silt : colors.bg;
+      ctx.fillRect(boardX + (i % 5 ? boardW * 0.45 : 0), y, i % 5 ? boardW * 0.55 : boardW, Math.max(1, (next - y) * 0.9));
+    }
+    // Seen through the water below the surface.
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = deep;
+    ctx.fillRect(boardX - 1, surfaceY + 5, boardW + 2, h);
+    ctx.globalAlpha = 1;
 
     // River below the dam and the ground.
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(topL + w * 0.05, ground, w, h - ground);
-    waves(ctx, w * 0.36, w, ground + h * 0.05, h, 2, 40, -phase * 1.6, colors.waterDeep, mix(colors.waterDeep, colors.accent, 0.55));
+    ctx.fillStyle = mix(colors.bg, colors.surface, 0.5);
+    ctx.fillRect(w * 0.4, ground, w, h - ground);
+    waves(ctx, w * 0.4, w, ground + h * 0.05, h, 2, 40, -phase * 1.6, mix(deep, colors.bg, 0.3), mix(deep, light, 0.5));
+    // The rock the dam stands on, sloping into the river.
+    ctx.fillStyle = mix(colors.bg, colors.surface, 0.35);
+    ctx.beginPath();
+    ctx.moveTo(0, ground + h * 0.035);
+    ctx.lineTo(w * 0.5, ground + h * 0.035);
+    ctx.quadraticCurveTo(w * 0.6, ground + h * 0.06, w * 0.64, h);
+    ctx.lineTo(0, h);
+    ctx.fill();
 
     // The dam: a curved wall seen slightly from the side, its crest arching over the valley.
     const footL = w * 0.39;
@@ -140,16 +172,24 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overl
       ctx.closePath();
     };
     face();
-    ctx.fillStyle = mix(colors.stoneDark, colors.stone, 0.65);
+    const concrete = ctx.createLinearGradient(topL, 0, topR, 0);
+    concrete.addColorStop(0, colors.stone);
+    concrete.addColorStop(1, colors.stoneLight);
+    ctx.fillStyle = concrete;
     ctx.fill();
     ctx.save();
     face();
     ctx.clip();
-    // The side turned away from the moon is darker.
-    ctx.fillStyle = "rgb(4 16 23 / 0.28)";
-    ctx.fillRect(topL - 4, crest - rise * 2, (topR - topL) * 0.3, h);
-    ctx.strokeStyle = mix(colors.stoneDark, colors.bg, 0.1);
-    ctx.lineWidth = 1.5;
+    // Light comes from the right: the near flank lies in shade.
+    ctx.fillStyle = "rgb(15 43 38 / 0.34)";
+    ctx.beginPath();
+    ctx.moveTo(topL - 6, crest - rise * 2);
+    ctx.lineTo(topL + (topR - topL) * 0.2, crest - rise * 2);
+    ctx.lineTo(footL + (footR - footL) * 0.34, h);
+    ctx.lineTo(topL - 6, h);
+    ctx.fill();
+    ctx.strokeStyle = mix(colors.stone, colors.stoneDark, 0.45);
+    ctx.lineWidth = 1;
     const course = (ground - crest) / 6;
     for (let i = 1; i < 8; i++) {
       const y = crest + i * course;
@@ -163,19 +203,24 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overl
       const t = i / 5;
       const x = crestX(t);
       const bottom = footL + (footR - footL) * t;
-      ctx.fillStyle = mix(colors.stone, colors.stoneLight, 0.35);
-      ctx.beginPath();
-      ctx.moveTo(x - 2.5, crestY(t));
-      ctx.lineTo(x + 2.5, crestY(t));
-      ctx.lineTo(bottom + 5, ground + h * 0.06);
-      ctx.lineTo(bottom - 5, ground + h * 0.06);
-      ctx.fill();
+      for (const [side, tone] of [
+        [-1, colors.stoneDark],
+        [1, mix(colors.stoneLight, colors.text, 0.3)],
+      ] as const) {
+        ctx.fillStyle = tone;
+        ctx.beginPath();
+        ctx.moveTo(x, crestY(t));
+        ctx.lineTo(x + 2.5 * side, crestY(t));
+        ctx.lineTo(bottom + 5 * side, ground + h * 0.06);
+        ctx.lineTo(bottom, ground + h * 0.06);
+        ctx.fill();
+      }
     }
     ctx.restore();
 
     // Crest road, rail and lamps.
-    ctx.strokeStyle = colors.stoneLight;
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = mix(colors.stoneLight, colors.text, 0.45);
+    ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(topL - 3, crest);
     ctx.quadraticCurveTo((topL + topR) / 2, crest - rise * 2, topR + 3, crest);
@@ -211,8 +256,10 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overl
       ctx.quadraticCurveTo(gx + half * 1.2, (gy + end) / 2, endX + spread, end);
       ctx.lineTo(endX - spread, end);
       ctx.quadraticCurveTo(gx - half * 1.2, (gy + end) / 2, gx - half, gy);
-      ctx.fillStyle = over ? "rgb(70 203 234 / 0.88)" : "rgb(70 203 234 / 0.65)";
+      ctx.globalAlpha = over ? 0.95 : 0.8;
+      ctx.fillStyle = light;
       ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.save();
       ctx.clip();
       ctx.strokeStyle = colors.foam;
@@ -235,17 +282,19 @@ export function mountScene(canvas: HTMLCanvasElement, initial: SceneProps, overl
       }
       ctx.globalAlpha = 1;
     });
-    if (over) waves(ctx, topL, topR, crest - 3, crest + 3, 2.5, 34, phase * 2, mix(colors.waterDeep, colors.accent, 0.65), colors.foam);
+    if (over) waves(ctx, topL, topR, crest - 3, crest + 3, 2.5, 34, phase * 2, light, colors.foam);
 
     // Powerhouse, windows lit by the energy of the day.
     const px = w * 0.715;
     const pw = w * 0.2;
     const ph = h * 0.19;
     const py = ground - ph + h * 0.012;
-    ctx.fillStyle = mix(colors.surface, colors.stoneDark, 0.6);
+    ctx.fillStyle = colors.stoneDark;
     ctx.fillRect(px, py, pw, ph);
-    ctx.fillStyle = colors.stone;
-    ctx.fillRect(px - 3, py - 5, pw + 6, 6);
+    ctx.fillStyle = mix(colors.stoneDark, colors.bg, 0.45);
+    ctx.fillRect(px, py, pw * 0.38, ph);
+    ctx.fillStyle = mix(colors.stoneLight, colors.text, 0.2);
+    ctx.fillRect(px - 4, py - 6, pw + 8, 7);
     const cols = 4;
     const cellW = (pw * 0.56) / cols;
     const lit = Math.min(8, Math.floor(props.energy));

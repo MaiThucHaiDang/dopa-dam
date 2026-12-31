@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type DamView, type DayStat, type OpenedMost } from "../api";
 import { BarChart, type Series } from "../components/BarChart";
-import { Avatar, Meter, PageHead, Segments } from "../components/ui";
+import { Meter, PageHead, Segments } from "../components/ui";
 import { reservoirs, streakLine } from "../display";
 import { Layers } from "../lib/anim";
 import type { StatsView } from "../routes";
@@ -72,16 +72,29 @@ function ProgressCard({ p }: { p: WeeklyProgress }) {
   return (
     <section className="card" aria-label="Tiến bộ tuần này">
       <h2>Tiến bộ tuần này</h2>
-      <p className="muted" style={{ margin: 0 }}>7 ngày gần nhất so với 7 ngày trước đó.</p>
-      {rows.map((r) => (
-        <div key={r.label}>
-          <strong>{r.label}</strong>
-          <p style={{ margin: 0 }}>
-            Tuần này {r.now} · Tuần trước {r.before}
-          </p>
-          <p className="muted" style={{ margin: 0 }}>{r.text}</p>
-        </div>
-      ))}
+      <table className="compare">
+        <thead>
+          <tr>
+            <th>
+              <span className="sr-only">Chỉ số</span>
+            </th>
+            <th>7 ngày qua</th>
+            <th>7 ngày trước đó</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <th scope="row">
+                {r.label}
+                <span>{r.text}</span>
+              </th>
+              <td>{r.now}</td>
+              <td className="before">{r.before}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -115,16 +128,13 @@ function OpenedMostCard({ most }: { most: OpenedMost[] }) {
       {most.length === 0 && <p className="muted">Chưa có lần nào. Đập đang buồn ngủ.</p>}
       {most.map((m) => (
         <div key={m.object} className="knock row-in">
-          <Avatar name={m.name} />
-          <div>
-            <div className="split">
-              <strong>{m.name}</strong>
-              <span className="muted">
-                {m.opens} lần · quay đầu {m.opens ? Math.round((m.exits / m.opens) * 100) : 0}%
-              </span>
-            </div>
-            <Meter value={m.opens / top} label={`${m.name}: ${m.opens} lần`} />
+          <div className="split">
+            <strong>{m.name}</strong>
+            <span className="muted">
+              {m.opens} lần, quay đầu {m.opens ? Math.round((m.exits / m.opens) * 100) : 0}%
+            </span>
           </div>
+          <Meter value={m.opens / top} label={`${m.name}: ${m.opens} lần`} />
         </div>
       ))}
     </section>

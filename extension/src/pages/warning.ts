@@ -264,7 +264,7 @@ function renderFooter(init: Extract<WarningInit, { skip: false }>): void {
       : `Hôm nay: ${Math.round(usedMinutes)} phút giải trí`;
   const study = byId("study");
   if (init.study.active && init.study.endsAt !== null) {
-    study.textContent = `Đang học: ${init.study.label} · còn ${minutesUntil(init.study.endsAt)} phút`;
+    study.textContent = `Đang học: ${init.study.label}, còn ${minutesUntil(init.study.endsAt)} phút`;
     show(study, true);
   }
 }
@@ -345,7 +345,7 @@ async function main(): Promise<void> {
   sections.choice.dataset.ready = "true";
   document.title = `DopaDam · ${init.host}`;
   byId("host").textContent = init.host;
-  byId("meta").textContent = `Lần thứ ${init.countThisHour} trong 60 phút qua · nút Vào khóa ${init.lockSeconds} giây`;
+  byId("meta").textContent = `Lần thứ ${init.countThisHour} trong 60 phút qua, nút Vào khóa ${init.lockSeconds} giây`;
   byId("guard-line").textContent = warningLine(
     init.countThisHour,
     init.study.active,

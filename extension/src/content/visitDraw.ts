@@ -5,7 +5,7 @@ import { waves } from "../ui/dam/water";
 
 export const FINAL_SECONDS = 10;
 
-const C = { water: "#46CBEA", deep: "#0B3A55", foam: "#D9F5FF", stone: "#5C6E77", light: "#9DB0B9", dark: "#36454D", bg: "#07141B", danger: "#FF8A66" };
+const C = { water: "#6BCBA9", deep: "#17695A", foam: "#DDF1E1", stone: "#8B8A7B", light: "#B8B4A1", dark: "#55594F", bg: "#0F2B26", danger: "#D97848" };
 
 function canvasOf(canvas: HTMLCanvasElement, width: number, height: number): CanvasRenderingContext2D | null {
   const ratio = Math.min(2, devicePixelRatio || 1);
@@ -30,7 +30,7 @@ export function drawTinyDam(canvas: HTMLCanvasElement, size: number, level: numb
   ctx.beginPath();
   ctx.arc(12 * u, 12 * u, 12 * u, 0, Math.PI * 2);
   ctx.clip();
-  ctx.fillStyle = "#0E2A38";
+  ctx.fillStyle = "#17382F";
   ctx.fillRect(0, 0, size, size);
   const top = 11 - 8.5 * Math.max(0, Math.min(1, level));
   waves(ctx, 0, size, top * u, 12 * u, 0.6 * u, 10 * u, phase * 2, water);
@@ -61,16 +61,16 @@ export function drawFinal(canvas: HTMLCanvasElement, width: number, height: numb
   const crest = Math.round(height * 0.14);
   // The reservoir shows above the crest and rises as the end comes.
   waves(ctx, 0, width, crest * (0.75 - damage * 0.5), crest + 12, 5, 170, phase * 2, C.deep, C.water);
-  ctx.fillStyle = "#0E222C";
+  ctx.fillStyle = "#17382F";
   ctx.fillRect(0, crest, width, height - crest);
   for (const s of wallStones(width, height)) {
     const x = s.x + 2;
     const y = s.y + 2;
-    ctx.fillStyle = [C.dark, "#41515A", "#4B5D66", C.stone][Math.floor(s.tone * 4)];
+    ctx.fillStyle = [C.dark, "#676A5E", "#79796B", C.stone][Math.floor(s.tone * 4)];
     ctx.fillRect(x, y, s.w - 3, s.h - 3);
-    ctx.fillStyle = "rgb(157 176 185 / 0.45)";
+    ctx.fillStyle = "rgb(184 180 161 / 0.45)";
     ctx.fillRect(x, y, s.w - 3, 2);
-    ctx.fillStyle = "rgb(4 16 23 / 0.45)";
+    ctx.fillStyle = "rgb(15 43 38 / 0.45)";
     ctx.fillRect(x, y + s.h - 5, s.w - 3, 2);
   }
   ctx.fillStyle = C.light;

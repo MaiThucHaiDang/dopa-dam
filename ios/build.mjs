@@ -38,6 +38,8 @@ await build({
 // Shared look: the design tokens and base styles of the extension.
 for (const file of ["tokens.css", "base.css", "dam/dam.css"]) cpSync(join(extension, "src/ui", file), join(dist, basename(file)));
 for (const file of ["index.html", "reset.html", "privacy.html", "ios.css", "manifest.webmanifest", "android.webmanifest"]) cpSync(join(root, "public", file), join(dist, file));
+cpSync(join(extension, "src/ui/fonts/fonts.css"), join(dist, "fonts.css"));
+cpSync(join(extension, "src/ui/fonts"), join(dist, "fonts"), { recursive: true, filter: (path) => !path.endsWith(".css") });
 cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 
 function walk(dir) {

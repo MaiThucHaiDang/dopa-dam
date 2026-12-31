@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TAGS, TAG_LABELS, isBlockedTag, type Tag } from "@core";
 import { api, type AppRow } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
-import { Avatar } from "../components/ui";
 import { useRefresh } from "./context";
 
 export function AppsPage() {
@@ -56,7 +55,6 @@ export function AppsPage() {
 
   const row = (app: AppRow) => (
     <li key={app.exe} className={`item-row row-in${app.tag && isBlockedTag(app.tag) ? " guarded" : ""}`}>
-      <Avatar name={app.name} />
       <span className="item-name">
         {app.name}
         <span className="faint">{app.exe}</span>

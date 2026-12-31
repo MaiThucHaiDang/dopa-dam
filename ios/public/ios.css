@@ -23,7 +23,15 @@ button {
 }
 
 :root {
-  --tabbar: 62px;
+  --tabbar: 56px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* 16px or more, so Safari does not zoom into a field. */
@@ -99,13 +107,9 @@ code {
 }
 
 .question {
-  font-size: var(--dd-font-title);
-  letter-spacing: -0.01em;
+  font-size: clamp(34px, 10vw, 46px);
+  line-height: 1.08;
   overflow-wrap: anywhere;
-}
-
-.app-name {
-  color: var(--dd-accent);
 }
 
 .subtitle {
@@ -119,9 +123,10 @@ code {
 
 .exit {
   width: 100%;
-  font-size: var(--dd-font-title);
+  font-family: var(--dd-display);
+  font-size: 32px;
+  line-height: 1.1;
   min-height: 72px;
-  border-radius: var(--dd-radius-lg);
 }
 
 .btn-link {
@@ -187,7 +192,9 @@ code {
 }
 
 .clock {
-  font-size: 64px;
+  font-family: var(--dd-display);
+  font-size: 88px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -212,9 +219,9 @@ a.big-link {
   line-height: 1.3;
   padding: 20px 16px;
   min-height: 64px;
-  border-radius: var(--dd-radius-lg);
-  background: var(--dd-accent);
-  color: var(--dd-accent-text);
+  border-radius: var(--dd-radius-md);
+  background: var(--dd-text);
+  color: var(--dd-bg);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -234,31 +241,31 @@ a.big-link:active {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  background: var(--dd-surface);
-  border-top: 2px solid var(--dd-stone-dark);
+  background: #0b211d;
 }
 
 .tabbar a {
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
+  place-items: center;
   height: var(--tabbar);
-  color: var(--dd-text-faint);
+  color: var(--dd-text);
   text-decoration: none;
-  font-size: 12px;
+  font-family: var(--dd-display);
+  font-size: 18px;
+  font-weight: 600;
   white-space: nowrap;
   touch-action: manipulation;
 }
 
+/* The tab you are on: an enamel plate. */
 .tabbar a[aria-current="page"] {
-  color: var(--dd-accent);
-  box-shadow: inset 0 3px 0 var(--dd-accent);
+  color: var(--dd-bg);
+  background: var(--dd-text);
 }
 
 .icon {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -278,8 +285,8 @@ a.big-link:active {
   right: var(--dd-space-md);
   bottom: calc(var(--tabbar) + var(--dd-space-sm) + env(safe-area-inset-bottom, 0px));
   z-index: 6;
-  border-left-color: var(--dd-danger);
   background: var(--dd-danger-soft);
+  border: 1px solid var(--dd-danger);
 }
 
 .center {
@@ -295,12 +302,11 @@ a.big-link:active {
 .hero {
   position: relative;
   margin: 0 calc(-1 * var(--dd-space-md));
-  height: max(300px, 46dvh);
-  border-bottom: 3px solid var(--dd-stone-dark);
+  height: max(320px, 50dvh);
 }
 
 .hero.tall {
-  height: max(340px, 62dvh);
+  height: max(340px, 64dvh);
 }
 
 .scene {
@@ -314,75 +320,63 @@ a.big-link:active {
   top: calc(var(--dd-space-md) + env(safe-area-inset-top, 0px));
   left: var(--dd-space-md);
   right: var(--dd-space-md);
-  text-shadow: 0 1px 8px var(--dd-bg);
-}
-
-.hero-brand {
-  color: var(--dd-accent);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  font-size: var(--dd-font-small);
 }
 
 .hero-status h1 {
-  font-size: var(--dd-font-large);
-  font-weight: 500;
+  font-size: 24px;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .hero-status strong {
-  font-size: 56px;
-  line-height: 1.1;
-  font-weight: 700;
+  display: block;
+  font-size: 104px;
+  line-height: 0.9;
+  font-weight: 600;
 }
 
 #water-comment {
-  color: var(--dd-text-muted);
-  max-width: 18em;
+  margin-top: 4px;
+  font-size: 15px;
 }
 
 .figures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--dd-space-sm);
+  gap: var(--dd-space-md);
 }
 
 .figure {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--dd-space-sm);
-  align-items: center;
-  padding: var(--dd-space-md);
-  background: var(--dd-surface);
-  border: 1px solid var(--dd-border);
-  border-radius: var(--dd-radius-md);
+  align-content: start;
 }
 
 .figure strong {
-  font-size: var(--dd-font-large);
+  font-family: var(--dd-display);
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .figure span {
-  grid-column: 1 / -1;
   font-size: var(--dd-font-small);
 }
 
-.figure-bolt .icon,
-.figure-bolt strong,
+.figure-power strong,
 .power {
   color: var(--dd-power);
 }
 
-.figure-shield .icon {
-  color: var(--dd-accent);
+.power {
+  font-family: var(--dd-display);
+  font-size: 24px;
 }
 
 .running li {
   padding: var(--dd-space-sm) var(--dd-space-md);
-  background: var(--dd-accent-soft);
-  border-radius: var(--dd-radius-md);
+  background: var(--dd-water-deep);
 }
 
 #gate {
@@ -391,26 +385,22 @@ a.big-link:active {
 }
 
 #gate h2 {
-  font-size: var(--dd-font-large);
+  font-size: 25px;
 }
 
 .gate-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--dd-space-sm);
+  gap: 3px;
 }
 
-/* Each app is a stone of the wall. */
+/* Each app is a stone of the wall, the joints between them thin. */
 .gate-app {
   display: grid;
   gap: 2px;
   align-content: center;
-  min-height: 72px;
-  padding: var(--dd-space-sm) var(--dd-space-md);
-  border: 2px solid var(--dd-stone-dark);
-  border-top-color: var(--dd-stone);
-  border-left-color: var(--dd-stone);
-  border-radius: var(--dd-radius-sm);
+  min-height: 64px;
+  padding: 10px 14px;
   background: var(--dd-surface-raised);
   color: var(--dd-text);
   text-decoration: none;
@@ -418,13 +408,15 @@ a.big-link:active {
   overflow-wrap: anywhere;
 }
 
-.gate-app:active {
-  border-color: var(--dd-accent);
+.gate-app strong {
+  font-family: var(--dd-display);
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 600;
 }
 
 .gate-app.open {
-  border-color: var(--dd-accent);
-  background: var(--dd-accent-soft);
+  background: var(--dd-water-deep);
 }
 
 .gate-app span {
@@ -451,9 +443,10 @@ a.big-link:active {
 
 .focus-clock {
   text-align: center;
-  font-size: 48px;
-  line-height: 1.1;
-  font-weight: 700;
+  font-family: var(--dd-display);
+  font-size: 72px;
+  line-height: 1;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -480,9 +473,8 @@ a.big-link:active {
 
 progress {
   width: 100%;
-  height: 10px;
+  height: 6px;
   border: 0;
-  border-radius: 999px;
   overflow: hidden;
   background: var(--dd-surface-raised);
 }
@@ -503,8 +495,7 @@ progress::-moz-progress-bar {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--dd-space-sm);
+  border-top: 1px solid var(--dd-border);
 }
 
 .menu a {
@@ -512,10 +503,8 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: var(--dd-space-md);
   min-height: 68px;
-  padding: var(--dd-space-sm) var(--dd-space-md);
-  background: var(--dd-surface);
-  border: 1px solid var(--dd-border);
-  border-radius: var(--dd-radius-md);
+  padding: var(--dd-space-sm) 0;
+  border-bottom: 1px solid var(--dd-border);
   color: var(--dd-text);
   text-decoration: none;
 }
@@ -526,8 +515,12 @@ progress::-moz-progress-bar {
   min-width: 0;
 }
 
-.menu .icon:first-child {
-  color: var(--dd-accent);
+.menu strong {
+  font-weight: 600;
+}
+
+.menu .icon {
+  color: var(--dd-text-faint);
 }
 
 .back {
@@ -573,22 +566,29 @@ summary {
 }
 
 .page-header h1 {
-  font-size: var(--dd-font-title);
+  font-size: 40px;
+  line-height: 1.1;
 }
 
 .card {
   display: grid;
   gap: var(--dd-space-md);
-  padding: var(--dd-space-md);
+  padding: 18px 0 var(--dd-space-sm);
   min-width: 0;
 }
 
+/* The first section needs no rule under the title. */
+.page-header + .card {
+  border-top: none;
+  padding-top: 0;
+}
+
 .card h2 {
-  font-size: var(--dd-font-large);
+  font-size: 25px;
 }
 
 .card h3 {
-  font-size: var(--dd-font-base);
+  font-size: 21px;
 }
 
 .stats {
@@ -598,16 +598,16 @@ summary {
 }
 
 .stat {
-  background: var(--dd-surface-raised);
-  border-radius: var(--dd-radius-md);
-  padding: var(--dd-space-sm) var(--dd-space-md);
   display: grid;
-  gap: 2px;
+  align-content: start;
   min-width: 0;
 }
 
 .stat strong {
-  font-size: var(--dd-font-large);
+  font-family: var(--dd-display);
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -702,24 +702,23 @@ summary {
 
 .heat-cell {
   height: 20px;
-  border-radius: 3px;
   background: color-mix(in srgb, var(--dd-border) 35%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="1"] {
-  background: color-mix(in srgb, var(--dd-accent) 25%, var(--dd-surface));
+  background: color-mix(in srgb, var(--dd-silt-light) 25%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="2"] {
-  background: color-mix(in srgb, var(--dd-accent) 45%, var(--dd-surface));
+  background: color-mix(in srgb, var(--dd-silt-light) 45%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="3"] {
-  background: color-mix(in srgb, var(--dd-accent) 70%, var(--dd-surface));
+  background: color-mix(in srgb, var(--dd-silt-light) 70%, var(--dd-surface));
 }
 
 .heat-cell[data-shade="4"] {
-  background: var(--dd-accent);
+  background: var(--dd-silt-light);
 }
 
 .modal-backdrop {

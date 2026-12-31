@@ -110,8 +110,8 @@ function renderStudy(v: OptionsView): void {
           const picker = el("input", { type: "date", min: date, "aria-label": "Ngày bỏ qua" });
           return el("tr", {}, [
             el("td", {}, [
-              el("strong", { text: `${formatStudyDays(rule.days)} · ${rule.start}–${rule.end}` }),
-              rule.label ? ` · ${rule.label}` : "",
+              el("strong", { text: `${formatStudyDays(rule.days)}, ${rule.start}–${rule.end}` }),
+              rule.label ? ` ${rule.label}` : "",
               upcoming.length ? el("div", { class: "faint", text: `Bỏ qua: ${upcoming.map(shortDate).join(", ")}` }) : null,
             ]),
             el("td", {}, [
@@ -217,7 +217,7 @@ function render(v: OptionsView): void {
   renderStudy(v);
   renderRisk(v);
   const locked = v.study.active;
-  byId("status-line").textContent = v.protectionEnabled ? "Bảo vệ đang bật" : "Bảo vệ đang TẮT";
+  byId("status-line").textContent = v.protectionEnabled ? "Bảo vệ đang bật" : "Bảo vệ đang tắt";
 
   const lock = byId("study-lock");
   if (locked && v.study.endsAt !== null) {

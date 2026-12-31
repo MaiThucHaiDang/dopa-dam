@@ -84,10 +84,10 @@ export function FocusPage({ view: page }: { view: "dial" | "schedule" }) {
               <div className="rule">
                 <div className="item-name">
                   <strong>
-                    {formatStudyDays(r.days)} · {r.start}–{r.end}
+                    {formatStudyDays(r.days)}, {r.start}–{r.end}
                   </strong>
                   <span className="faint">
-                    {[r.label, upcoming.length ? `Bỏ qua: ${upcoming.map(shortDate).join(", ")}` : null].filter(Boolean).join(" · ")}
+                    {[r.label, upcoming.length ? `Bỏ qua: ${upcoming.map(shortDate).join(", ")}` : null].filter(Boolean).join(". ")}
                   </span>
                 </div>
                 <div className="row">
@@ -239,7 +239,6 @@ export function FocusPage({ view: page }: { view: "dial" | "schedule" }) {
             </form>
           )}
           <MenuRow
-            icon="calendar"
             title="Lịch học cố định"
             detail={view.rules.length ? `${view.rules.length} khung giờ mỗi tuần` : "Chưa có khung giờ nào"}
             onClick={() => navigate({ tab: "focus", view: "schedule" })}

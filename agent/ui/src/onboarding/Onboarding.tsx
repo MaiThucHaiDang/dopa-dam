@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isBlockedTag, type Tag } from "@core";
 import { api, isCmdError, type AppRow } from "../api";
 import { DamScene } from "../components/Dam";
-import { Avatar } from "../components/ui";
 import { likelihood } from "../display";
 import { Layers } from "../lib/anim";
 import { useData } from "../main/context";
@@ -149,11 +148,10 @@ function Picker({ apps, picked, onPick }: { apps: AppRow[] | null; picked: Set<s
       {apps === null ? (
         <p className="muted">Đang tìm chương trình trên máy…</p>
       ) : (
-        <ul className="items card picker">
+        <ul className="items picker">
           {shown.map((app) => (
             <li key={app.exe}>
               <label className="item-row">
-                <Avatar name={app.name} />
                 <span className="item-name">{app.name}</span>
                 {app.tag ? (
                   <span className="faint">{isBlockedTag(app.tag) ? "Đang canh" : "Đã gán tag"}</span>

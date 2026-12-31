@@ -1,7 +1,7 @@
 // The agent's main window: five sections like the phone (Đập, Canh giữ, Tập trung, Thống kê, Tôi).
 import { useEffect, useState } from "react";
 import { api, onEvent } from "../api";
-import { Icon } from "../components/Icon";
+import { Gauge } from "../components/Gauge";
 import { useLookSync } from "../lib/motion";
 import { Onboarding } from "../onboarding/Onboarding";
 import { Layers } from "../lib/anim";
@@ -17,7 +17,7 @@ export function MainApp() {
   const [at, setAt] = useState<Location>(() => locate(window.location.hash));
   const [tick, setTick] = useState(0);
   const [firstRun, setFirstRun] = useState(false);
-  const [status, setStatus] = useState<{ on: boolean; level: number; text: string } | null>(null);
+  const [status, setStatus] = useState<{ on: boolean; used: number; budget: number } | null>(null);
   useLookSync();
 
   useEffect(() => {
@@ -64,11 +64,7 @@ export function MainApp() {
   useEffect(() => {
     void api.overview().then((o) => {
       const { usedMinutes, budgetMinutes } = o.budget;
-      setStatus({
-        on: o.protectionEnabled,
-        level: budgetMinutes > 0 ? usedMinutes / budgetMinutes : 0.3,
-        text: budgetMinutes > 0 ? `${Math.round(usedMinutes)} / ${budgetMinutes} phút` : `${Math.round(usedMinutes)} phút giải trí`,
-      });
+      setStatus({ on: o.protectionEnabled, used: Math.round(usedMinutes), budget: budgetMinutes });
       if (o.onboarded === false) setFirstRun(true);
     });
   }, [tick]);
@@ -90,28 +86,25 @@ export function MainApp() {
     <NavContext.Provider value={setAt}>
       <RefreshContext.Provider value={tick}>
         <div className="shell">
-          <nav className="sidebar" aria-label="Mục">
+          <nav className={`sidebar${status && status.budget > 0 && status.used >= status.budget ? " over" : ""}`} aria-label="Mục">
+            {status && <Gauge used={status.used} budget={status.budget} />}
             <div className="brand">
-              <img src="/icon.png" alt="" width={34} height={34} />
+              <img src="/icon.png" alt="" width={30} height={30} />
               <span>DopaDam</span>
             </div>
             <div className="nav">
               <span className="nav-thumb" style={{ transform: `translateY(${TABS.findIndex((t) => t.tab === at.tab) * 100}%)` }} aria-hidden="true" />
               {TABS.map((t) => (
-              <button key={t.tab} className="nav-item" aria-current={at.tab === t.tab ? "page" : undefined} onClick={() => setAt(t.home)}>
-                <Icon name={t.tab} />
-                {t.label}
-              </button>
+                <button key={t.tab} className="nav-item" aria-current={at.tab === t.tab ? "page" : undefined} onClick={() => setAt(t.home)}>
+                  {t.label}
+                </button>
               ))}
             </div>
             {status && (
-              <div className={`tank${status.level >= 1 ? " over" : ""}`}>
-                <div className="tank-water" aria-hidden="true" style={{ transform: `translateY(${(1 - Math.max(0.06, Math.min(1, status.level))) * 100}%)` }} />
-                <span className="tank-state">
-                  <span className={`dot${status.on ? " on" : ""}`} />
-                  {status.on ? "Đập đang canh" : "Bảo vệ đang tắt"}
-                </span>
-                <strong>{status.text}</strong>
+              <div className="sidebar-foot">
+                {!status.on && <span className="off">Bảo vệ đang tắt</span>}
+                <strong>{status.budget > 0 ? `${status.used} / ${status.budget} phút` : `${status.used} phút`}</strong>
+                giải trí hôm nay
               </div>
             )}
           </nav>

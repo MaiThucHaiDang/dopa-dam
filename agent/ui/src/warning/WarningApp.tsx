@@ -114,7 +114,7 @@ function Warning({ ctx }: { ctx: WarningContext }) {
     <main className="warning-inner">
       <div className="plaque">
       <p className="muted" style={{ margin: 0 }}>
-        Lần thứ {ctx.countThisHour} trong 60 phút qua · nút Vào khóa {ctx.lockSeconds} giây
+        Lần thứ {ctx.countThisHour} trong 60 phút qua, nút Vào khóa {ctx.lockSeconds} giây
       </p>
       {step === "choice" ? (
         <section style={{ display: "grid", gap: "var(--dd-space-lg)" }}>
@@ -227,7 +227,7 @@ function Warning({ ctx }: { ctx: WarningContext }) {
         </span>
         {ctx.study.active && ctx.study.endsAt !== null && (
           <span className="chip">
-            Đang học: {ctx.study.label} · còn {minutesUntil(ctx.study.endsAt)} phút
+            Đang học: {ctx.study.label}, còn {minutesUntil(ctx.study.endsAt)} phút
           </span>
         )}
       </footer>

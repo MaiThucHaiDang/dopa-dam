@@ -10,14 +10,16 @@ const scene = mountScene(byId<HTMLCanvasElement>("scene"), { level: 0, energy: 0
 
 async function main(): Promise<void> {
   const v = await sendRequest<PopupView>({ type: "popup:get" });
-  byId("protection").textContent = v.protectionEnabled ? "Bảo vệ đang bật" : "Bảo vệ đang TẮT";
+  byId("protection").textContent = v.protectionEnabled ? "" : "Bảo vệ đang tắt";
+  show(byId("protection"), !v.protectionEnabled);
   byId("warnings").textContent = String(v.warningsToday);
   byId("exits").textContent = String(v.exitsToday);
   const used = Math.round(v.budget.usedMinutes);
-  byId("budget").textContent = v.budget.budgetMinutes > 0 ? `${used} / ${v.budget.budgetMinutes} phút` : `${used} phút`;
+  byId("budget").textContent = String(used);
+  byId("budget-note").textContent = v.budget.budgetMinutes > 0 ? `trong ${v.budget.budgetMinutes} phút hôm nay` : "phút giải trí hôm nay";
   const studying = v.study.active && v.study.endsAt !== null;
   if (studying) {
-    byId("study").textContent = `Đang học: ${v.study.label} · còn ${minutesUntil(v.study.endsAt!)} phút`;
+    byId("study").textContent = `Đang học: ${v.study.label}, còn ${minutesUntil(v.study.endsAt!)} phút`;
   }
   show(byId("study"), studying);
   show(byId("study-start"), !studying);
@@ -31,7 +33,7 @@ async function main(): Promise<void> {
     byId("rank").textContent = v.dam.rank;
     byId("streak").textContent = `${v.dam.streak} ngày`;
   }
-  byId("agent").textContent = v.agent.connected ? "Đã nối với agent trên máy" : "Chạy riêng (chưa nối agent)";
+  byId("agent").textContent = v.agent.connected ? "Đã nối với DopaDam trên máy" : "Chạy riêng trong trình duyệt";
 }
 
 let visitClock: ReturnType<typeof setInterval> | undefined;

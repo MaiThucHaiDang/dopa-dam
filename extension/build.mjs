@@ -38,6 +38,8 @@ for (const file of ["warning.html", "options.html", "popup.html", "timeup.html",
   cpSync(join(root, "src/pages", file), join(dist, file));
 }
 for (const file of ["tokens.css", "base.css", "dam/dam.css"]) cpSync(join(root, "src/ui", file), join(dist, basename(file)));
+cpSync(join(root, "src/ui/fonts/fonts.css"), join(dist, "fonts.css"));
+cpSync(join(root, "src/ui/fonts"), join(dist, "fonts"), { recursive: true, filter: (path) => !path.endsWith(".css") });
 cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 
 const manifest = JSON.parse(readFileSync(join(root, "src/manifest.json"), "utf8"));

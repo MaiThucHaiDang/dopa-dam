@@ -6,7 +6,7 @@ body {
 .screen {
   position: relative;
   min-height: 100vh;
-  max-width: 640px;
+  max-width: 700px;
   margin: 0 auto;
   padding: 18vh var(--dd-space-md) var(--dd-space-xl);
 }
@@ -27,8 +27,8 @@ section {
 }
 
 .question {
-  font-size: var(--dd-font-hero);
-  letter-spacing: -0.01em;
+  font-size: 50px;
+  line-height: 1.08;
   overflow-wrap: anywhere;
 }
 
@@ -55,10 +55,11 @@ section {
 }
 
 .exit {
-  font-size: var(--dd-font-title);
-  min-width: min(340px, 100%);
-  padding: 20px 56px;
-  border-radius: var(--dd-radius-lg);
+  font-family: var(--dd-display);
+  font-size: 32px;
+  line-height: 1.1;
+  min-width: min(300px, 100%);
+  padding: 16px 48px 18px;
 }
 
 .enter-area {
@@ -110,7 +111,9 @@ section {
 
 .clock {
   margin: 0;
-  font-size: 72px;
+  font-family: var(--dd-display);
+  font-size: 96px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -131,7 +134,7 @@ section {
     padding: var(--dd-space-lg) var(--dd-space-md);
   }
   .question {
-    font-size: var(--dd-font-title);
+    font-size: 36px;
   }
   .exit {
     width: 100%;
@@ -172,4 +175,8 @@ section {
 
 .guard.leaving {
   opacity: 0;
+}
+
+.plaque select {
+  background: var(--field);
 }

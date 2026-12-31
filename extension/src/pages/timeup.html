@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DopaDam · Hết giờ</title>
     <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="dam.css" />
@@ -21,40 +22,39 @@
         padding: var(--dd-space-lg) var(--dd-space-md);
       }
       .plaque {
-        width: min(480px, 100%);
-        justify-items: center;
-        text-align: center;
-        padding: var(--dd-space-lg);
+        width: min(560px, 100%);
+        gap: 12px;
+        padding: 32px 40px 28px;
         animation: surface var(--dur-slow) var(--ease-out) 0.3s backwards;
       }
       .plaque p {
         margin: 0;
       }
       #beaver {
-        width: 84px;
-        height: 84px;
+        position: absolute;
+        right: 28px;
+        top: -52px;
+        width: 104px;
+        height: 104px;
       }
       h1 {
-        font-size: var(--dd-font-title);
+        font-size: 30px;
         overflow-wrap: anywhere;
       }
       h1 strong {
         display: block;
-        font-size: 48px;
-        line-height: 1.15;
-        color: var(--dd-accent);
-        transform: rotate(-3deg);
+        font-size: 76px;
+        line-height: 1.12;
+        font-weight: 600;
       }
       #line {
-        font-size: var(--dd-font-large);
+        font-size: 18px;
       }
       .level {
         width: 100%;
-        height: 14px;
-        border-radius: 999px;
+        height: 10px;
         overflow: hidden;
-        background: var(--dd-bg);
-        border: 1px solid var(--dd-stone);
+        background: var(--dd-surface-raised);
       }
       .level i {
         display: block;
@@ -68,11 +68,18 @@
       .level.over i {
         background: var(--dd-danger);
       }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 24px;
+        margin-top: 6px;
+      }
       #leave {
-        width: 100%;
-        font-size: var(--dd-font-title);
-        padding: 16px;
-        margin-top: var(--dd-space-sm);
+        font-family: var(--dd-display);
+        font-size: 28px;
+        line-height: 1.1;
+        padding: 12px 36px 14px;
       }
       .calm .plaque {
         animation-name: dd-fade;
@@ -105,8 +112,10 @@
         <p id="line" class="muted">&nbsp;</p>
         <div class="level" id="level"><i></i></div>
         <p id="used" class="faint">&nbsp;</p>
-        <button id="leave" class="btn-primary" type="button" autofocus>Lên bờ</button>
-        <button id="study" class="btn-link" type="button">Tập trung 25 phút</button>
+        <div class="actions">
+          <button id="leave" class="btn-primary" type="button" autofocus>Lên bờ</button>
+          <button id="study" class="btn-link" type="button">Tập trung 25 phút</button>
+        </div>
         <p id="error" class="notice hidden" role="alert"></p>
       </div>
     </main>

@@ -280,7 +280,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       "nav",
       { class: "tabbar", "aria-label": "Mục" },
       TABS.map((t) =>
-        el("a", { href: TAB_HASH[t.tab], "aria-current": t.tab === tab ? "page" : undefined, "data-tab": t.tab }, [icon(t.tab), el("span", { text: t.label })]),
+        el("a", { href: TAB_HASH[t.tab], "aria-current": t.tab === tab ? "page" : undefined, "data-tab": t.tab }, [el("span", { text: t.label })]),
       ),
     );
     const fields = (within: ParentNode, id: string) => [...within.querySelectorAll<HTMLInputElement>(`form[id="${id}"] input`)];
@@ -320,18 +320,18 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       el("section", { class: `hero${android ? "" : " tall"}` }, [
         sceneCanvas,
         el("div", { class: "hero-status" }, [
-          el("p", { class: "hero-brand", text: "DopaDam" }),
           el("h1", { id: "today-status" }, [
-            "Hôm nay ",
+            el("span", { class: "sr-only", text: "Hôm nay " }),
             el("strong", { text: String(used) }),
             budget.budgetMinutes > 0 ? ` / ${budget.budgetMinutes} phút` : " phút",
+            el("span", { "aria-hidden": "true", text: " hôm nay" }),
           ]),
           el("p", { id: "water-comment", text: waterComment(level) }),
         ]),
       ]),
       el("div", { class: "figures" }, [
-        figure("energy-today", "bolt", `${kwh} kWh`, "điện hôm nay", damLevel(total).name),
-        figure("streak", "shield", `${streak} ngày`, "giữ đập liên tiếp", streak ? "Đang giữ tốt" : "Bắt đầu lại nào"),
+        figure("energy-today", "power", `${kwh} kWh`, "điện hôm nay", damLevel(total).name),
+        figure("streak", null, `${streak} ngày`, "giữ đập liên tiếp", streak ? "Đang giữ tốt" : "Bắt đầu lại nào"),
       ]),
       running.length
         ? el(
@@ -344,9 +344,8 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     ];
   }
 
-  function figure(id: string, name: "bolt" | "shield", value: string, label: string, note: string): HTMLElement {
-    return el("div", { class: `figure figure-${name}`, id }, [
-      icon(name),
+  function figure(id: string, tone: "power" | null, value: string, label: string, note: string): HTMLElement {
+    return el("div", { class: `figure${tone ? ` figure-${tone}` : ""}`, id }, [
       el("strong", { text: value }),
       el("span", { class: "muted", text: label }),
       el("span", { class: "faint", text: note }),
@@ -364,7 +363,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
           const running = state.allowWindows.find((w) => w.object === a.name && w.expiresAt > now);
           return el("a", { class: `gate-app${running ? " open" : ""}`, href: running ? openHref(a) : warnHash(a.name), "data-app": a.name }, [
             el("strong", { text: a.name }),
-            el("span", { class: "faint", text: running ? `mở được đến ${timeOf(running.expiresAt)}` : "hỏi trước khi mở" }),
+            running ? el("span", { text: `mở được đến ${timeOf(running.expiresAt)}` }) : null,
           ]);
         }),
       ),
@@ -501,7 +500,6 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
       (Object.keys(ME_TITLES) as MePage[]).map((page) =>
         el("li", {}, [
           el("a", { href: `${TAB_HASH.me}/${page}`, "data-page": page }, [
-            icon(page),
             el("span", {}, [el("strong", { text: ME_TITLES[page].title }), el("span", { class: "faint", text: ME_TITLES[page].note })]),
             icon("next"),
           ]),
@@ -586,7 +584,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
               return el("li", {}, [
                 el("span", {}, [
                   el("strong", { text: name }),
-                  win ? el("span", { class: "faint", text: ` · đã cho vào đến ${timeOf(win.expiresAt)}` }) : null,
+                  win ? el("span", { class: "faint", text: `, đã cho vào đến ${timeOf(win.expiresAt)}` }) : null,
                 ]),
                 el("span", { class: "faint", text: `${c.total} lần (hôm nay ${c.today})` }),
               ]);
@@ -696,7 +694,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
         rules.length
           ? rules.map((rule: StudyRule) =>
               el("li", {}, [
-                el("span", {}, [el("strong", { text: `${formatStudyDays(rule.days)} · ${rule.start}–${rule.end}` }), rule.label ? ` · ${rule.label}` : ""]),
+                el("span", {}, [el("strong", { text: `${formatStudyDays(rule.days)}, ${rule.start}–${rule.end}` }), rule.label ? ` ${rule.label}` : ""]),
                 el("button", {
                   class: "btn-quiet small-btn",
                   type: "button",
@@ -850,7 +848,7 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     const budget = el("input", { id: "budget-input", type: "number", inputmode: "numeric", min: "0", max: "1440", value: String(s.budgetMinutes), disabled: locked });
     const normal = el("input", { id: "options-normal", type: "text", inputmode: "numeric", value: s.allowOptionsNormal.join(", "), disabled: locked });
     const restricted = el("input", { id: "options-restricted", type: "text", inputmode: "numeric", value: s.allowOptionsRestricted.join(", "), disabled: locked });
-    const names = ["Cấp 0 · lần đầu trong giờ", "Cấp 1 · lần 2–3", "Cấp 2 · từ lần 4", "Cấp 3 · đang học hoặc vượt ngân sách"];
+    const names = ["Cấp 0, lần đầu trong giờ", "Cấp 1, lần 2–3", "Cấp 2, từ lần 4", "Cấp 3, đang học hoặc vượt ngân sách"];
     return el("section", { class: "card", id: "friction" }, [
       el("h2", { text: "Mức cản trở" }),
       el("p", { class: "muted", text: "Số giây khóa nút Vào ở mỗi cấp, ngân sách mỗi ngày và các lựa chọn số phút. Tăng thì áp dụng ngay, giảm thì cần xác nhận." }),

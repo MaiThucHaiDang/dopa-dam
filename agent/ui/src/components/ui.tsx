@@ -1,6 +1,6 @@
 // Small building blocks of the main window.
 import type { CSSProperties, ReactNode } from "react";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
 
 export function PageHead({ title, sub, onBack, children }: { title: string; sub?: ReactNode; onBack?: () => void; children?: ReactNode }) {
   return (
@@ -54,28 +54,14 @@ export function Switch({ title, detail, checked, disabled, onChange }: { title: 
   );
 }
 
-export function MenuRow({ icon, title, detail, warn, onClick }: { icon: IconName; title: string; detail: string; warn?: boolean; onClick: () => void }) {
+export function MenuRow({ title, detail, warn, onClick }: { title: string; detail: string; warn?: boolean; onClick: () => void }) {
   return (
     <button className="menu-row" onClick={onClick}>
-      <span className="menu-icon">
-        <Icon name={icon} />
-      </span>
       <span className="menu-text">
         <strong>{title}</strong>
         <span className={warn ? "warn" : "muted"}>{detail}</span>
       </span>
       <Icon name="next" />
     </button>
-  );
-}
-
-/** A program or site, by the first letter of its name. */
-export function Avatar({ name }: { name: string }) {
-  let hue = 0;
-  for (const c of name) hue = (hue * 31 + c.charCodeAt(0)) % 360;
-  return (
-    <span className="avatar" style={{ background: `hsl(${180 + (hue % 90)} 45% 24%)` }} aria-hidden="true">
-      {name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
   );
 }

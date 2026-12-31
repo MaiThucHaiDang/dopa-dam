@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { TAGS, TAG_LABELS, describeAllowEntry, normalizeDomainInput, parseAllowUrl, type Tag } from "@core";
 import { api, type SitesView } from "../api";
 import { ErrorBanner, useSubmit } from "../components/Confirm";
-import { Avatar } from "../components/ui";
 import { FlipList } from "../lib/anim";
 import { useRefresh } from "./context";
 
@@ -68,7 +67,6 @@ export function SitesPage() {
         <FlipList className="items" items={view?.domainRules ?? []} keyOf={(r) => r.pattern}>
           {(r) => (
             <div className="item-row">
-              <Avatar name={r.pattern} />
               <span className="item-name">{r.pattern}</span>
               <select value={r.tag} aria-label={`Tag của ${r.pattern}`} onChange={(e) => setSite(r.pattern, e.target.value as Tag)}>
                 {TAGS.map((t) => (

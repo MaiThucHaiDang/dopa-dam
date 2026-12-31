@@ -21,33 +21,57 @@
   height: 46%;
 }
 
-/* A plaque of dressed stone bolted onto the wall. */
+/* An enamel sign screwed onto the wall: dark lettering on bone. Everything on it takes these colours. */
 .plaque {
+  --dd-bg: #f4eddb;
+  --dd-surface: #f4eddb;
+  --dd-surface-raised: #e6dec8;
+  --dd-border: #c6bea6;
+  --dd-text: #14322b;
+  --dd-text-muted: #45584e;
+  --dd-text-faint: #55665b;
+  --dd-accent: #0d6352;
+  --dd-accent-text: #f4eddb;
+  --dd-accent-soft: #bfe0cd;
+  --dd-danger: #a13c1d;
+  --dd-danger-soft: #f3cdb9;
+  --field: #fbf7ec;
+  --line: var(--dd-border);
+  color-scheme: light;
   position: relative;
   display: grid;
   gap: var(--dd-space-md);
   padding: var(--dd-space-lg) var(--dd-space-md);
-  background: color-mix(in srgb, var(--dd-surface) 96%, transparent);
-  border: 2px solid var(--dd-stone);
-  border-top-color: var(--dd-stone-light);
-  border-bottom-color: var(--dd-stone-dark);
-  border-radius: var(--dd-radius-md);
+  color: var(--dd-text);
+  background: var(--dd-bg);
+  border-radius: 6px;
+  /* The edge of the plate, and the shadow it throws on the stone. */
   box-shadow:
-    0 0 0 5px var(--dd-stone-dark),
-    0 18px 40px rgb(0 0 0 / 0.55);
+    inset 0 0 0 1px #fffaf0,
+    0 3px 0 #a39c85,
+    0 12px 0 -4px rgb(15 43 38 / 0.35);
 }
 
 .plaque::before {
   content: "";
   position: absolute;
-  inset: 7px;
+  inset: 8px;
   pointer-events: none;
-  /* Four rivets. */
+  /* Four screws. */
   background:
-    radial-gradient(circle 3.5px at 4px 4px, var(--dd-stone-light) 90%, transparent) 0 0,
-    radial-gradient(circle 3.5px at calc(100% - 4px) 4px, var(--dd-stone-light) 90%, transparent) 0 0,
-    radial-gradient(circle 3.5px at 4px calc(100% - 4px), var(--dd-stone-light) 90%, transparent) 0 0,
-    radial-gradient(circle 3.5px at calc(100% - 4px) calc(100% - 4px), var(--dd-stone-light) 90%, transparent) 0 0;
+    radial-gradient(circle 4px at 5px 5px, #8b8a7b 88%, transparent) 0 0,
+    radial-gradient(circle 4px at calc(100% - 5px) 5px, #8b8a7b 88%, transparent) 0 0,
+    radial-gradient(circle 4px at 5px calc(100% - 5px), #8b8a7b 88%, transparent) 0 0,
+    radial-gradient(circle 4px at calc(100% - 5px) calc(100% - 5px), #8b8a7b 88%, transparent) 0 0;
+}
+
+.plaque .btn-primary:hover:not(:disabled) {
+  background: #1d4339;
+}
+
+.plaque .btn-secondary {
+  background: transparent;
+  border-color: var(--dd-text-faint);
 }
 
 .screen.leaving .plaque,
@@ -74,7 +98,6 @@
   margin: 0;
   color: var(--dd-accent);
   font-size: var(--dd-font-base);
-  letter-spacing: 0.04em;
 }
 
 .question.danger {
