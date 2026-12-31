@@ -155,7 +155,7 @@ private struct DamCanvas: View, Animatable {
         }
         // Seen through the water below the surface.
         if h > top + 4 {
-            context.fill(box(bx - 1, top + 4, board + 2, h - top), with: .color(Theme.C.waterDeep.mix(Theme.C.silt, red).alpha(0.72)))
+            context.fill(box(bx - 1, top + 4, board + 2, h - top - 4), with: .color(Theme.C.waterDeep.mix(Theme.C.silt, red).alpha(0.72)))
         }
 
         // Over the budget the lake runs over the crest.

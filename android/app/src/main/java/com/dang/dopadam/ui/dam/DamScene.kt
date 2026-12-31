@@ -147,7 +147,7 @@ private fun DrawScope.scene(level: Float, power: Float, spinning: Boolean, mood:
         drawRect(if (i < 5) Tokens.Silt else Tokens.Bg, Offset(bx + board - mark, y), Size(mark, (low - full) / 40f))
     }
     // Seen through the water below the surface.
-    if (h > top + 4 * unit) drawRect(lerp(Tokens.WaterDeep, Tokens.Silt, red).copy(alpha = 0.72f), Offset(bx - unit, top + 4 * unit), Size(board + 2 * unit, h - top))
+    if (h > top + 4 * unit) drawRect(lerp(Tokens.WaterDeep, Tokens.Silt, red).copy(alpha = 0.72f), Offset(bx - unit, top + 4 * unit), Size(board + 2 * unit, h - top - 4 * unit))
 
     // Over the budget the lake runs over the crest.
     if (level > 1f) {
