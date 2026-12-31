@@ -271,7 +271,7 @@ try {
     // A first start opens the introduction; skipping it leads to the five sections.
     await shows("Xây đập chắn dòng dopamine");
     await cdpEvaluate(ui.webSocketDebuggerUrl, "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Bỏ qua').click()");
-    await shows("Đập đang canh");
+    await shows("giải trí hôm nay");
     await shows("Canh giữ");
     const platform = await cdpEvaluate(ui.webSocketDebuggerUrl, "window.__TAURI_INTERNALS__.invoke('get_platform')");
     console.log(`        get_platform: ${JSON.stringify(platform)}`);

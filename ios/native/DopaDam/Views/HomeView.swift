@@ -68,6 +68,9 @@ struct HomeView: View {
                     Text(dam.budgetMinutes > 0 ? "trong \(dam.budgetMinutes) phút hôm nay" : "phút hôm nay")
                         .font(Theme.fixedFont(23, .semibold))
                         .foregroundColor(Theme.text)
+                        // Stays clear of the staff gauge.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 128, alignment: .leading)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(dam.budgetMinutes > 0 ? "Hôm nay \(dam.usedMinutes) / \(dam.budgetMinutes) phút" : "Hôm nay \(dam.usedMinutes) phút")
@@ -76,7 +79,7 @@ struct HomeView: View {
                     .font(Theme.fixedFont(14, .regular))
                     .foregroundColor(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 170, alignment: .leading)
+                    .frame(maxWidth: 128, alignment: .leading)
             }
             .padding(.horizontal, Theme.Space.md + 2)
             .padding(.top, top + 8)
