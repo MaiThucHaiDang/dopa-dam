@@ -44,8 +44,8 @@ targets:
       base:
         PRODUCT_NAME: DopaDam
         PRODUCT_BUNDLE_IDENTIFIER: com.dang.dopadam
-        MARKETING_VERSION: "2.1"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "2.2"
+        CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
@@ -83,8 +83,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dang.dopadam.widgets
-        MARKETING_VERSION: "2.1"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "2.2"
+        CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
 

@@ -1,5 +1,15 @@
 DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó không cấm, chỉ chen vào một nhịp để bạn kịp nghĩ.
 
+## Mới trong 2.2
+
+**Giao diện mới trên mọi nền tảng.** Cách dùng, dữ liệu và cách chặn không đổi. Cài đè lên bản cũ.
+
+- **Màu có nghĩa:** xanh ngọc là nước, vàng là điện, trắng ngà là thứ để bấm. Quá ngân sách thì nước chuyển đỏ phù sa.
+- **Thước đo mực nước:** trên máy tính, cả thanh bên là hồ chứa, nước dâng theo số phút giải trí hôm nay, vạch đỏ là ngân sách. Trên điện thoại, thước dựng ngay trong cảnh đập.
+- **Bảng hỏi trên tường** thành biển tráng men, chữ to và rõ hơn.
+- **Gọn hơn:** bỏ thẻ, bóng đổ và nhãn thừa. Lúc bình thường app không báo gì, chỉ lên tiếng khi có gì cần làm.
+- Biểu tượng app và widget cũng vẽ lại.
+
 ## Mới trong 2.1.2
 
 - **Đăng nhập đã mở.** Vào **Tôi → Tài khoản và đồng bộ**, đăng nhập bằng Google hoặc email để điện thoại Android và máy tính dùng chung tag, cài đặt, giờ học và thống kê. Đang dùng 2.1.1 thì mục này cũng tự hiện, không cần cài lại. Máy chủ lưu gì: [Quyền riêng tư](https://maithuchaidang.github.io/dopa-dam/privacy.html).
