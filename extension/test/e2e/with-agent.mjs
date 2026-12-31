@@ -366,7 +366,7 @@ try {
   await test("popup and options say the agent is connected; risk hours are viewed in the agent's app", async () => {
     const popup = await context.newPage();
     await popup.goto(`${EXT}/popup.html`);
-    await popup.waitForFunction(() => document.querySelector("#agent")?.textContent === "Đã nối với agent trên máy", null, { timeout: 5000 });
+    await popup.waitForFunction(() => document.querySelector("#agent")?.textContent === "Đã nối với DopaDam trên máy", null, { timeout: 5000 });
     assert.equal(await popup.locator("#progress").isHidden(), true, "the weekly progress card must not show when the agent is connected");
     await popup.close();
     const options = await context.newPage();

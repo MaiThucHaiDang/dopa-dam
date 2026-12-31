@@ -78,8 +78,8 @@ function ProgressCard({ p }: { p: WeeklyProgress }) {
             <th>
               <span className="sr-only">Chỉ số</span>
             </th>
-            <th>7 ngày qua</th>
-            <th>7 ngày trước đó</th>
+            <th>Tuần này</th>
+            <th>Tuần trước</th>
           </tr>
         </thead>
         <tbody>
