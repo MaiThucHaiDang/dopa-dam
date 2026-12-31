@@ -1,5 +1,16 @@
 package com.dang.dopadam
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import com.dang.dopadam.ui.PageMotion
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -32,10 +43,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -47,7 +54,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +68,6 @@ import com.dang.dopadam.ui.AccountPage
 import com.dang.dopadam.ui.AccountSection
 import com.dang.dopadam.ui.BadgesScreen
 import com.dang.dopadam.ui.ConfirmWeakeningDialog
-import com.dang.dopadam.ui.DamIcons
 import com.dang.dopadam.ui.DataScreen
 import com.dang.dopadam.ui.EffectsScreen
 import com.dang.dopadam.ui.FocusScreen
@@ -82,14 +87,14 @@ import com.dang.dopadam.ui.theme.DopaTheme
 import com.dang.dopadam.ui.theme.Tokens
 import kotlinx.coroutines.launch
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, val label: String)
 
 private val TABS = listOf(
-    Tab(MainActivity.ROUTE_OVERVIEW, "Đập", DamIcons.Dam),
-    Tab(MainActivity.ROUTE_APPS, "Canh giữ", DamIcons.Wall),
-    Tab(MainActivity.ROUTE_STUDY, "Tập trung", DamIcons.Turbine),
-    Tab(MainActivity.ROUTE_STATS, "Thống kê", DamIcons.Chart),
-    Tab(MainActivity.ROUTE_SETTINGS, "Tôi", DamIcons.Person),
+    Tab(MainActivity.ROUTE_OVERVIEW, "Đập"),
+    Tab(MainActivity.ROUTE_APPS, "Canh giữ"),
+    Tab(MainActivity.ROUTE_STUDY, "Tập trung"),
+    Tab(MainActivity.ROUTE_STATS, "Thống kê"),
+    Tab(MainActivity.ROUTE_SETTINGS, "Tôi"),
 )
 
 /** The tab a page opened from it belongs to, so the bar keeps showing where the user is. */
@@ -247,20 +252,21 @@ private fun App(vm: MainViewModel, requestedRoute: String?, onRouteHandled: () -
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar(containerColor = Tokens.Surface) {
+            Row(Modifier.fillMaxWidth().background(Color(0xFF0B211D)).navigationBarsPadding().height(56.dp).selectableGroup()) {
                 for (tab in TABS) {
                     val selected = tabOf(current) == tab.route
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { nav.goTab(tab.route) },
-                        icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    // The tab you are on: an enamel plate.
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().background(if (selected) Tokens.Text else Color.Transparent)
+                            .selectable(selected = selected, role = Role.Tab) { nav.goTab(tab.route) },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         // Five labels share the width: their size does not follow the phone's text size.
-                        label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = with(LocalDensity.current) { 11.5.dp.toSp() }) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Tokens.Accent, selectedTextColor = Tokens.Text, indicatorColor = Tokens.AccentSoft,
-                            unselectedIconColor = Tokens.TextMuted, unselectedTextColor = Tokens.TextMuted,
-                        ),
-                    )
+                        Text(
+                            tab.label, maxLines = 1, softWrap = false, color = if (selected) Tokens.Bg else Tokens.Text,
+                            style = MaterialTheme.typography.titleMedium, fontSize = with(LocalDensity.current) { 18.dp.toSp() },
+                        )
+                    }
                 }
             }
         },

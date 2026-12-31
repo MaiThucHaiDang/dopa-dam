@@ -63,8 +63,8 @@ struct WallStage: View {
         var lake = context
         lake.opacity = solid
         lake.fill(box(0, 0, w, h), with: .linearGradient(Gradient(stops: [
-            .init(color: Color(hex: 0x06121C), location: 0), .init(color: Color(hex: 0x0D3346), location: wallCrest),
-            .init(color: Color(hex: 0x08202C), location: 1),
+            .init(color: Theme.bg, location: 0), .init(color: Theme.waterDeep, location: wallCrest),
+            .init(color: Theme.bg, location: 1),
         ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
         if opening == nil || open < 0.5 {
             let swell = sin(t * .pi / 4 - .pi / 2) * 9 * breath

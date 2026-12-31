@@ -24,7 +24,7 @@ import kotlin.math.sin
 
 /** A wheel of [blades] curved blades around a hub; [angle] in degrees. */
 fun DrawScope.drawTurbine(center: Offset, radius: Float, angle: Float, blades: Int = 9, metal: Color = Tokens.StoneLight, glow: Color = Tokens.Accent) {
-    drawCircle(Brush.radialGradient(listOf(lerp(Tokens.WaterDeep, glow, 0.25f), Tokens.Surface), center, radius), radius, center)
+    drawCircle(Color(0xFF0B211D), radius, center)
     val blade = Path().apply {
         moveTo(center.x, center.y - radius * 0.2f)
         cubicTo(
@@ -41,7 +41,7 @@ fun DrawScope.drawTurbine(center: Offset, radius: Float, angle: Float, blades: I
     }
     repeat(blades) { i ->
         rotate(angle + i * 360f / blades, center) {
-            drawPath(blade, Brush.linearGradient(listOf(Tokens.Foam, metal, Tokens.StoneDark), Offset(center.x, center.y - radius), Offset(center.x + radius * 0.3f, center.y)))
+            drawPath(blade, metal)
         }
     }
     drawCircle(Tokens.StoneDark, radius * 0.27f, center)
@@ -51,7 +51,7 @@ fun DrawScope.drawTurbine(center: Offset, radius: Float, angle: Float, blades: I
 }
 
 /**
- * The focus dial: progress runs around the wheel like water in the casing. [spin] turns per second.
+ * The focus dial: progress runs around the wheel, mark by mark. [spin] turns per second.
  */
 @Composable
 fun TurbineDial(progress: Float, spin: Float, modifier: Modifier = Modifier, ring: Color = Tokens.Accent) {
@@ -60,18 +60,18 @@ fun TurbineDial(progress: Float, spin: Float, modifier: Modifier = Modifier, rin
     Canvas(modifier.aspectRatio(1f)) {
         val unit = 1.dp.toPx()
         val r = size.minDimension / 2
-        val stroke = 13 * unit
-        val inset = stroke / 2 + 3 * unit
-        drawArc(Tokens.SurfaceRaised, 0f, 360f, false, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), style = Stroke(stroke))
-        if (progress > 0f) {
-            drawArc(
-                Brush.sweepGradient(0f to lerp(Tokens.WaterDeep, ring, 0.6f), 0.75f to ring, 1f to Tokens.Foam, center = center),
-                -90f, 360f * clamp01(progress), false, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset),
-                style = Stroke(stroke, cap = StrokeCap.Round),
+        val stroke = 10 * unit
+        // Sixty marks around the casing, as on a control room gauge.
+        for (i in 0 until 60) {
+            val a = (-90 + i * 6) * PI.toFloat() / 180
+            val from = r - stroke
+            val done = i / 60f < clamp01(progress)
+            drawLine(
+                if (done) ring else if (i % 5 == 0) Tokens.Stone else Tokens.Border,
+                Offset(center.x + cos(a) * from, center.y + sin(a) * from), Offset(center.x + cos(a) * r, center.y + sin(a) * r),
+                (if (i % 5 == 0) 3.5f else 2f) * unit,
             )
-            val a = (-90 + 360 * clamp01(progress)) * PI.toFloat() / 180
-            drawCircle(Tokens.Foam, stroke * 0.34f, Offset(center.x + cos(a) * (r - inset), center.y + sin(a) * (r - inset)))
         }
-        drawTurbine(center, r - stroke - 14 * unit, seconds * 360f * spin, glow = ring)
+        drawTurbine(center, r - stroke - 12 * unit, seconds * 360f * spin, glow = ring)
     }
 }

@@ -104,7 +104,7 @@ private fun DrawScope.stage(art: WallArt?, t: Float, fall: Float, opening: Openi
     if (solid <= 0f) return
 
     // The lake behind the wall. It rises and falls with the breath.
-    drawRect(Brush.verticalGradient(0f to Color(0xFF06121C), CREST to Color(0xFF0D3346), 1f to Color(0xFF08202C)), alpha = solid)
+    drawRect(Brush.verticalGradient(0f to Tokens.Bg, CREST to Tokens.WaterDeep, 1f to Tokens.Bg), alpha = solid)
     if (opening == null || open < 0.5f) {
         val swell = if (breath) sin(t * PI.toFloat() / 4f - PI.toFloat() / 2) * 9 * unit else 0f
         drawWater(path, 0f, size.width, crest - 26 * unit - swell, size.height, t, unit)

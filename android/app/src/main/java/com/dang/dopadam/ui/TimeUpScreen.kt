@@ -1,6 +1,7 @@
 // After the flood: the time chosen with Vào is over.
 package com.dang.dopadam.ui
 
+import androidx.compose.ui.graphics.lerp
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
@@ -75,14 +75,13 @@ fun TimeUpScreen(info: TimeUp, vm: MainViewModel, onDone: () -> Unit) {
         Canvas(Modifier.fillMaxWidth().weight(1f)) { rebuilding(if (motion) seconds else 99f, stones, path) }
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 18.dp, bottom = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Hết giờ ${info.label}", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-            Text(timeUpLine(info.minutes, (info.at / 1000).toInt()), color = Tokens.TextMuted, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text("Hết giờ ${info.label}", style = MaterialTheme.typography.displaySmall)
+            Text(timeUpLine(info.minutes, (info.at / 1000).toInt()), color = Tokens.TextMuted, style = MaterialTheme.typography.bodyLarge)
             if (dam.budgetMinutes > 0) {
-                LevelBar(dam.level.toFloat(), Modifier.padding(top = 6.dp), color = if (dam.level >= 1) Tokens.Danger else Tokens.Accent)
-                Muted("Hôm nay ${dam.usedMinutes.toInt()} / ${dam.budgetMinutes} phút")
+                LevelBar(dam.level.toFloat(), Modifier.padding(top = 6.dp), color = if (dam.level >= 1) Tokens.SiltLight else Tokens.Accent)
+                Muted("Hôm nay ${dam.usedMinutes.toInt()} trong ${dam.budgetMinutes} phút")
             }
             Box(Modifier.height(4.dp))
             BigButton("Lên bờ") { home() }
@@ -97,7 +96,7 @@ fun TimeUpScreen(info: TimeUp, vm: MainViewModel, onDone: () -> Unit) {
 /** The stones come back and stack up again; the guard lands on top. */
 private fun DrawScope.rebuilding(t: Float, stones: List<Flying>, path: Path) {
     val unit = 1.dp.toPx()
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF06121C), Color(0xFF0F3A4E), Tokens.Bg)))
+    drawRect(Brush.verticalGradient(listOf(Tokens.Bg, lerp(Tokens.WaterDeep, Tokens.Foam, 0.12f), Tokens.Bg)))
     val top = size.height * 0.38f
     val h = size.height * 0.54f
     val w = size.width * 0.74f

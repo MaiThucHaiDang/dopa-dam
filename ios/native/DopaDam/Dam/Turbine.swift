@@ -3,12 +3,10 @@ import SwiftUI
 // The turbine wheel, alone or as the focus dial.
 
 /// A wheel of `blades` curved blades around a hub; `angle` in degrees.
-func drawTurbine(_ context: GraphicsContext, center: CGPoint, radius: Double, angle: Double, blades: Int = 9,
-                 glow: RGB = Theme.C.accent) {
+func drawTurbine(_ context: GraphicsContext, center: CGPoint, radius: Double, angle: Double, blades: Int = 9) {
     let metal = Theme.C.stoneLight
     let disc = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-    context.fill(disc, with: .radialGradient(
-        Gradient(colors: [Theme.C.waterDeep.mix(glow, 0.25).color, Theme.surface]), center: center, startRadius: 0, endRadius: radius))
+    context.fill(disc, with: .color(Color(hex: 0x0B211D)))
     var blade = Path()
     func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: radius * x, y: radius * y) }
     blade.move(to: p(0, -0.2))
@@ -19,8 +17,7 @@ func drawTurbine(_ context: GraphicsContext, center: CGPoint, radius: Double, an
         var c = context
         c.translateBy(x: center.x, y: center.y)
         c.rotate(by: .degrees(angle + Double(i) * 360 / Double(blades)))
-        c.fill(blade, with: .linearGradient(Gradient(colors: [Theme.foam, metal.color, Theme.stoneDark]),
-                                            startPoint: p(0, -1), endPoint: p(0.3, 0)))
+        c.fill(blade, with: .color(metal.color))
     }
     circle(context, center.x, center.y, radius * 0.27, Theme.stoneDark)
     circle(context, center.x, center.y, radius * 0.2, metal.mix(Theme.C.foam, 0.3).color)
@@ -28,7 +25,7 @@ func drawTurbine(_ context: GraphicsContext, center: CGPoint, radius: Double, an
     context.stroke(disc, with: .color(metal.alpha(0.6)), lineWidth: radius * 0.045)
 }
 
-/// The focus dial: progress runs around the wheel like water in the casing. `spin` turns per second. A change of
+/// The focus dial: progress runs around the wheel, mark by mark. `spin` turns per second. A change of
 /// `progress` inside an animation moves from the old value to the new one.
 struct TurbineDial: View, Animatable {
     var progress: Double
@@ -45,26 +42,19 @@ struct TurbineDial: View, Animatable {
             Canvas { context, size in
                 let r = Double(min(size.width, size.height)) / 2
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let stroke = 13.0
-                let inset = stroke / 2 + 3
-                var track = Path()
-                track.addArc(center: center, radius: r - inset, startAngle: .degrees(0), endAngle: .degrees(360), clockwise: false)
-                context.stroke(track, with: .color(Theme.surfaceRaised), lineWidth: stroke)
-                if progress > 0 {
-                    let end = -90 + 360 * clamp01(progress)
-                    var arc = Path()
-                    arc.addArc(center: center, radius: r - inset, startAngle: .degrees(-90), endAngle: .degrees(end), clockwise: false)
-                    let sweep = Gradient(stops: [
-                        .init(color: Theme.C.waterDeep.mix(Theme.C.accent, 0.6).color, location: 0),
-                        .init(color: Theme.accent, location: 0.75),
-                        .init(color: Theme.foam, location: 1),
-                    ])
-                    context.stroke(arc, with: .conicGradient(sweep, center: center, angle: .degrees(-90)),
-                                   style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-                    let a = end * .pi / 180
-                    circle(context, center.x + cos(a) * (r - inset), center.y + sin(a) * (r - inset), stroke * 0.34, Theme.foam)
+                let stroke = 10.0
+                // Sixty marks around the casing, as on a control room gauge.
+                for i in 0..<60 {
+                    let a = Double(i * 6 - 90) * .pi / 180
+                    let done = Double(i) / 60 < clamp01(progress)
+                    let strong = i % 5 == 0
+                    var mark = Path()
+                    mark.move(to: CGPoint(x: center.x + cos(a) * (r - stroke), y: center.y + sin(a) * (r - stroke)))
+                    mark.addLine(to: CGPoint(x: center.x + cos(a) * r, y: center.y + sin(a) * r))
+                    context.stroke(mark, with: .color(done ? Theme.accent : strong ? Theme.stone : Theme.border),
+                                   lineWidth: strong ? 3.5 : 2)
                 }
-                drawTurbine(context, center: center, radius: r - stroke - 14, angle: t * 360 * spin)
+                drawTurbine(context, center: center, radius: r - stroke - 12, angle: t * 360 * spin)
             }
         }
         .aspectRatio(1, contentMode: .fit)

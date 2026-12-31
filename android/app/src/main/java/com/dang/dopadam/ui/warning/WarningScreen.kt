@@ -1,5 +1,10 @@
 package com.dang.dopadam.ui.warning
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import com.dang.dopadam.ui.PlateShape
+import com.dang.dopadam.ui.theme.Enamel
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.heightIn
@@ -55,10 +60,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.dang.dopadam.logic.warningLine
 import com.dang.dopadam.ui.dam.Mood
@@ -97,20 +99,25 @@ const val RISK_RAISED_LINE = "Đây là khung giờ bạn hay mở giải trí n
 
 private enum class Step { CHOICE, GATE, ALTERNATIVE }
 
-private val Slab = RoundedCornerShape(24.dp)
+private val Slab = RoundedCornerShape(6.dp)
 
-/** A smooth slab set into the wall: dark enough that text on it never fights with the stones. */
+/** An enamel sign screwed onto the wall: dark lettering on bone. */
 @Composable
 private fun SlabColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier
-            .clip(Slab)
-            .background(Color(0xF007151D))
-            .border(1.5.dp, Tokens.StoneLight.copy(alpha = 0.4f), Slab)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        content = content,
-    )
+    CompositionLocalProvider(LocalContentColor provides Enamel.Ink) {
+        Column(
+            modifier
+                .clip(Slab)
+                .background(Enamel.Plate)
+                .drawBehind {
+                    val at = 9.dp.toPx()
+                    for (x in listOf(at, size.width - at)) for (y in listOf(at, size.height - at)) drawCircle(Tokens.Stone, 3.dp.toPx(), Offset(x, y))
+                }
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
 }
 
 /**
@@ -166,11 +173,10 @@ fun WarningScreen(state: WarningUiState?, actions: WarningActions, opening: Open
 private fun Status(state: WarningUiState?) {
     if (state == null) return
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Lần thứ ${state.countThisHour} trong 60 phút", style = MaterialTheme.typography.titleSmall)
+        Text("Lần thứ ${state.countThisHour} trong 60 phút", style = MaterialTheme.typography.titleMedium)
         val used = state.usedMinutes.toInt()
         Text(
             if (state.budgetMinutes > 0) "Hôm nay $used / ${state.budgetMinutes} phút" else "Hôm nay $used phút giải trí",
-            color = Tokens.TextMuted,
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -192,31 +198,27 @@ private fun Plaque(state: WarningUiState?, step: Step, remaining: Int, actions: 
             ) { shown -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { when (shown) {
                 Step.CHOICE -> {
                     Text(
-                        buildAnnotatedString {
-                            append("Bạn mở ")
-                            withStyle(SpanStyle(color = Tokens.Accent)) { append(state.appLabel) }
-                            append(" để làm gì?")
-                        },
+                        "Bạn mở ${state.appLabel} để làm gì?",
                         style = MaterialTheme.typography.displaySmall,
                     )
                     Text(
                         warningLine(state.countThisHour, state.studyLabel != null, state.budgetMinutes > 0 && state.usedMinutes >= state.budgetMinutes, state.seed),
-                        color = Tokens.TextMuted,
+                        color = Enamel.Muted,
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     if (state.studyLabel != null) {
                         Text(
-                            "Đang học: ${state.studyLabel}" + (state.studyMinutesLeft?.let { " · còn $it phút" } ?: ""),
+                            "Đang học: ${state.studyLabel}" + (state.studyMinutesLeft?.let { ", còn $it phút" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Tokens.AccentSoft).padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.clip(PlateShape).background(Enamel.JadeSoft).padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
-                    if (state.riskRaised) Text(RISK_RAISED_LINE, color = Tokens.Power, style = MaterialTheme.typography.bodySmall)
+                    if (state.riskRaised) Text(RISK_RAISED_LINE, color = Enamel.Silt, style = MaterialTheme.typography.bodySmall)
                     if (remaining > 0) Breath()
                 }
                 Step.GATE -> {
                     Text("Mở cửa xả bao lâu?", style = MaterialTheme.typography.headlineSmall)
-                    Text("Hết giờ là đập vỡ, không gia hạn.", color = Tokens.TextMuted, style = MaterialTheme.typography.bodyMedium)
+                    Text("Hết giờ là đập vỡ, không gia hạn.", color = Enamel.Muted, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (minutes in state.allowOptions) {
                             Block("$minutes phút", Modifier.weight(1f).focusProperties { canFocus = false }) { actions.enter(minutes) }
@@ -225,7 +227,7 @@ private fun Plaque(state: WarningUiState?, step: Step, remaining: Int, actions: 
                 }
                 Step.ALTERNATIVE -> Alternative(state, actions, go)
             } } }
-            state.error?.let { Text(it, color = Tokens.Danger, style = MaterialTheme.typography.bodyMedium) }
+            state.error?.let { Text(it, color = Enamel.Silt, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }
@@ -244,26 +246,26 @@ private fun Breath() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
             Modifier.height(34.dp).widthIn(min = 34.dp).drawBehind {
-                drawCircle(Tokens.Accent.copy(alpha = 0.18f), size.minDimension / 2)
-                drawCircle(Tokens.Accent, size.minDimension / 2 * grow)
+                drawCircle(Enamel.JadeSoft, size.minDimension / 2)
+                drawCircle(Enamel.Jade, size.minDimension / 2 * grow)
             },
         )
-        Text(if (out) "Thở ra…" else "Hít vào…", color = Tokens.TextMuted, style = MaterialTheme.typography.bodyLarge)
+        Text(if (out) "Thở ra…" else "Hít vào…", color = Enamel.Muted, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
-/** A flat block to press; not a Material button, so all three on the wall look cut from the same stone. */
+/** A flat block to press; not a Material button, so all three on the sign look alike. */
 @Composable
 private fun Block(
     text: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    color: Color = Tokens.SurfaceRaised,
-    textColor: Color = Tokens.Text,
+    color: Color = Color.Transparent,
+    textColor: Color = Enamel.Ink,
     fill: Float = 0f,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = PlateShape
     val source = remember { MutableInteractionSource() }
     val shown by animateFloatAsState(fill, tween(900, easing = LinearEasing), label = "gate")
     Box(
@@ -272,12 +274,12 @@ private fun Block(
             .pressScale(source)
             .clip(shape)
             .background(color)
-            .drawBehind { if (shown > 0f) drawRect(Color(0xFF14607F), Offset(0f, size.height * (1 - shown)), Size(size.width, size.height * shown)) }
-            .border(1.dp, Tokens.StoneLight.copy(alpha = 0.35f), shape)
+            .drawBehind { if (shown > 0f) drawRect(Enamel.JadeSoft, Offset(0f, size.height * (1 - shown)), Size(size.width, size.height * shown)) }
+            .border(1.dp, Enamel.Faint.copy(alpha = if (enabled) 1f else 0.5f), shape)
             .clickable(source, ripple(), enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) textColor else Tokens.TextFaint, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+        Text(text, color = if (enabled) textColor else Enamel.Faint, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
     }
 }
 
@@ -290,12 +292,12 @@ private fun Buttons(state: WarningUiState?, step: Step, remaining: Int, actions:
                 .fillMaxWidth()
                 .height(68.dp)
                 .pressScale(exitSource)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Tokens.Accent)
+                .clip(PlateShape)
+                .background(Enamel.Ink)
                 .clickable(exitSource, ripple(), role = Role.Button, onClick = actions::exit),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Thoát", color = Tokens.AccentText, style = MaterialTheme.typography.headlineSmall)
+            Text("Thoát", color = Enamel.Plate, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 32.sp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (step == Step.CHOICE) {
@@ -323,7 +325,7 @@ private fun Alternative(state: WarningUiState, actions: WarningActions, go: (Ste
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (name in state.activities) {
             val on = name == activity
-            Block(name, Modifier.fillMaxWidth(), color = if (on) Tokens.AccentSoft else Tokens.SurfaceRaised, textColor = if (on) Tokens.Accent else Tokens.Text) { activity = name }
+            Block(name, Modifier.fillMaxWidth(), color = if (on) Enamel.JadeSoft else Color.Transparent) { activity = name }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -331,5 +333,5 @@ private fun Alternative(state: WarningUiState, actions: WarningActions, go: (Ste
         Text("$minutes phút", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1.4f))
         Block("+", Modifier.weight(1f).semantics { contentDescription = "Thêm một phút" }) { if (minutes < 10) minutes++ }
     }
-    Block(if (state.alternativePays) "Bắt đầu · thưởng 2 kWh" else "Bắt đầu", Modifier.fillMaxWidth(), color = Tokens.Power, textColor = Tokens.AccentText) { actions.alternative(activity, minutes) }
+    Block(if (state.alternativePays) "Bắt đầu, thưởng 2 kWh" else "Bắt đầu", Modifier.fillMaxWidth(), color = Enamel.Ink, textColor = Enamel.Plate) { actions.alternative(activity, minutes) }
 }

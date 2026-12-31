@@ -23,12 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,7 +97,7 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scene = maxOf(maxHeight * 0.47f, 270.dp)
+        val scene = maxOf(maxHeight * 0.52f, 290.dp)
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             // The scene is far away: it moves at half the speed of what lies in front of it.
@@ -112,34 +109,30 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
             ) {
                 DamScene(dam.level.toFloat(), dam.energyToday / BRIGHT_DAY_KWH, studying, mood, Modifier.fillMaxSize())
                 Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    GuardChip(
-                        when {
-                            !protection -> "Bảo vệ đang tắt"
-                            !accessibility -> "Đập chưa có người gác"
-                            !GuardService.isRunning -> "Đang chờ hệ thống bật dịch vụ"
-                            else -> "Đập đang canh"
-                        },
-                        guarded,
-                    )
-                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 10.dp)) {
-                        Text("${rememberCounting(dam.usedMinutes.toInt())}", style = MaterialTheme.typography.displayLarge, color = if (dam.level >= 1) Tokens.Danger else Tokens.Text)
+                    // Said only when something is wrong.
+                    if (!guarded || !GuardService.isRunning) {
                         Text(
-                            if (dam.budgetMinutes > 0) " / ${dam.budgetMinutes} phút" else " phút",
-                            style = MaterialTheme.typography.titleMedium, color = Tokens.TextMuted, modifier = Modifier.padding(bottom = 9.dp),
+                            when {
+                                !protection -> "Bảo vệ đang tắt"
+                                !accessibility -> "Đập chưa có người gác"
+                                else -> "Đang chờ hệ thống bật dịch vụ"
+                            },
+                            style = MaterialTheme.typography.labelLarge, color = Tokens.AccentText,
+                            modifier = Modifier.clip(PlateShape).background(Tokens.Danger).padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
-                    Text(lakeLine(dam.level, studying, dam.budgetMinutes > 0), modifier = Modifier.fillMaxWidth(0.46f), style = MaterialTheme.typography.bodyMedium.copy(shadow = Shadow(Color(0xCC04121A), blurRadius = 14f)), color = Tokens.Foam)
+                    Text("${rememberCounting(dam.usedMinutes.toInt())}", style = MaterialTheme.typography.displayLarge, color = if (dam.level >= 1) Tokens.Danger else Tokens.Text)
+                    Text(if (dam.budgetMinutes > 0) "trong ${dam.budgetMinutes} phút hôm nay" else "phút hôm nay", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth(0.38f))
+                    Text(lakeLine(dam.level, studying, dam.budgetMinutes > 0), modifier = Modifier.fillMaxWidth(0.38f).padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             Column(
                 Modifier
-                    .offset(y = (-22).dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     .background(Tokens.Bg)
                     .padding(horizontal = 18.dp)
-                    .padding(top = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(top = 16.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 if (missing > 0) {
                     SectionCard("Còn $missing bước cần làm", color = Tokens.DangerSoft) {
@@ -150,9 +143,9 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
                 UpdateCard()
                 OpenGates(vm)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Figure(DamIcons.Bolt, "${rememberCounting(dam.energyToday)}", "kWh hôm nay", Tokens.Power, Modifier.weight(1f))
-                    Figure(DamIcons.Dam, "${dam.streak}", "ngày giữ đập", Tokens.Accent, Modifier.weight(1f))
-                    Figure(DamIcons.Wall, "${today.exits}/${today.warnings}", "lần quay đầu", Tokens.StoneLight, Modifier.weight(1f))
+                    Figure("${rememberCounting(dam.energyToday)}", "kWh hôm nay", Tokens.Power, Modifier.weight(1f))
+                    Figure("${dam.streak}", "ngày giữ đập", Tokens.Text, Modifier.weight(1f))
+                    Figure("${today.exits}/${today.warnings}", "lần quay đầu", Tokens.Text, Modifier.weight(1f))
                 }
                 if (studying && today.study.endsAt != null) {
                     FocusRunning(today.study.label, today.study.endsAt!!, dam.studyStartedAt, openFocus)
@@ -179,26 +172,10 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
 }
 
 @Composable
-private fun GuardChip(text: String, on: Boolean) {
-    Row(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xB307141B)).padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) Tokens.Accent else Tokens.Danger))
-        Text(text, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-@Composable
-private fun Figure(icon: ImageVector, value: String, label: String, tint: Color, modifier: Modifier) {
-    Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(Tokens.Surface).padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-        Text(value, style = MaterialTheme.typography.headlineSmall)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Tokens.TextMuted)
+private fun Figure(value: String, label: String, tint: Color, modifier: Modifier) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.displaySmall, color = tint)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Tokens.TextMuted)
     }
 }
 
@@ -217,11 +194,11 @@ private fun OpenGates(vm: MainViewModel) {
         }
     }
     if (windows.isEmpty()) return
-    SectionCard("Cửa xả đang mở", color = Tokens.AccentSoft) {
+    SectionCard("Cửa xả đang mở", color = Tokens.WaterDeep) {
         for (w in windows) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(InstalledApps.label(context, w.obj), modifier = Modifier.weight(1f))
-                Text(countdownText(w.expiresAt - now), style = MaterialTheme.typography.titleMedium, color = Tokens.Accent)
+                Text(countdownText(w.expiresAt - now), style = MaterialTheme.typography.headlineSmall)
                 TextButton(onClick = { vm.closeGate(w.obj) }) { Text("Đóng") }
             }
         }

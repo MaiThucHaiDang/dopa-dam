@@ -87,7 +87,7 @@ struct StatsView: View {
                     HStack {
                         BodyText(item.object)
                         Spacer(minLength: Theme.Space.sm)
-                        Muted("\(item.opens) lần · quay đầu \(Int(item.exitRate * 100))%")
+                        Muted("\(item.opens) lần, quay đầu \(Int(item.exitRate * 100))%")
                     }
                     LevelBar(level: Double(item.opens) / Double(top))
                 }
@@ -102,17 +102,17 @@ private struct Tank: View {
     var over: Bool
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(Theme.surfaceRaised)
+        Rectangle()
+            .fill(Color(hex: 0x0B211D))
             .overlay(alignment: .bottom) {
                 VStack(spacing: 0) {
-                    Rectangle().fill(Theme.foam.opacity(0.8)).frame(height: 2)
-                    Rectangle().fill(over ? Theme.danger : Theme.accent)
+                    Rectangle().fill(over ? Theme.siltLight : Theme.accent).frame(height: 3)
+                    Rectangle().fill(over ? Theme.silt : Theme.waterDeep)
                 }
                 .scaleEffect(x: 1, y: max(0.001, level), anchor: .bottom)
                 .opacity(level > 0 ? 1 : 0)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipped()
             .animation(.damLevel, value: level)
     }
 }
@@ -158,7 +158,7 @@ struct StackedBarsView: View {
 
     private func legend(_ text: String, _ color: Color) -> some View {
         HStack(spacing: Theme.Space.xs + 2) {
-            RoundedRectangle(cornerRadius: 3)
+            Rectangle()
                 .fill(color)
                 .frame(width: 11, height: 11)
             Text(text)
@@ -203,7 +203,7 @@ private struct MinuteBarsView: View {
             ZStack(alignment: .bottom) {
                 HStack(alignment: .bottom, spacing: 3) {
                     ForEach(days) { day in
-                        RoundedRectangle(cornerRadius: 3)
+                        Rectangle()
                             .fill(budget > 0 && day.grantedMinutes > budget ? Theme.danger : Theme.accent)
                             .frame(maxWidth: .infinity)
                             .frame(height: max(2, CGFloat(day.grantedMinutes) / CGFloat(top) * chartHeight))

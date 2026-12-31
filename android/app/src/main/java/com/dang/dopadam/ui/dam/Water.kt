@@ -34,25 +34,20 @@ fun Path.setWave(left: Float, right: Float, top: Float, bottom: Float, amp: Floa
 }
 
 /**
- * A body of water between [left] and [right] whose surface is at [top]. [t] is the time in seconds; [unit] is one dp.
+ * A body of water between [left] and [right] whose surface is at [top]. [t] is the time in seconds; [unit] is one dp;
+ * [red] 0..1 turns the clear water into the silt-red of a river in flood.
  */
-fun DrawScope.drawWater(path: Path, left: Float, right: Float, top: Float, bottom: Float, t: Float, unit: Float, calm: Float = 1f) {
+fun DrawScope.drawWater(path: Path, left: Float, right: Float, top: Float, bottom: Float, t: Float, unit: Float, calm: Float = 1f, red: Float = 0f) {
     if (bottom <= top) return
     val amp = 4f * unit * calm
-    val back = lerp(Tokens.WaterDeep, Tokens.Accent, 0.35f)
+    val deep = lerp(Tokens.WaterDeep, Tokens.Silt, red)
+    val light = lerp(Tokens.Accent, Tokens.SiltLight, red)
+    val back = lerp(deep, light, 0.45f)
     path.setWave(left, right, top - 3 * unit, bottom, amp, 150 * unit, t, 0.16f, 6 * unit)
     drawPath(path, back.copy(alpha = 0.55f))
     path.setWave(left, right, top, bottom, amp * 0.9f, 110 * unit, t + 3f, -0.22f, 6 * unit)
-    drawPath(
-        path,
-        Brush.verticalGradient(
-            0f to lerp(Tokens.WaterDeep, Tokens.Accent, 0.72f),
-            0.18f to lerp(Tokens.WaterDeep, Tokens.Accent, 0.38f),
-            1f to Tokens.WaterDeep,
-            startY = top, endY = bottom,
-        ),
-    )
-    // A bright line where the surface catches the moon.
+    drawPath(path, deep)
+    // A bright line along the surface.
     path.rewind()
     var x = left
     path.moveTo(x, top + amp * 0.9f * surface(x, 110 * unit, t + 3f, -0.22f))
@@ -60,7 +55,7 @@ fun DrawScope.drawWater(path: Path, left: Float, right: Float, top: Float, botto
         x = minOf(right, x + 6 * unit)
         path.lineTo(x, top + amp * 0.9f * surface(x, 110 * unit, t + 3f, -0.22f))
     }
-    drawPath(path, Tokens.Foam.copy(alpha = 0.75f), style = Stroke(1.6f * unit))
+    drawPath(path, light, style = Stroke(1.8f * unit))
 }
 
 /** Bubbles rising between [top] and [bottom]; each one loops on its own period. */
@@ -94,10 +89,10 @@ fun DrawScope.drawFoam(center: Offset, spread: Float, t: Float, unit: Float, str
 /** The whole view under water, after the dam has given way. */
 fun DrawScope.drawFlood(path: Path, t: Float, unit: Float, rise: Float) {
     val top = mix(size.height + 20 * unit, -30 * unit, rise)
-    drawRect(Color(0xFF05263A), Offset(0f, maxOf(0f, top)), Size(size.width, size.height))
+    drawRect(Color(0xFF0F4F44), Offset(0f, maxOf(0f, top)), Size(size.width, size.height))
     path.setWave(0f, size.width, top - 14 * unit, size.height, 12 * unit, 210 * unit, t, 0.5f, 8 * unit)
     drawPath(path, Tokens.Foam.copy(alpha = 0.5f))
     path.setWave(0f, size.width, top, size.height, 13 * unit, 170 * unit, t, -0.6f, 8 * unit)
-    drawPath(path, Brush.verticalGradient(listOf(lerp(Tokens.WaterDeep, Tokens.Accent, 0.6f), Color(0xFF06283C)), startY = maxOf(0f, top), endY = size.height))
+    drawPath(path, Brush.verticalGradient(listOf(lerp(Tokens.WaterDeep, Tokens.Accent, 0.6f), Color(0xFF0F4F44)), startY = maxOf(0f, top), endY = size.height))
     drawBubbles(0f, size.width, maxOf(0f, top), size.height, t * 2.2f, unit * 1.8f, 34)
 }

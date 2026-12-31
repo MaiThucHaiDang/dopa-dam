@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -116,7 +114,7 @@ fun FocusScreen(vm: MainViewModel, openSchedule: () -> Unit) {
             }
         }
         SectionCard(null) {
-            MenuRow(DamIcons.Calendar, "Lịch học cố định", if (rules.isEmpty()) "Chưa có khung giờ nào" else "${rules.size} khung giờ mỗi tuần", onClick = openSchedule)
+            MenuRow("Lịch học cố định", if (rules.isEmpty()) "Chưa có khung giờ nào" else "${rules.size} khung giờ mỗi tuần", onClick = openSchedule)
         }
     }
 }
@@ -151,7 +149,7 @@ fun ScheduleScreen(vm: MainViewModel, onBack: () -> Unit) {
         val todayDate = LocalDate.now().toString()
         for (rule in rules) {
             SectionCard("${rule.start} – ${rule.end}") {
-                Text(formatStudyDays(rule.days) + (rule.label?.let { " · $it" } ?: ""), color = Tokens.TextMuted)
+                Text(formatStudyDays(rule.days) + (rule.label?.let { ", $it" } ?: ""), color = Tokens.TextMuted)
                 val upcoming = rule.exceptions.filter { it >= todayDate }
                 if (upcoming.isNotEmpty()) Muted("Bỏ qua: ${upcoming.joinToString(", ") { shortDate(it) }}")
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

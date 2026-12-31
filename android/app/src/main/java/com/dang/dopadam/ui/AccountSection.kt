@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,7 +99,7 @@ fun AccountSection(vm: MainViewModel) {
                     },
                 )
                 for (d in devices) {
-                    Muted("${PLATFORM[d.platform] ?: d.platform} · ${d.name} · ${if (d.thisDevice) "máy này" else "lần cuối ${ago(d.lastSeen)}"}")
+                    Muted("${PLATFORM[d.platform] ?: d.platform} ${d.name}, ${if (d.thisDevice) "máy này" else "lần cuối ${ago(d.lastSeen)}"}")
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Tokens.SpaceSm)) {
                     OutlinedButton(onClick = { run { sync.syncNow() ?: "Đã đồng bộ." } }, enabled = !busy && !state.syncing) { Text("Đồng bộ ngay") }

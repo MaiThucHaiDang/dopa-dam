@@ -93,7 +93,7 @@ struct FocusView: View {
                 NavigationLink {
                     ScheduleView()
                 } label: {
-                    MenuRowLabel(icon: .calendar, title: "Lịch học cố định",
+                    MenuRowLabel(title: "Lịch học cố định",
                                  detail: panel.rules.isEmpty ? "Chưa có khung giờ nào" : "\(panel.rules.count) khung giờ mỗi tuần")
                 }
                 .buttonStyle(PressStyle())

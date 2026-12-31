@@ -16,19 +16,17 @@ struct TimeUpView: View {
             VStack(spacing: 0) {
                 RebuildingDam(motion: motion, delay: motion ? 0.75 : 0)
                     .ignoresSafeArea(edges: .top)
-                VStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("Hết giờ \(visit.app)")
                         .font(Theme.font(Theme.FontSize.title, .bold))
                         .foregroundColor(Theme.text)
-                        .multilineTextAlignment(.center)
                         .accessibilityIdentifier("timeup.title")
                     Text(timeUpLine(minutes: visit.minutes, seed: Int(visit.endsAt / 1000)))
                         .font(Theme.font(Theme.FontSize.base))
                         .foregroundColor(Theme.textMuted)
-                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     if dam.budgetMinutes > 0 {
-                        LevelBar(level: dam.level, color: dam.level >= 1 ? Theme.danger : Theme.accent)
+                        LevelBar(level: dam.level, color: dam.level >= 1 ? Theme.siltLight : Theme.accent)
                             .padding(.top, 6)
                         Muted("Hôm nay \(dam.usedMinutes) / \(dam.budgetMinutes) phút")
                     }

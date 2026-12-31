@@ -44,7 +44,7 @@ class DamWidget : AppWidgetProvider() {
             val views = RemoteViews(app.packageName, R.layout.dam_widget).apply {
                 setImageViewBitmap(R.id.widget_scene, scene)
                 setTextViewText(R.id.widget_minutes, if (dam.budgetMinutes > 0) "${dam.usedMinutes.toInt()} / ${dam.budgetMinutes} phút" else "${dam.usedMinutes.toInt()} phút")
-                setTextViewText(R.id.widget_line, "${dam.energyToday} kWh · giữ đập ${dam.streak} ngày")
+                setTextViewText(R.id.widget_line, "${dam.energyToday} kWh, giữ đập ${dam.streak} ngày")
                 setOnClickPendingIntent(
                     R.id.widget_root,
                     PendingIntent.getActivity(app, 3, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE),

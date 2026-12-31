@@ -3,7 +3,7 @@ import DopaDamCore
 
 // Cut stones: one stone, the wall painted once into one image per course, and the cracks.
 
-private let mortar = RGB(0x111D23)
+private let mortar = RGB(0x1C322B)
 
 /// Paints one stone into a w x h box at (left, top).
 func drawStone(_ context: GraphicsContext, _ stone: Stone, left: Double, top: Double, w: Double, h: Double) {
@@ -13,11 +13,11 @@ func drawStone(_ context: GraphicsContext, _ stone: Stone, left: Double, top: Do
     let sw = w - 2 * gap
     let sh = h - 2 * gap
     if sw <= 0 || sh <= 0 { return }
-    let r = min(sw, sh) * 0.11
+    let r = min(sw, sh) * 0.05
     let base = Theme.C.stoneDark.mix(Theme.C.stone, stone.tone)
     // Shadow edge, body, lit edge: enough to read as a cut block.
     context.fill(Path(roundedRect: CGRect(x: x, y: y + gap * 0.9, width: sw, height: sh), cornerRadius: r),
-                 with: .color(Color(hex: 0x16232A)))
+                 with: .color(Color(hex: 0x26352E)))
     let body = Gradient(colors: [base.mix(Theme.C.stoneLight, 0.28).color, base.color, base.mix(Theme.C.stoneDark, 0.55).color])
     context.fill(Path(roundedRect: CGRect(x: x, y: y, width: sw, height: sh), cornerRadius: r),
                  with: .linearGradient(body, startPoint: CGPoint(x: x, y: y), endPoint: CGPoint(x: x + sw * 0.7, y: y + sh)))
@@ -30,10 +30,10 @@ func drawStone(_ context: GraphicsContext, _ stone: Stone, left: Double, top: Do
         let py = y + sh * (0.18 + random.float() * 0.64)
         let len = sw * (0.03 + random.float() * 0.07)
         let angle = -0.5 + random.float() * 0.4
-        line(context, px, py, px + cos(angle) * len, py + sin(angle) * len, Color(hex: 0x1B2A32).opacity(0.35), max(1.2, gap * 0.4))
+        line(context, px, py, px + cos(angle) * len, py + sin(angle) * len, Color(hex: 0x26352E).opacity(0.35), max(1.2, gap * 0.4))
     }
     if stone.moss {
-        let moss = RGB(0x3F7F6B).alpha(0.35)
+        let moss = RGB(0x4C6B45).alpha(0.35)
         for _ in 0..<6 {
             let px = x + sw * (0.06 + random.float() * 0.5)
             let radius = sh * (0.05 + random.float() * 0.07)
@@ -104,7 +104,7 @@ enum ArtCache {
         let key = "\(Int(size.width))x\(Int(size.height))"
         if let image = faces[key] { return image }
         let image = paint(size, scale: scale) { context in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x16232A)))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x26352E)))
             for s in stoneLayout(courses: 11, perCourse: 5, seed: 21) {
                 drawStone(context, s, left: s.x * size.width, top: s.y * size.height, w: s.w * size.width, h: s.h * size.height)
             }
@@ -140,7 +140,7 @@ func drawCracks(_ context: GraphicsContext, _ cracks: [Crack], _ p: Double, size
             path.addLine(to: CGPoint(x: mix(a.x, b.x, f) * w, y: mix(a.y, b.y, f) * h))
         }
         let width = 3.2 * c.weight * (0.5 + 0.5 * grown)
-        context.stroke(path, with: .color(RGB(0x050C10).alpha(0.9)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+        context.stroke(path, with: .color(RGB(0x0B211D).alpha(0.9)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         // Water glints through the wide ones.
         if c.weight > 0.5 {
             context.stroke(path, with: .color(Theme.C.foam.alpha(0.55 * p)), style: StrokeStyle(lineWidth: width * 0.28, lineCap: .round, lineJoin: .round))

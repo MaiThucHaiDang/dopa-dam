@@ -46,12 +46,6 @@ struct GuardView: View {
                 Card("App đã gõ cửa") {
                     ForEach(apps) { app in
                         HStack(spacing: Theme.Space.md - 2) {
-                            Text(String(app.name.prefix(1)).uppercased())
-                                .font(Theme.fixedFont(18))
-                                .foregroundColor(Theme.accent)
-                                .frame(width: 42, height: 42)
-                                .background(Theme.accentSoft)
-                                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) {
                                 BodyText(app.name)
                                 Muted(appUsageLine(app))
@@ -136,8 +130,8 @@ struct HeatmapView: View {
     }
 
     private func cell(_ cell: RiskCellView) -> some View {
-        RoundedRectangle(cornerRadius: 3)
-            .fill(cell.intensity > 0 ? Theme.accent.opacity(cell.intensity) : Theme.surfaceRaised)
+        Rectangle()
+            .fill(cell.intensity > 0 ? Theme.siltLight.opacity(cell.intensity) : Theme.surfaceRaised)
             .frame(maxWidth: .infinity)
             .aspectRatio(1, contentMode: .fit)
             .onTapGesture {

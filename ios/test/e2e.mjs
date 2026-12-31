@@ -171,7 +171,7 @@ try {
     await page.goto(warnUrl("Instagram"));
     await page.locator("h1.question").waitFor();
     assert.equal(await page.locator("h1.question").textContent(), "Bạn mở Instagram để làm gì?");
-    assert.equal(await metaLine(page), "Lần thứ 1 trong 60 phút qua · nút Vào khóa 5 giây");
+    assert.equal(await metaLine(page), "Lần thứ 1 trong 60 phút qua, nút Vào khóa 5 giây");
     assert.equal(await page.locator(".exit").textContent(), "Thoát");
     assert.equal(await page.locator(".btn-link").textContent(), "Làm việc khác thay vì vào");
     assert.match(await enterButton(page).textContent(), /^Vào \([1-5]\)$/);
@@ -252,7 +252,7 @@ try {
   await test("Thoát records an exit and shows the way home", async () => {
     await page.goto(warnUrl("Zalo"));
     await page.locator("h1.question").waitFor();
-    assert.equal(await metaLine(page), "Lần thứ 2 trong 60 phút qua · nút Vào khóa 10 giây");
+    assert.equal(await metaLine(page), "Lần thứ 2 trong 60 phút qua, nút Vào khóa 10 giây");
     await page.locator(".exit").tap();
     await page.locator("#done-title").waitFor();
     assert.equal(await page.locator("#done-title").textContent(), "Đã thoát.");
@@ -269,10 +269,10 @@ try {
   await test("the third warning in the hour has the level 1 lock, the fourth level 2", async () => {
     await page.goto(warnUrl("Reddit"));
     await page.locator("h1.question").waitFor();
-    assert.equal(await metaLine(page), "Lần thứ 3 trong 60 phút qua · nút Vào khóa 10 giây");
+    assert.equal(await metaLine(page), "Lần thứ 3 trong 60 phút qua, nút Vào khóa 10 giây");
     await page.goto(warnUrl("Reddit"));
     await page.locator("h1.question").waitFor();
-    assert.equal(await metaLine(page), "Lần thứ 4 trong 60 phút qua · nút Vào khóa 20 giây");
+    assert.equal(await metaLine(page), "Lần thứ 4 trong 60 phút qua, nút Vào khóa 20 giây");
     assert.match(await enterButton(page).textContent(), /^Vào \((1\d|20)\)$/);
   });
 
@@ -315,8 +315,8 @@ try {
     const now = Date.now();
     const p = await openWith(ctx, { study: { manual: [{ id: "m", start: now - 60_000, end: now + 25 * 60_000, label: "Ôn Hệ điều hành" }], rules: [] } }, warnUrl("Zalo").slice(BASE.length));
     await p.locator("h1.question").waitFor();
-    assert.equal(await metaLine(p), "Lần thứ 1 trong 60 phút qua · nút Vào khóa 30 giây");
-    assert.match(await p.locator(".chip").textContent(), /^Đang học: Ôn Hệ điều hành · còn 2[45] phút$/);
+    assert.equal(await metaLine(p), "Lần thứ 1 trong 60 phút qua, nút Vào khóa 30 giây");
+    assert.match(await p.locator(".chip").textContent(), /^Đang học: Ôn Hệ điều hành, còn 2[45] phút$/);
     assert.match(await enterButton(p).textContent(), /^Vào \((29|30)\)$/);
     await ctx.close();
   });
@@ -346,7 +346,7 @@ try {
       warnUrl("Zalo").slice(BASE.length),
     );
     await p.locator("h1.question").waitFor();
-    assert.equal(await metaLine(p), "Lần thứ 1 trong 60 phút qua · nút Vào khóa 10 giây");
+    assert.equal(await metaLine(p), "Lần thứ 1 trong 60 phút qua, nút Vào khóa 10 giây");
     assert.equal(
       await p.locator(".screen p.muted", { hasText: "khung giờ bạn hay mở" }).textContent(),
       "Đây là khung giờ bạn hay mở giải trí nên thời gian chờ dài hơn một cấp.",
@@ -364,7 +364,7 @@ try {
     await p.locator("a.big-link").waitFor();
     await p.goto(warnUrl("Zalo"));
     await p.locator("h1.question").waitFor();
-    assert.equal(await metaLine(p), "Lần thứ 2 trong 60 phút qua · nút Vào khóa 30 giây");
+    assert.equal(await metaLine(p), "Lần thứ 2 trong 60 phút qua, nút Vào khóa 30 giây");
     assert.match(await p.locator(".footer").textContent(), /Hôm nay: 30 \/ 30 phút giải trí/);
     await ctx.close();
   });
@@ -378,7 +378,7 @@ try {
     await p.waitForTimeout(1200);
     await p.reload();
     await p.locator("h1.question").waitFor();
-    assert.equal(await metaLine(p), "Lần thứ 1 trong 60 phút qua · nút Vào khóa 5 giây");
+    assert.equal(await metaLine(p), "Lần thứ 1 trong 60 phút qua, nút Vào khóa 5 giây");
     assert.equal((await readState(p)).events.length, 1);
     // The visible time survives the reload: the countdown did not start again from 5.
     assert.match(await enterButton(p).textContent(), /^Vào \([1-4]\)$/);
@@ -414,7 +414,7 @@ try {
     assert.equal(state.events[0].decision, "exit");
     assert.equal(state.events[1].decision, null);
     assert.equal(state.pendingCloses.length, 0);
-    assert.equal(await metaLine(p), "Lần thứ 2 trong 60 phút qua · nút Vào khóa 10 giây");
+    assert.equal(await metaLine(p), "Lần thứ 2 trong 60 phút qua, nút Vào khóa 10 giây");
     await ctx.close();
   });
 

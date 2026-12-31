@@ -53,7 +53,7 @@ struct OnboardingView: View {
                 DamScene(level: budget / 180, power: 0.5, spinning: false, mood: budget > 150 ? .panic : .stern,
                          motion: model.motionAllowed)
                     .frame(height: 210)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
+                    .clipped()
                 Text(budgetText)
                     .font(Theme.font(Theme.FontSize.hero, .bold))
                     .foregroundColor(Theme.text)
@@ -115,11 +115,12 @@ struct OnboardingView: View {
 
     private var footer: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 7) {
+            // Courses of the wall going up.
+            HStack(spacing: 3) {
                 ForEach(0..<steps, id: \.self) { i in
-                    Capsule()
-                        .fill(i <= step ? Theme.accent : Theme.border)
-                        .frame(width: i == step ? 24 : 7, height: 7)
+                    Rectangle()
+                        .fill(i <= step ? Theme.stoneLight : Theme.stoneDark)
+                        .frame(width: 30, height: 10)
                 }
             }
             Button(step == steps - 1 ? "Vào nhà máy" : "Tiếp tục") {

@@ -39,10 +39,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,7 +103,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                 1 -> Step("Canh những app nào?", "Đã chọn sẵn những app hay hút nước nhất. Sửa lúc nào cũng được.", scroll = false) { AppPicker(vm) }
                 2 -> Step("Mỗi ngày bao nhiêu nước?", "Tổng số phút giải trí bạn cho phép mình. Quá vạch thì đập khó tính hẳn lên, chứ không khóa cứng.") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        DamScene(budget / 180f, 0.5f, false, if (budget > 150) Mood.PANIC else Mood.STERN, Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp)))
+                        DamScene(budget / 180f, 0.5f, false, if (budget > 150) Mood.PANIC else Mood.STERN, Modifier.fillMaxWidth().height(230.dp))
                         Text("$budget phút", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 16.dp))
                         Slider(value = budget.toFloat(), onValueChange = { budget = (it / 15).toInt() * 15 }, valueRange = 15f..180f)
                         Text(
@@ -122,9 +120,10 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).background(Tokens.Bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                 for (i in 0 until STEPS) {
-                    Box(Modifier.height(7.dp).width(if (i == step) 24.dp else 7.dp).clip(CircleShape).background(if (i <= step) Tokens.Accent else Tokens.Border))
+                    // Courses of the wall going up.
+                    Box(Modifier.height(10.dp).width(30.dp).background(if (i <= step) Tokens.StoneLight else Tokens.StoneDark))
                 }
             }
             BigButton(if (step == STEPS - 1) "Vào nhà máy" else "Tiếp tục") {
@@ -200,10 +199,10 @@ private fun PermissionSteps() {
 
 @Composable
 private fun PermissionStep(number: Int, title: String, detail: String, ok: Boolean, fix: () -> Unit) {
-    SectionCard(null, color = if (ok) Tokens.AccentSoft else Tokens.Surface) {
+    SectionCard(null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(if (ok) Tokens.Accent else Tokens.SurfaceRaised), contentAlignment = Alignment.Center) {
-                Text(if (ok) "✓" else "$number", color = if (ok) Tokens.AccentText else Tokens.Text, style = MaterialTheme.typography.titleSmall)
+            Box(Modifier.width(26.dp)) {
+                Text(if (ok) "✓" else "$number", color = if (ok) Tokens.Accent else Tokens.Text, style = MaterialTheme.typography.headlineSmall)
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)

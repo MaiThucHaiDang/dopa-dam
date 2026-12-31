@@ -324,7 +324,6 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
             el("span", { class: "sr-only", text: "Hôm nay " }),
             el("strong", { text: String(used) }),
             budget.budgetMinutes > 0 ? ` / ${budget.budgetMinutes} phút` : " phút",
-            el("span", { "aria-hidden": "true", text: " hôm nay" }),
           ]),
           el("p", { id: "water-comment", text: waterComment(level) }),
         ]),

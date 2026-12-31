@@ -1,5 +1,9 @@
 package com.dang.dopadam.ui.theme
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -14,8 +18,9 @@ import androidx.compose.ui.unit.sp
 import com.dang.dopadam.R
 
 private val colors = darkColorScheme(
-    primary = Tokens.Accent,
-    onPrimary = Tokens.AccentText,
+    // Bone is what you press; jade is left to the water and to what is switched on.
+    primary = Tokens.Text,
+    onPrimary = Tokens.Bg,
     primaryContainer = Tokens.AccentSoft,
     onPrimaryContainer = Tokens.Text,
     secondary = Tokens.Accent,
@@ -48,17 +53,22 @@ private val BeVietnam = FontFamily(
     Font(R.font.be_vietnam_bold, FontWeight.Bold),
 )
 
+/** Barlow Condensed (SIL OFL): the lettering of road and plant signs, for titles and figures. */
+val Signage = FontFamily(Font(R.font.barlow_condensed_semibold, FontWeight.SemiBold))
+
+private fun sign(size: Int, line: Int) = TextStyle(fontFamily = Signage, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, spacing: Float = 0f) =
     TextStyle(fontFamily = BeVietnam, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = spacing.sp)
 
 private val typography = Typography(
-    displayLarge = style(52, 60, FontWeight.Bold, -1f),
-    displayMedium = style(42, 50, FontWeight.Bold, -0.8f),
-    displaySmall = style(30, 39, FontWeight.Bold, -0.4f),
-    headlineMedium = style(26, 34, FontWeight.Bold, -0.3f),
-    headlineSmall = style(23, 31, FontWeight.Bold, -0.2f),
-    titleLarge = style(20, 28, FontWeight.SemiBold),
-    titleMedium = style(17, 25, FontWeight.SemiBold),
+    displayLarge = sign(96, 96),
+    displayMedium = sign(60, 64),
+    displaySmall = sign(38, 43),
+    headlineMedium = sign(38, 44),
+    headlineSmall = sign(29, 34),
+    titleLarge = sign(29, 34),
+    titleMedium = sign(22, 27),
     titleSmall = style(15, 22, FontWeight.SemiBold),
     bodyLarge = style(16, 25),
     bodyMedium = style(15, 23),
@@ -68,9 +78,29 @@ private val typography = Typography(
     labelSmall = style(11, 15, FontWeight.SemiBold),
 )
 
+private val shapes = Shapes(
+    extraSmall = RoundedCornerShape(3.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(5.dp),
+    large = RoundedCornerShape(6.dp),
+    extraLarge = RoundedCornerShape(6.dp),
+)
+
+/** An enamel sign on the wall: dark lettering on bone. */
+object Enamel {
+    val Plate = Tokens.Text
+    val Ink = Color(0xFF14322B)
+    val Muted = Color(0xFF45584E)
+    val Faint = Color(0xFF55665B)
+    val Line = Color(0xFFC6BEA6)
+    val Jade = Color(0xFF0D6352)
+    val JadeSoft = Color(0xFFBFE0CD)
+    val Silt = Color(0xFFA13C1D)
+}
+
 @Composable
 fun DopaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography) {
+    MaterialTheme(colorScheme = colors, typography = typography, shapes = shapes) {
         CompositionLocalProvider(LocalContentColor provides Tokens.Text, content = content)
     }
 }

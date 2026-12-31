@@ -23,20 +23,16 @@
             android:id="@+id/widget_minutes"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="sans-serif-condensed-medium"
             android:includeFontPadding="false"
-            android:shadowColor="#CC04121A"
-            android:shadowRadius="10"
             android:textColor="@color/dd_text"
-            android:textSize="26sp" />
+            android:textSize="30sp" />
 
         <TextView
             android:id="@+id/widget_line"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:shadowColor="#CC04121A"
-            android:shadowRadius="10"
-            android:textColor="@color/dd_foam"
+            android:textColor="@color/dd_text"
             android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

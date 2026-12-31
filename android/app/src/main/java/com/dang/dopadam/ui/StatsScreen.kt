@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,11 +61,11 @@ import kotlin.math.pow
 
 /** Categorical slots validated against the dark surface (same as the agent's --dd-series-N). */
 object ChartColors {
-    val Series1 = Color(0xFF3987E5)
-    val Series2 = Color(0xFFD95926)
-    val Series3 = Color(0xFF199E70)
-    val Series4 = Color(0xFFC98500)
-    val Series5 = Color(0xFFD55181)
+    val Series1 = Color(0xFF6BCBA9)
+    val Series2 = Color(0xFFD97848)
+    val Series3 = Color(0xFFF2BE4A)
+    val Series4 = Color(0xFF8FB3C4)
+    val Series5 = Color(0xFFB8B4A1)
 }
 
 data class ChartSeries(val label: String, val color: Color)
@@ -172,21 +171,19 @@ private fun WeekCard(dam: DamState) {
     SectionCard("Bảy ngày qua") {
         val names = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
         val description = dam.week.joinToString("; ") { (day, minutes) -> "${shortDay(day)}: ${minutes.toInt()} phút" }
-        Row(Modifier.fillMaxWidth().semantics { contentDescription = description }, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().semantics { contentDescription = description }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for ((day, minutes) in dam.week) {
                 val before = day < dam.firstDay
                 val level = if (dam.budgetMinutes > 0) (minutes / dam.budgetMinutes).toFloat() else 0f
                 val over = level > 1f
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Canvas(Modifier.size(width = 30.dp, height = 74.dp)) {
-                        val r = CornerRadius(8.dp.toPx())
-                        drawRoundRect(Tokens.SurfaceRaised, cornerRadius = r)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(if (before) "–" else "${minutes.toInt()}", style = MaterialTheme.typography.titleMedium, color = if (over) Tokens.Danger else Tokens.Text)
+                    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+                        drawRect(Color(0xFF0B211D))
                         if (!before) {
                             val h = size.height * level.coerceIn(0.04f, 1f)
-                            clipPath(Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, r)) }) {
-                                drawRect(if (over) Tokens.Danger else Tokens.Accent, Offset(0f, size.height - h), Size(size.width, h))
-                                drawLine(Tokens.Foam.copy(alpha = 0.8f), Offset(0f, size.height - h), Offset(size.width, size.height - h), 2.dp.toPx())
-                            }
+                            drawRect(if (over) Tokens.Silt else Tokens.WaterDeep, Offset(0f, size.height - h), Size(size.width, h))
+                            drawRect(if (over) Tokens.SiltLight else Tokens.Accent, Offset(0f, size.height - h), Size(size.width, 3.dp.toPx()))
                         }
                     }
                     Text(names[java.time.LocalDate.parse(day).dayOfWeek.value - 1], style = MaterialTheme.typography.labelMedium, color = if (before) Tokens.TextFaint else Tokens.TextMuted)
@@ -214,7 +211,7 @@ private fun OpenedMostCard(most: List<OpenedMost>) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth()) {
                     Text(InstalledApps.label(context, m.obj), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Muted("${m.opens} lần · quay đầu ${(m.exitRate * 100).toInt()}%")
+                    Muted("${m.opens} lần, quay đầu ${(m.exitRate * 100).toInt()}%")
                 }
                 LevelBar(m.opens.toFloat() / top)
             }
@@ -230,11 +227,13 @@ private fun ProgressCard(p: WeeklyProgress) {
             Muted("Cần ít nhất 5 lần tường rơi trong mỗi tuần để so sánh. Tuần này: ${p.thisWeek.total}, tuần trước: ${p.lastWeek.total}.")
             return@SectionCard
         }
-        Muted("7 ngày gần nhất so với 7 ngày trước đó.")
         for (row in progressRows(p)) {
             Column {
                 Text(row.label, style = MaterialTheme.typography.titleSmall)
-                Text("Tuần này ${row.now} · Tuần trước ${row.before}")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(row.now, style = MaterialTheme.typography.headlineSmall)
+                    Text("tuần trước ${row.before}", color = Tokens.TextMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 5.dp))
+                }
                 Muted(row.text)
             }
         }
@@ -272,7 +271,7 @@ private fun BarChartCard(
         }
         if (asTable) {
             labels.forEachIndexed { c, label ->
-                Text("$label: " + series.indices.joinToString(" · ") { "${series[it].label} ${fmt(values[it][c])} $unit" }, style = MaterialTheme.typography.bodySmall)
+                Text("$label: " + series.indices.joinToString(", ") { "${series[it].label} ${fmt(values[it][c])} $unit" }, style = MaterialTheme.typography.bodySmall)
             }
         } else if (totals.all { it <= 0 }) {
             Muted("Chưa có số liệu.")
@@ -340,7 +339,7 @@ private fun BarChartCard(
             val c = selected
             if (c != null) {
                 Text(
-                    "${labels[c]}: " + series.indices.joinToString(" · ") { "${series[it].label} ${fmt(values[it][c])} $unit" },
+                    "${labels[c]}: " + series.indices.joinToString(", ") { "${series[it].label} ${fmt(values[it][c])} $unit" },
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else {

@@ -141,7 +141,7 @@ try {
     const page = await openBlocked("/video");
     assert.equal(page.url(), `${EXT}/warning.html#${SITE}/video`);
     assert.equal(await page.locator("#host").textContent(), "localhost");
-    assert.match(await page.locator("#meta").textContent(), /Lần thứ 1 trong 60 phút qua · nút Vào khóa 5 giây/);
+    assert.match(await page.locator("#meta").textContent(), /Lần thứ 1 trong 60 phút qua, nút Vào khóa 5 giây/);
     assert.equal(await page.locator("#enter").isDisabled(), true);
     assert.match(await page.locator("#enter").textContent(), /^Vào \(\d\)$/);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "exit");
@@ -437,7 +437,7 @@ try {
     await popup.locator("#study-label").fill("Ôn Hệ điều hành");
     await popup.locator("#study-buttons button", { hasText: "Học 25 phút" }).click();
     await popup.locator("#study").waitFor({ state: "visible" });
-    assert.match(await popup.locator("#study").textContent(), /Đang học: Ôn Hệ điều hành · còn 2[45] phút/);
+    assert.match(await popup.locator("#study").textContent(), /Đang học: Ôn Hệ điều hành, còn 2[45] phút/);
     assert.equal(await popup.locator("#study-start").isHidden(), true);
     await popup.close();
     const page = await openBlocked2("/during-study");
@@ -475,7 +475,7 @@ try {
     await page.locator("#add-rule button[type=submit]").click();
     const row = page.locator("#study-rules tr", { hasText: "Từ vựng" });
     await row.waitFor({ state: "visible" });
-    assert.match(await row.textContent(), /T2–T6 · 06:00–06:30/);
+    assert.match(await row.textContent(), /T2–T6, 06:00–06:30/);
     const view = await send({ type: "options:get" });
     assert.equal(view.studyRules.length, 1);
     assert.deepEqual(view.studyRules[0].days, [1, 2, 3, 4, 5]);

@@ -64,10 +64,10 @@ fun DrawScope.drawStone(stone: Stone, left: Float, top: Float, w: Float, h: Floa
     val sw = w - 2 * gap
     val sh = h - 2 * gap
     if (sw <= 0f || sh <= 0f) return
-    val r = CornerRadius(minOf(sw, sh) * 0.11f)
+    val r = CornerRadius(minOf(sw, sh) * 0.05f)
     val base = stoneColor(stone.tone)
     // Shadow edge, body, lit edge: enough to read as a cut block.
-    drawRoundRect(Color(0xFF16232A), Offset(x, y + gap * 0.9f), Size(sw, sh), r)
+    drawRoundRect(Color(0xFF26352E), Offset(x, y + gap * 0.9f), Size(sw, sh), r)
     drawRoundRect(
         Brush.linearGradient(listOf(lerp(base, Tokens.StoneLight, 0.28f), base, lerp(base, Tokens.StoneDark, 0.55f)), Offset(x, y), Offset(x + sw * 0.7f, y + sh)),
         Offset(x, y), Size(sw, sh), r,
@@ -82,12 +82,12 @@ fun DrawScope.drawStone(stone: Stone, left: Float, top: Float, w: Float, h: Floa
         val len = sw * (0.03f + random.nextFloat() * 0.07f)
         val angle = -0.5f + random.nextFloat() * 0.4f
         drawLine(
-            Color(0xFF1B2A32).copy(alpha = 0.35f), Offset(px, py), Offset(px + cos(angle) * len, py + sin(angle) * len),
+            Color(0xFF26352E).copy(alpha = 0.35f), Offset(px, py), Offset(px + cos(angle) * len, py + sin(angle) * len),
             strokeWidth = maxOf(1.2f, gap * 0.4f), cap = StrokeCap.Round,
         )
     }
     if (stone.moss) {
-        val moss = Color(0xFF3F7F6B)
+        val moss = Color(0xFF4C6B45)
         repeat(6) {
             val px = x + sw * (0.06f + random.nextFloat() * 0.5f)
             drawCircle(moss.copy(alpha = 0.35f), radius = sh * (0.05f + random.nextFloat() * 0.07f), center = Offset(px, y + sh * (0.9f - random.nextFloat() * 0.1f)))
@@ -111,7 +111,7 @@ fun paintWall(width: Int, height: Int, density: Density, courses: Int = WALL_COU
         val h = row.first().h * height
         val image = ImageBitmap(width, maxOf(1, h.toInt() + 3))
         CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), Size(image.width.toFloat(), image.height.toFloat())) {
-            drawRect(Color(0xFF111D23))
+            drawRect(Color(0xFF1C322B))
             for (s in row) drawStone(s, s.x * width, 0f, s.w * width, h)
         }
         WallArt.Course(top, image)
@@ -173,7 +173,7 @@ fun DrawScope.drawCracks(cracks: List<Crack>, p: Float, unit: Float, light: Colo
             path.lineTo(mix(a.x, b.x, f) * size.width, mix(a.y, b.y, f) * size.height)
         }
         val w = unit * 3.2f * c.weight * (0.5f + 0.5f * grown)
-        drawPath(path, Color(0xE6050C10), style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, Color(0xE60B211D), style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
         // Water glints through the wide ones.
         if (c.weight > 0.5f) drawPath(path, light.copy(alpha = 0.55f * p), style = Stroke(w * 0.28f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }

@@ -167,5 +167,5 @@ cd agent\src-tauri; cargo test -- --ignored; cd ..\..   # agent: đăng ký, đ�
 ```bash
 node shared/design-tokens/generate.mjs          # sinh token cho 3 nền tảng, kiểm tra tương phản AA
 node shared/design-tokens/generate.mjs --check  # chỉ kiểm tra, không ghi file
-python shared/brand/make_icons.py               # vẽ lại biểu tượng (cần Pillow)
+python shared/brand/make_icons.py               # vẽ lại biểu tượng cho mọi nền tảng (cần Pillow)
 ```

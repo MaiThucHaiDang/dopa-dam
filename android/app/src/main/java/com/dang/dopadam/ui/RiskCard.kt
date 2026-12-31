@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -116,7 +114,7 @@ private fun HeatmapGrid(cells: RiskHeatmap) {
                     for (r in 0 until 7) {
                         for (h in 0 until 24) {
                             val opens = cells.getOrNull(r)?.getOrNull(h)?.opens ?: 0
-                            val color = if (opens <= 0) Tokens.SurfaceRaised else Tokens.Accent.copy(alpha = heatAlpha(riskIntensity(opens, maxOpens)))
+                            val color = if (opens <= 0) Tokens.SurfaceRaised else Tokens.SiltLight.copy(alpha = heatAlpha(riskIntensity(opens, maxOpens)))
                             drawRoundRect(
                                 color,
                                 Offset(h * step + gap / 2, r * step + gap / 2),
@@ -142,7 +140,7 @@ private fun HeatmapLegend() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Muted("Ít")
         for (i in listOf(0.0f, 0.34f, 0.67f, 1f)) {
-            Box(Modifier.size(10.dp).background(Tokens.Accent.copy(alpha = heatAlpha(i)), MaterialTheme.shapes.extraSmall))
+            Box(Modifier.size(10.dp).background(Tokens.SiltLight.copy(alpha = heatAlpha(i)), MaterialTheme.shapes.extraSmall))
         }
         Muted("Nhiều")
     }

@@ -81,6 +81,8 @@ code {
   display: grid;
   gap: var(--dd-space-md);
   align-content: start;
+  /* The swipe back works anywhere on the screen, also below a short page. */
+  min-height: 100dvh;
   /* Room for the fixed tab bar. */
   padding-bottom: calc(var(--tabbar) + var(--dd-space-lg) + env(safe-area-inset-bottom, 0px));
 }
@@ -333,6 +335,11 @@ a.big-link:active {
   font-size: 104px;
   line-height: 0.9;
   font-weight: 600;
+}
+
+/* The screen reader hears "Hôm nay" first. */
+#today-status::after {
+  content: " hôm nay" / "";
 }
 
 #water-comment {

@@ -31,7 +31,6 @@ struct Burst: View {
                         .multilineTextAlignment(.center)
                 }
                 .padding(Theme.Space.lg)
-                .shadow(color: Theme.slab, radius: 12)
                 .scaleEffect(scale)
                 .rotationEffect(.degrees(-4))
                 .opacity(pop * (1 - part(t, burstSeconds - 0.42, burstSeconds - 0.15)))
@@ -54,7 +53,7 @@ struct Burst: View {
         let h = Double(size.height)
         var base = context
         base.opacity = solid
-        base.fill(box(0, 0, w, h), with: .color(Color(hex: 0x05263A)))
+        base.fill(box(0, 0, w, h), with: .color(Color(hex: 0x0F4F44)))
         // Clearing: only the dark water is left, fading out.
         if solid < 1 { return }
         let rush = easeOut(part(t, 0.06, 0.7))
@@ -120,7 +119,7 @@ struct RebuildingDam: View {
         let fullWidth = Double(size.width)
         let fullHeight = Double(size.height)
         context.fill(box(0, 0, fullWidth, fullHeight), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0x06121C), Color(hex: 0x0F3A4E), Theme.bg]),
+            Gradient(colors: [Theme.bg, Theme.C.waterDeep.mix(Theme.C.foam, 0.12).color, Theme.bg]),
             startPoint: .zero, endPoint: CGPoint(x: 0, y: fullHeight)))
         let top = fullHeight * 0.38
         let h = fullHeight * 0.54

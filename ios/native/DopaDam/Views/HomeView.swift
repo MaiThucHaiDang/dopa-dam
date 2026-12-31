@@ -26,7 +26,7 @@ struct HomeView: View {
             : (study.active || (dam.energyToday > 0 && dam.level < 0.5)) ? .happy : .stern
         return GeometryReader { geometry in
             let top = geometry.safeAreaInsets.top
-            let sceneHeight = max((geometry.size.height + top) * 0.5, 300)
+            let sceneHeight = max((geometry.size.height + top) * 0.54, 320)
             ScrollView {
                 VStack(spacing: 0) {
                     hero(dam: dam, studying: study.active, mood: mood, apps: apps.count, top: top)
@@ -39,8 +39,6 @@ struct HomeView: View {
                                 .opacity(y < 0 ? max(0.35, 1 + y / sceneHeight) : 1)
                         }
                     sheet(dam: dam, today: today, study: study, noApps: apps.isEmpty, now: now)
-                        .offset(y: -22)
-                        .padding(.bottom, -22)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -59,26 +57,24 @@ struct HomeView: View {
             DamScene(level: dam.level, power: Double(dam.energyToday) / brightDay, spinning: studying, mood: mood,
                      motion: model.motionAllowed)
             VStack(alignment: .leading, spacing: 4) {
-                guardChip(studying ? "Tuabin đang chạy" : apps == 0 ? "Đập chưa canh app nào" : "Đập đang canh \(apps) app",
-                          on: apps > 0 || studying)
-                HStack(alignment: .lastTextBaseline, spacing: 4) {
+                // Said only when something is missing.
+                if apps == 0 && !studying { warningPlate("Đập chưa canh app nào") }
+                VStack(alignment: .leading, spacing: -6) {
                     Text("\(dam.usedMinutes)")
-                        .font(Theme.fixedFont(52))
+                        .font(Theme.fixedFont(100))
                         .foregroundColor(dam.level >= 1 ? Theme.danger : Theme.text)
                         .contentTransition(.numericText())
                         .animation(.damSmooth, value: dam.usedMinutes)
-                    Text(dam.budgetMinutes > 0 ? "/ \(dam.budgetMinutes) phút" : "phút")
-                        .font(Theme.fixedFont(17, .semibold))
-                        .foregroundColor(Theme.textMuted)
+                    Text(dam.budgetMinutes > 0 ? "trong \(dam.budgetMinutes) phút hôm nay" : "phút hôm nay")
+                        .font(Theme.fixedFont(23, .semibold))
+                        .foregroundColor(Theme.text)
                 }
-                .padding(.top, 6)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(dam.budgetMinutes > 0 ? "Hôm nay \(dam.usedMinutes) / \(dam.budgetMinutes) phút" : "Hôm nay \(dam.usedMinutes) phút")
                 .accessibilityIdentifier("home.used")
                 Text(lakeLine(level: dam.level, studying: studying, hasBudget: dam.budgetMinutes > 0))
                     .font(Theme.fixedFont(14, .regular))
-                    .foregroundColor(Theme.foam)
-                    .shadow(color: Theme.slab, radius: 6)
+                    .foregroundColor(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 170, alignment: .leading)
             }
@@ -87,19 +83,15 @@ struct HomeView: View {
         }
     }
 
-    private func guardChip(_ text: String, on: Bool) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(on ? Theme.accent : Theme.danger).frame(width: 8, height: 8)
-            Text(text)
-                .font(Theme.fixedFont(12, .semibold))
-                .foregroundColor(Theme.text)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(Theme.slab.opacity(0.72))
-        .clipShape(Capsule())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home.guard")
+    private func warningPlate(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.fixedFont(14, .semibold))
+            .foregroundColor(Theme.accentText)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Theme.danger)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sm))
+            .accessibilityIdentifier("home.guard")
     }
 
     private func sheet(dam: DamSummary, today: TodaySummary, study: StudyPanel, noApps: Bool, now: Int64) -> some View {
@@ -117,14 +109,13 @@ struct HomeView: View {
             }
             OpenGates()
             HStack(spacing: 10) {
-                figure(.bolt, "\(dam.energyToday)", "kWh hôm nay", Theme.power, "home.energy")
-                figure(.dam, "\(dam.streak)", "ngày giữ đập", Theme.accent, "home.streak")
-                figure(.wall, "\(today.exits + today.alternatives)/\(today.warnings)", "lần quay đầu", Theme.stoneLight, "home.turned")
+                figure("\(dam.energyToday)", "kWh hôm nay", Theme.power, "home.energy")
+                figure("\(dam.streak)", "ngày giữ đập", Theme.text, "home.streak")
+                figure("\(today.exits + today.alternatives)/\(today.warnings)", "lần quay đầu", Theme.text, "home.turned")
             }
             if study.active {
                 Card(color: Theme.accentSoft) {
                     HStack(spacing: Theme.Space.md) {
-                        DamIconView(icon: .turbine, size: 34)
                         BodyText(study.statusLine)
                         Spacer(minLength: 0)
                         Button("Xem") { model.selectedTab = .focus }
@@ -147,16 +138,14 @@ struct HomeView: View {
         .padding(.bottom, Theme.Space.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.bg)
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
         .animation(.damSmooth, value: study.active)
     }
 
-    private func figure(_ icon: DamIcon, _ value: String, _ label: String, _ tint: Color, _ id: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            DamIconView(icon: icon, color: tint)
+    private func figure(_ value: String, _ label: String, _ tint: Color, _ id: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             Text(value)
-                .font(Theme.font(24, .bold))
-                .foregroundColor(Theme.text)
+                .font(Theme.font(38, .bold))
+                .foregroundColor(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
@@ -167,10 +156,7 @@ struct HomeView: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
         }
-        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(label)")
         .accessibilityIdentifier(id)
@@ -209,14 +195,14 @@ private struct OpenGates: View {
             let visits = state.runningVisits(now: now)
             ZStack {
                 if !visits.isEmpty {
-                    Card("Cửa xả đang mở", color: Theme.accentSoft) {
+                    Card("Cửa xả đang mở", color: Theme.waterDeep) {
                         ForEach(visits, id: \.app) { visit in
                             HStack(spacing: Theme.Space.sm) {
                                 BodyText(visit.app)
                                 Spacer(minLength: Theme.Space.xs)
                                 Text(countdownText(ms: visit.endsAt - now))
                                     .font(Theme.font(Theme.FontSize.large, .bold))
-                                    .foregroundColor(visit.endsAt - now <= 60_000 ? Theme.danger : Theme.accent)
+                                    .foregroundColor(visit.endsAt - now <= 60_000 ? Theme.danger : Theme.text)
                                     .monospacedDigit()
                                     .contentTransition(.numericText(countsDown: true))
                                     .animation(.damSnappy, value: (visit.endsAt - now) / 1000)
@@ -227,8 +213,7 @@ private struct OpenGates: View {
                                 .foregroundColor(Theme.text)
                                 .padding(.horizontal, 12)
                                 .frame(minHeight: 36)
-                                .background(Theme.surfaceRaised)
-                                .clipShape(Capsule())
+                                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md).stroke(Theme.text, lineWidth: 1))
                                 .buttonStyle(PressStyle())
                                 .accessibilityIdentifier("home.close.\(visit.app)")
                             }

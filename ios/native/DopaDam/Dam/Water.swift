@@ -31,24 +31,22 @@ private func body(_ points: [CGPoint], bottom: Double) -> Path {
 }
 
 /// A body of water between `left` and `right` whose surface is at `top`; `t` is the time in seconds.
-func drawWater(_ context: GraphicsContext, left: Double, right: Double, top: Double, bottom: Double, t: Double, calm: Double = 1) {
+/// `red` 0..1 turns the clear water into the silt-red of a river in flood.
+func drawWater(_ context: GraphicsContext, left: Double, right: Double, top: Double, bottom: Double, t: Double, calm: Double = 1,
+               red: Double = 0) {
     if bottom <= top || right <= left { return }
     let amp = 4 * calm
-    let back = Theme.C.waterDeep.mix(Theme.C.accent, 0.35)
+    let deep = Theme.C.waterDeep.mix(Theme.C.silt, red)
+    let light = Theme.C.accent.mix(Theme.C.siltLight, red)
+    let back = deep.mix(light, 0.45)
     let far = wavePoints(left, right, top - 3, amp: amp, length: 150, t: t, speed: 0.16, step: 6)
     context.fill(body(far, bottom: bottom), with: .color(back.alpha(0.55)))
     let near = wavePoints(left, right, top, amp: amp * 0.9, length: 110, t: t + 3, speed: -0.22, step: 6)
-    let gradient = Gradient(stops: [
-        .init(color: Theme.C.waterDeep.mix(Theme.C.accent, 0.72).color, location: 0),
-        .init(color: Theme.C.waterDeep.mix(Theme.C.accent, 0.38).color, location: 0.18),
-        .init(color: Theme.waterDeep, location: 1),
-    ])
-    context.fill(body(near, bottom: bottom),
-                 with: .linearGradient(gradient, startPoint: CGPoint(x: left, y: top), endPoint: CGPoint(x: left, y: bottom)))
-    // A bright line where the surface catches the moon.
+    context.fill(body(near, bottom: bottom), with: .color(deep.color))
+    // A bright line along the surface.
     var crest = Path()
     crest.addLines(near)
-    context.stroke(crest, with: .color(Theme.C.foam.alpha(0.75)), lineWidth: 1.6)
+    context.stroke(crest, with: .color(light.color), lineWidth: 1.8)
 }
 
 /// Bubbles rising between `top` and `bottom`; each one loops on its own period.
@@ -85,12 +83,12 @@ func drawFlood(_ context: GraphicsContext, size: CGSize, t: Double, rise: Double
     let w = Double(size.width)
     let h = Double(size.height)
     let top = mix(h + 20, -30, rise)
-    context.fill(box(0, max(0, top), w, h - max(0, top)), with: .color(Color(hex: 0x05263A)))
+    context.fill(box(0, max(0, top), w, h - max(0, top)), with: .color(Color(hex: 0x0F4F44)))
     let foam = wavePoints(0, w, top - 14, amp: 12, length: 210, t: t, speed: 0.5, step: 8)
     context.fill(body(foam, bottom: h), with: .color(Theme.C.foam.alpha(0.5)))
     let water = wavePoints(0, w, top, amp: 13, length: 170, t: t, speed: -0.6, step: 8)
     context.fill(body(water, bottom: h), with: .linearGradient(
-        Gradient(colors: [Theme.C.waterDeep.mix(Theme.C.accent, 0.6).color, Color(hex: 0x06283C)]),
+        Gradient(colors: [Theme.C.waterDeep.mix(Theme.C.accent, 0.6).color, Color(hex: 0x0F4F44)]),
         startPoint: CGPoint(x: 0, y: max(0, top)), endPoint: CGPoint(x: 0, y: h)))
     drawBubbles(context, left: 0, right: w, top: max(0, top), bottom: h, t: t * 2.2, unit: 1.8, count: 34)
 }

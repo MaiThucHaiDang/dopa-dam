@@ -1,6 +1,7 @@
 // What floats over an app while its gate is open: the timer pill, the banners, the last ten seconds, the burst.
 package com.dang.dopadam.ui.dam
 
+import com.dang.dopadam.ui.theme.Enamel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -90,30 +91,30 @@ fun TimerPill(remainingMs: Long, totalMs: Long, onDrag: (dx: Float, dy: Float) -
     // Up for the whole visit, over a video: it redraws once a second with the numbers and moves only when touched.
     val seconds by rememberSeconds(open && rememberMotionAllowed())
     val path = remember { Path() }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(5.dp)
     Row(
         Modifier
             .clip(shape)
-            .background(Color(0xE607151D))
-            .border(1.dp, (if (urgent) Tokens.Danger else Tokens.StoneLight).copy(alpha = 0.5f), shape)
+            .background(if (urgent) Tokens.Silt else Tokens.Bg)
+            .border(1.dp, Tokens.Text.copy(alpha = 0.55f), shape)
             .pointerInput(Unit) { detectDragGestures(onDragEnd = onDrop) { change, d -> change.consume(); onDrag(d.x, d.y) } }
             .clickable { open = !open }
             .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Canvas(Modifier.size(20.dp)) { drawTinyDam(remainingMs.toFloat() / totalMs.coerceAtLeast(1), seconds, path, if (urgent) Tokens.Danger else Tokens.Accent) }
+        Canvas(Modifier.size(20.dp)) { drawTinyDam(remainingMs.toFloat() / totalMs.coerceAtLeast(1), seconds, path, if (urgent) Tokens.SiltLight else Tokens.Accent) }
         Text(
             countdownText(remainingMs),
-            color = if (urgent) Tokens.Danger else Tokens.Text,
-            style = TextStyle(fontFamily = MaterialTheme.typography.labelLarge.fontFamily, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+            color = Tokens.Text,
+            style = TextStyle(fontFamily = MaterialTheme.typography.labelLarge.fontFamily, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
         )
         AnimatedVisibility(open) {
             Text(
                 "Đóng đập",
-                color = Tokens.AccentText,
+                color = Tokens.Bg,
                 style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Tokens.Accent).clickable(onClick = onClose).padding(horizontal = 10.dp, vertical = 5.dp),
+                modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(Tokens.Text).clickable(onClick = onClose).padding(horizontal = 10.dp, vertical = 5.dp),
             )
         }
     }
@@ -148,23 +149,22 @@ fun MilestoneBanner(text: BannerText) {
         Canvas(Modifier.fillMaxWidth().height(34.dp)) {
             for (x in listOf(0.3f, 0.7f)) drawLine(Tokens.StoneLight, Offset(size.width * x, -120.dp.toPx()), Offset(size.width * x, size.height), 2.dp.toPx())
         }
-        val shape = RoundedCornerShape(20.dp)
+        val shape = RoundedCornerShape(5.dp)
         Row(
             Modifier
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
                 .clip(shape)
-                .background(Color(0xF50E222C))
-                .border(1.5.dp, Tokens.StoneLight.copy(alpha = 0.55f), shape)
+                .background(Enamel.Plate)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Canvas(Modifier.size(46.dp)) { drawTinyDam(text.left, seconds, path) }
+            Canvas(Modifier.size(46.dp)) { drawTinyDam(text.left, seconds, path, Enamel.Jade) }
             Column {
-                Text(text.title, style = MaterialTheme.typography.titleMedium)
-                Text(text.line, color = Tokens.TextMuted, style = MaterialTheme.typography.bodySmall)
+                Text(text.title, color = Enamel.Ink, style = MaterialTheme.typography.headlineSmall)
+                Text(text.line, color = Enamel.Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -214,16 +214,16 @@ fun FinalCountdown(secondsLeft: Int) {
         val pulse by animateFloatAsState(if (secondsLeft % 2 == 0) 1f else 1.12f, tween(180), label = "pulse")
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(with(androidx.compose.ui.platform.LocalDensity.current) { h.toDp() }), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xE607151D)).padding(horizontal = 30.dp, vertical = 10.dp),
+                Modifier.clip(RoundedCornerShape(6.dp)).background(if (secondsLeft <= 3) Tokens.Silt else Tokens.Bg).padding(horizontal = 30.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     "$secondsLeft",
-                    color = if (secondsLeft <= 3) Tokens.Danger else Tokens.Text,
+                    color = Tokens.Text,
                     style = MaterialTheme.typography.displayLarge,
                     modifier = Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse },
                 )
-                Text(if (secondsLeft <= 3) "Nứt rồi, nứt rồi!" else "Đập sắp vỡ", color = Tokens.TextMuted, style = MaterialTheme.typography.bodySmall)
+                Text(if (secondsLeft <= 3) "Nứt rồi, nứt rồi!" else "Đập sắp vỡ", color = Tokens.Text, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -266,7 +266,7 @@ fun Burst(title: String) {
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("VỠ ĐẬP!", style = MaterialTheme.typography.displayLarge.copy(fontSize = 58.sp, lineHeight = 64.sp), textAlign = TextAlign.Center)
+            Text("VỠ ĐẬP!", style = MaterialTheme.typography.displayLarge, textAlign = TextAlign.Center)
             Text(title, color = Tokens.Foam, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         }
     }
@@ -277,7 +277,7 @@ private fun DrawScope.burst(t: Float, solid: Float, stones: List<Flying>, cracks
     val unit = 1.dp.toPx()
     val w = size.width
     val h = size.height
-    drawRect(Color(0xFF05263A), alpha = solid)
+    drawRect(Color(0xFF0F4F44), alpha = solid)
     if (solid < 1f) {
         path.setWave(0f, w, h * (1 - solid) * 1.1f - 20 * unit, h, 12 * unit, 170 * unit, t, -0.6f, 8 * unit)
         return

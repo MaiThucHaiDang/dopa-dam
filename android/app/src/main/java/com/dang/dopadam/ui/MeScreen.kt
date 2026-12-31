@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,24 +62,28 @@ fun MeScreen(vm: MainViewModel, open: (MePage) -> Unit) {
                 Beaver(if (missing > 0) Mood.SLEEPY else Mood.HAPPY, Modifier.size(84.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(rank.rank.title, style = MaterialTheme.typography.titleLarge)
-                    Muted("${dam.totalEnergy} kWh · giữ đập ${dam.streak} ngày")
+                    Muted("${dam.totalEnergy} kWh, giữ đập ${dam.streak} ngày")
                 }
             }
         }
         SectionCard(null) {
-            MenuRow(DamIcons.Medal, "Huy hiệu", "${earned(dam).count { it.earned }} / ${earned(dam).size} đã đạt") { open(MePage.BADGES) }
-            MenuRow(DamIcons.Cloud, "Tài khoản và đồng bộ", when {
+            MenuRow("Huy hiệu", "${earned(dam).count { it.earned }} / ${earned(dam).size} đã đạt") { open(MePage.BADGES) }
+            HorizontalDivider(color = Tokens.Border)
+            MenuRow("Tài khoản và đồng bộ", when {
                 account.signedIn -> account.email ?: "Đã đăng nhập bằng Google"
                 account.configured -> "Chưa đăng nhập"
                 else -> "Sắp mở"
             }) { open(MePage.ACCOUNT) }
-        }
-        SectionCard(null) {
-            MenuRow(DamIcons.Sliders, "Mức cản trở", if (settings.budgetMinutes > 0) "Ngân sách ${settings.budgetMinutes} phút mỗi ngày" else "Chưa đặt ngân sách") { open(MePage.FRICTION) }
-            MenuRow(DamIcons.Timer, "Đếm giờ và hiệu ứng", "Viên đếm giờ, mốc báo, rung, chuyển động") { open(MePage.EFFECTS) }
-            MenuRow(DamIcons.Key, "Quyền và hướng dẫn", if (missing > 0) "Còn $missing bước cần làm" else "Đủ quyền", warn = missing > 0) { open(MePage.GUIDE) }
-            MenuRow(DamIcons.Archive, "Bảo vệ và dữ liệu", if (protection) "Bảo vệ đang bật" else "Bảo vệ đang tắt", warn = !protection) { open(MePage.DATA) }
-            MenuRow(DamIcons.Info, "Giới thiệu", "DopaDam ${BuildConfig.VERSION_NAME}") { open(MePage.ABOUT) }
+            HorizontalDivider(color = Tokens.Border)
+            MenuRow("Mức cản trở", if (settings.budgetMinutes > 0) "Ngân sách ${settings.budgetMinutes} phút mỗi ngày" else "Chưa đặt ngân sách") { open(MePage.FRICTION) }
+            HorizontalDivider(color = Tokens.Border)
+            MenuRow("Đếm giờ và hiệu ứng", "Viên đếm giờ, mốc báo, rung, chuyển động") { open(MePage.EFFECTS) }
+            HorizontalDivider(color = Tokens.Border)
+            MenuRow("Quyền và hướng dẫn", if (missing > 0) "Còn $missing bước cần làm" else "Đủ quyền", warn = missing > 0) { open(MePage.GUIDE) }
+            HorizontalDivider(color = Tokens.Border)
+            MenuRow("Bảo vệ và dữ liệu", if (protection) "Bảo vệ đang bật" else "Bảo vệ đang tắt", warn = !protection) { open(MePage.DATA) }
+            HorizontalDivider(color = Tokens.Border)
+            MenuRow("Giới thiệu", "DopaDam ${BuildConfig.VERSION_NAME}") { open(MePage.ABOUT) }
         }
     }
 }
@@ -98,27 +101,19 @@ fun BadgesScreen(vm: MainViewModel, onBack: () -> Unit) {
             Muted(rank.next?.let { "${dam.totalEnergy} / ${it.from} kWh tới ${it.title}" } ?: "${dam.totalEnergy} kWh. Hết cấp để lên rồi.")
             Muted("Thoát được 1 kWh (tối đa 12 lần mỗi ngày), làm việc khác 2 kWh, học 25 phút 3 kWh.")
         }
-        for (pair in earned(dam).sortedByDescending { it.earned }.chunked(2)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (b in pair) BadgeCard(b, Modifier.weight(1f))
-            }
-        }
+        for (b in earned(dam).sortedByDescending { it.earned }) BadgeRow(b)
     }
 }
 
 @Composable
-private fun BadgeCard(b: Badge, modifier: Modifier) {
-    SectionCard(null, modifier, color = if (b.earned) Tokens.PowerSoft else Tokens.Surface) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(if (b.earned) Tokens.Power else Tokens.SurfaceRaised), contentAlignment = Alignment.Center) {
-            Icon(DamIcons.Medal, contentDescription = null, tint = if (b.earned) Tokens.AccentText else Tokens.TextFaint, modifier = Modifier.size(26.dp))
+private fun BadgeRow(b: Badge) {
+    SectionCard(null) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(b.title, style = MaterialTheme.typography.titleMedium, color = if (b.earned) Tokens.Power else Tokens.Text, modifier = Modifier.weight(1f))
+            Muted(if (b.earned) "Đã đạt" else "${b.have} / ${b.need}")
         }
-        Text(b.title, style = MaterialTheme.typography.titleSmall, minLines = 2)
-        Text(b.detail, color = Tokens.TextMuted, style = MaterialTheme.typography.bodySmall, minLines = 2)
-        if (b.earned) {
-            Text("Đã đạt", color = Tokens.Power, style = MaterialTheme.typography.labelMedium)
-        } else {
-            LevelBar(b.have.toFloat() / b.need, color = Tokens.Power)
-        }
+        Muted(b.detail)
+        if (!b.earned) LevelBar(b.have.toFloat() / b.need, color = Tokens.Power)
     }
 }
 
@@ -164,7 +159,7 @@ fun DataScreen(vm: MainViewModel, onBack: () -> Unit) {
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     SubPage("Giới thiệu", onBack) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Beaver(Mood.STERN, Modifier.size(150.dp))
             Text("DopaDam", style = MaterialTheme.typography.headlineMedium)
             Muted("Phiên bản ${BuildConfig.VERSION_NAME}")
@@ -174,6 +169,6 @@ fun AboutScreen(onBack: () -> Unit) {
             Text("DopaDam cũng vậy: không cấm bạn vào, chỉ dựng một bức tường đủ lâu để bạn kịp nghĩ.")
         }
         SectionCard("Người gác đập") { Text("Hải Ly, kỹ sư thủy lợi. Nghiêm khắc vì thương bạn, và vì đập này do nó xây.") }
-        Muted("Phông chữ Be Vietnam Pro, giấy phép SIL OFL 1.1.")
+        Muted("Phông chữ Be Vietnam Pro và Barlow Condensed, giấy phép SIL OFL 1.1.")
     }
 }

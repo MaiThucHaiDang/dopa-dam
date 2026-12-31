@@ -70,14 +70,13 @@ struct WarningView: View {
                 .accessibilityIdentifier("warning.meta")
             Text(flow.context.budgetLine)
                 .font(Theme.font(Theme.FontSize.caption))
-                .foregroundColor(Theme.textMuted)
+                .foregroundColor(Theme.text)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         // The guard stands on the right of the crest.
         .padding(.trailing, 108)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .shadow(color: Theme.slab, radius: 4)
     }
 
     private var plaque: some View {
@@ -95,29 +94,29 @@ struct WarningView: View {
     @ViewBuilder
     private var question: some View {
         let context = flow.context
-        (Text("Bạn mở ") + Text(context.app).foregroundColor(Theme.accent) + Text(" để làm gì?"))
+        Text("Bạn mở \(context.app) để làm gì?")
             .font(Theme.font(Theme.FontSize.title, .bold))
-            .foregroundColor(Theme.text)
+            .foregroundColor(Theme.Enamel.ink)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("warning.headline")
         Text(warningLine(count: context.countThisHour, studying: context.studyActive, overBudget: context.budget.over,
                          seed: stableSeed(context.eventId)))
             .font(Theme.font(Theme.FontSize.base))
-            .foregroundColor(Theme.textMuted)
+            .foregroundColor(Theme.Enamel.muted)
             .fixedSize(horizontal: false, vertical: true)
         if let study = context.studyLine {
             Text(study)
                 .font(Theme.font(Theme.FontSize.small))
-                .foregroundColor(Theme.text)
+                .foregroundColor(Theme.Enamel.ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Theme.accentSoft)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Theme.Enamel.jadeSoft)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sm))
         }
         if let risk = context.riskLine {
             Text(risk)
                 .font(Theme.font(Theme.FontSize.small))
-                .foregroundColor(Theme.power)
+                .foregroundColor(Theme.Enamel.silt)
                 .fixedSize(horizontal: false, vertical: true)
         }
         TimelineView(.periodic(from: Date(), by: 1)) { timeline in
@@ -132,14 +131,14 @@ struct WarningView: View {
 
     @ViewBuilder
     private var minutesChoice: some View {
-        SectionTitle(Wording.allowQuestion)
-        Muted("Hết giờ là đập vỡ, không gia hạn.")
+        SectionTitle(Wording.allowQuestion, color: Theme.Enamel.ink)
+        Muted("Hết giờ là đập vỡ, không gia hạn.", color: Theme.Enamel.muted)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
             ForEach(flow.context.allowOptions, id: \.self) { minutes in
                 Button(formatMinutes(minutes)) {
                     model.enter(minutes: minutes)
                 }
-                .buttonStyle(SecondaryButtonStyle(fill: Theme.accentSoft))
+                .buttonStyle(SecondaryButtonStyle.onSign())
                 .accessibilityIdentifier("warning.minutes.\(minutes)")
             }
         }
@@ -147,7 +146,7 @@ struct WarningView: View {
 
     @ViewBuilder
     private var activityChoice: some View {
-        SectionTitle(Wording.alternativeHeadline)
+        SectionTitle(Wording.alternativeHeadline, color: Theme.Enamel.ink)
         ForEach(flow.context.activities, id: \.self) { name in
             let on = name == flow.activity
             Button {
@@ -155,15 +154,15 @@ struct WarningView: View {
             } label: {
                 HStack {
                     Text(name)
-                        .foregroundColor(on ? Theme.accent : Theme.text)
+                        .foregroundColor(Theme.Enamel.ink)
                     Spacer()
                     Image(systemName: "checkmark")
-                        .foregroundColor(Theme.accent)
+                        .foregroundColor(Theme.Enamel.jade)
                         .opacity(on ? 1 : 0)
                 }
                 .padding(.horizontal, Theme.Space.sm)
             }
-            .buttonStyle(SecondaryButtonStyle(fill: on ? Theme.accentSoft : Theme.surfaceRaised))
+            .buttonStyle(SecondaryButtonStyle.onSign(fill: on ? Theme.Enamel.jadeSoft : .clear))
             .accessibilityIdentifier("warning.activity.\(name)")
             .accessibilityAddTraits(on ? .isSelected : [])
         }
@@ -171,22 +170,22 @@ struct WarningView: View {
             stepButton("−", "warning.less") { model.setActivityMinutes(flow.activityMinutes - 1) }
             Text(flow.activityMinutesText)
                 .font(Theme.font(Theme.FontSize.base, .semibold))
-                .foregroundColor(Theme.text)
+                .foregroundColor(Theme.Enamel.ink)
                 .contentTransition(.numericText())
                 .animation(.damSnappy, value: flow.activityMinutes)
                 .frame(maxWidth: .infinity)
             stepButton("+", "warning.more") { model.setActivityMinutes(flow.activityMinutes + 1) }
         }
-        Button("\(Wording.startActivityButton) · thưởng \(kwhAlternative) kWh") {
+        Button("\(Wording.startActivityButton), thưởng \(kwhAlternative) kWh") {
             model.startActivity()
         }
-        .buttonStyle(PrimaryButtonStyle(color: Theme.power))
+        .buttonStyle(PrimaryButtonStyle(color: Theme.Enamel.ink, ink: Theme.Enamel.plate))
         .accessibilityIdentifier("warning.start-activity")
     }
 
     private func stepButton(_ sign: String, _ id: String, action: @escaping () -> Void) -> some View {
         Button(sign, action: action)
-            .buttonStyle(SecondaryButtonStyle())
+            .buttonStyle(SecondaryButtonStyle.onSign())
             .frame(width: 72)
             .accessibilityLabel(sign == "+" ? "Thêm một phút" : "Bớt một phút")
             .accessibilityIdentifier(id)
@@ -198,23 +197,23 @@ struct WarningView: View {
                 model.exitWarning()
             } label: {
                 Text(Wording.exitButton)
-                    .font(Theme.font(24, .bold))
+                    .font(Theme.font(32, .bold))
                     .frame(minHeight: 64)
             }
-            .buttonStyle(PrimaryButtonStyle())
+            .buttonStyle(PrimaryButtonStyle(color: Theme.Enamel.ink, ink: Theme.Enamel.plate))
             .accessibilityIdentifier("warning.exit")
             HStack(spacing: 10) {
                 if flow.phase == .question {
                     Button(Wording.alternativeLink) {
                         withAnimation(.damSmooth) { model.openAlternative() }
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle.onSign())
                     .accessibilityIdentifier("warning.alternative")
                 } else {
                     Button(Wording.backButton) {
                         withAnimation(.damSmooth) { model.backInWarning() }
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle.onSign())
                     .accessibilityIdentifier("warning.back")
                 }
                 gate
@@ -238,21 +237,21 @@ struct WarningView: View {
             } label: {
                 Text(flow.enterButtonTitle(now: now))
                     .font(Theme.font(Theme.FontSize.base, .semibold))
-                    .foregroundColor(open ? Theme.text : Theme.textFaint)
+                    .foregroundColor(open ? Theme.Enamel.ink : Theme.Enamel.muted)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(alignment: .bottom) {
                         ZStack(alignment: .bottom) {
-                            Theme.surfaceRaised
-                            Color(hex: 0x14607F)
+                            Color.clear
+                            Theme.Enamel.jadeSoft
                                 .scaleEffect(x: 1, y: max(0.001, min(1, filled)), anchor: .bottom)
                                 .animation(.linear(duration: 0.5), value: filled)
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.stoneLight.opacity(0.35), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md).stroke(Theme.Enamel.faint, lineWidth: 1))
             }
             .buttonStyle(PressStyle())
             .disabled(!open)
@@ -344,8 +343,8 @@ struct WarningView: View {
                     BodyText(Wording.activityDoneBody)
                 } else {
                     Text(flow.activityClock(now: now) ?? "")
-                        .font(Theme.font(56, .bold))
-                        .foregroundColor(Theme.accent)
+                        .font(Theme.font(76, .bold))
+                        .foregroundColor(Theme.text)
                         .monospacedDigit()
                         .contentTransition(.numericText(countsDown: true))
                         .animation(.damSnappy, value: now / 1000)
@@ -362,16 +361,30 @@ struct WarningView: View {
     }
 }
 
-/// A smooth slab set into the wall: dark enough that text on it never fights with the stones.
+extension SecondaryButtonStyle {
+    /// The same button on the enamel sign.
+    static func onSign(fill: Color = .clear) -> SecondaryButtonStyle {
+        SecondaryButtonStyle(fill: fill, ink: Theme.Enamel.ink, line: Theme.Enamel.faint)
+    }
+}
+
+/// An enamel sign screwed onto the wall: dark lettering on bone.
 struct SlabStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 18)
-            .padding(.vertical, 16)
+            .padding(.vertical, 18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.slab.opacity(0.95))
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.stoneLight.opacity(0.4), lineWidth: 1.5))
+            .background(Theme.Enamel.plate)
+            .overlay(alignment: .topLeading) { screw }
+            .overlay(alignment: .topTrailing) { screw }
+            .overlay(alignment: .bottomLeading) { screw }
+            .overlay(alignment: .bottomTrailing) { screw }
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg))
+    }
+
+    private var screw: some View {
+        Circle().fill(Theme.stone).frame(width: 6, height: 6).padding(6).allowsHitTesting(false)
     }
 }
 
@@ -385,13 +398,13 @@ private struct Breath: View {
             let grow = 0.25 + 0.75 * (1 - cos(phase * .pi / 4)) / 2
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(Theme.accent.opacity(0.18))
-                    Circle().fill(Theme.accent).scaleEffect(grow)
+                    Circle().fill(Theme.Enamel.jadeSoft)
+                    Circle().fill(Theme.Enamel.jade).scaleEffect(grow)
                 }
                 .frame(width: 32, height: 32)
                 Text(phase < 4 ? "Hít vào…" : "Thở ra…")
                     .font(Theme.font(Theme.FontSize.base))
-                    .foregroundColor(Theme.textMuted)
+                    .foregroundColor(Theme.Enamel.muted)
             }
         }
     }

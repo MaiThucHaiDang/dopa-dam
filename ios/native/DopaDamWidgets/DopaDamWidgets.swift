@@ -89,7 +89,7 @@ private struct WaterBar: View {
 
     var body: some View {
         if over {
-            Capsule().fill(Theme.danger).frame(height: 8)
+            Rectangle().fill(Theme.siltLight).frame(height: 8)
         } else {
             ProgressView(timerInterval: range, countsDown: true) {
                 EmptyView()

@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// A block of related things on the surface colour.
+/// A section of a page: a rule above it and space hold it together, there is no box. Only something that asks for
+/// attention or is running gets a colour, and then it is a solid block.
 struct Card<Content: View>: View {
     private let title: String?
-    private let color: Color
+    private let color: Color?
     private let content: Content
 
-    init(_ title: String? = nil, color: Color = Theme.surface, @ViewBuilder content: () -> Content) {
+    init(_ title: String? = nil, color: Color? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.color = color
         self.content = content()
@@ -18,12 +19,14 @@ struct Card<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Space.md + 2)
-        .background(color)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
-                .stroke(Theme.border.opacity(0.7), lineWidth: 1))
+        .padding(.horizontal, color == nil ? 0 : Theme.Space.md)
+        .padding(.top, Theme.Space.md)
+        .padding(.bottom, color == nil ? Theme.Space.sm : Theme.Space.md)
+        .background(color ?? .clear)
+        .clipShape(RoundedRectangle(cornerRadius: color == nil ? 0 : Theme.Radius.md))
+        .overlay(alignment: .top) {
+            if color == nil { Rectangle().fill(Theme.border).frame(height: 1) }
+        }
     }
 }
 
@@ -50,18 +53,19 @@ struct PressStyle: ButtonStyle {
 
 /// Filled button: the one main choice.
 struct PrimaryButtonStyle: ButtonStyle {
-    var color: Color = Theme.accent
+    var color: Color = Theme.text
+    var ink: Color = Theme.bg
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.font(Theme.FontSize.large, .bold))
-            .foregroundColor(isEnabled ? Theme.accentText : Theme.textFaint)
+            .foregroundColor(isEnabled ? ink : Theme.textFaint)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Space.sm)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(isEnabled ? color : Theme.surfaceRaised)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md))
             .contentShape(Rectangle())
             .modifier(PressEffect(pressed: configuration.isPressed))
     }
@@ -69,21 +73,21 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 /// Outlined button for the other choices.
 struct SecondaryButtonStyle: ButtonStyle {
-    var fill: Color = Theme.surfaceRaised
+    var fill: Color = .clear
+    var ink: Color = Theme.text
+    var line: Color = Theme.textFaint
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.font(Theme.FontSize.base, .semibold))
-            .foregroundColor(isEnabled ? Theme.text : Theme.textFaint)
+            .foregroundColor(isEnabled ? ink : ink.opacity(0.6))
             .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Space.sm)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(fill)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Theme.stoneLight.opacity(0.35), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md).stroke(line, lineWidth: 1))
             .contentShape(Rectangle())
             .modifier(PressEffect(pressed: configuration.isPressed))
     }
@@ -92,15 +96,17 @@ struct SecondaryButtonStyle: ButtonStyle {
 /// Section heading.
 struct SectionTitle: View {
     private let text: String
+    private let color: Color
 
-    init(_ text: String) {
+    init(_ text: String, color: Color = Theme.text) {
         self.text = text
+        self.color = color
     }
 
     var body: some View {
         Text(text)
             .font(Theme.font(Theme.FontSize.large, .semibold))
-            .foregroundColor(Theme.text)
+            .foregroundColor(color)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -108,15 +114,17 @@ struct SectionTitle: View {
 /// Muted body text.
 struct Muted: View {
     private let text: String
+    private let color: Color
 
-    init(_ text: String) {
+    init(_ text: String, color: Color = Theme.textMuted) {
         self.text = text
+        self.color = color
     }
 
     var body: some View {
         Text(text)
             .font(Theme.font(Theme.FontSize.small))
-            .foregroundColor(Theme.textMuted)
+            .foregroundColor(color)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -199,7 +207,7 @@ struct SubPage<Content: View>: View {
     }
 }
 
-/// Two or three views of one tab: the thumb slides.
+/// Two or three views of one tab: words on a line, the one shown is underlined and the underline slides.
 struct Segments: View {
     var options: [String]
     @Binding var selection: Int
@@ -212,15 +220,16 @@ struct Segments: View {
                     withAnimation(.damSnappy) { selection = i }
                 } label: {
                     Text(options[i])
-                        .font(Theme.font(Theme.FontSize.small, .semibold))
-                        .foregroundColor(i == selection ? Theme.accent : Theme.textMuted)
+                        .font(Theme.font(20, .semibold))
+                        .foregroundColor(i == selection ? Theme.text : Theme.textMuted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .background {
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .overlay(alignment: .bottom) {
                             if i == selection {
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(Theme.accentSoft)
+                                Rectangle()
+                                    .fill(Theme.text)
+                                    .frame(height: 3)
                                     .matchedGeometryEffect(id: "thumb", in: thumb)
                             }
                         }
@@ -229,10 +238,7 @@ struct Segments: View {
                 .accessibilityAddTraits(i == selection ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.border.opacity(0.7), lineWidth: 1))
+        .background(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
     }
 }
 
@@ -242,16 +248,15 @@ struct LevelBar: View {
     var color: Color = Theme.accent
 
     var body: some View {
-        Capsule()
+        Rectangle()
             .fill(Theme.surfaceRaised)
             .overlay(alignment: .leading) {
-                Capsule()
+                Rectangle()
                     .fill(color)
                     .scaleEffect(x: max(0.001, min(1, level)), y: 1, anchor: .leading)
                     .opacity(level > 0 ? 1 : 0)
             }
-            .clipShape(Capsule())
-            .frame(height: 9)
+            .frame(height: 6)
             .animation(.damLevel, value: level)
             .accessibilityHidden(true)
     }
@@ -267,12 +272,13 @@ struct Chip: View {
         Button(action: action) {
             Text(text)
                 .font(Theme.font(Theme.FontSize.small, .semibold))
-                .foregroundColor(on ? Theme.accentText : Theme.text)
+                .foregroundColor(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 40)
-                .background(on ? Theme.accent : Theme.surfaceRaised)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+                .background(on ? Theme.accentSoft : .clear)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md).stroke(on ? Theme.accent : Theme.textFaint, lineWidth: 1))
                 .animation(.damSnappy, value: on)
         }
         .buttonStyle(PressStyle())
@@ -310,10 +316,10 @@ struct StepperRow: View {
         Button(action: action) {
             Text(sign)
                 .font(Theme.fixedFont(22, .semibold))
-                .foregroundColor(enabled ? Theme.accent : Theme.textFaint)
+                .foregroundColor(enabled ? Theme.text : Theme.textFaint)
                 .frame(width: 42, height: 42)
                 .background(Theme.surfaceRaised)
-                .clipShape(Circle())
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md))
         }
         .accessibilityLabel(spoken)
         .buttonStyle(PressStyle())
@@ -322,19 +328,14 @@ struct StepperRow: View {
     }
 }
 
-/// A row of a menu: icon, title, current value, arrow.
+/// A row of a menu: title, current value, arrow.
 struct MenuRowLabel: View {
-    var icon: DamIcon
     var title: String
     var detail: String
     var warn = false
 
     var body: some View {
         HStack(spacing: Theme.Space.md - 2) {
-            DamIconView(icon: icon, color: warn ? Theme.danger : Theme.accent)
-                .frame(width: 42, height: 42)
-                .background(warn ? Theme.dangerSoft : Theme.accentSoft)
-                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 BodyText(title)
                 Text(detail)
@@ -399,7 +400,7 @@ struct ErrorBanner: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
-                .stroke(Theme.accent, lineWidth: 2))
+                .stroke(Theme.danger, lineWidth: 1))
         .padding(.horizontal, Theme.Space.md)
         .padding(.top, Theme.Space.sm)
     }

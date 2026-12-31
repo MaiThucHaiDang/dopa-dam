@@ -1,5 +1,8 @@
 package com.dang.dopadam.ui
 
+import androidx.compose.material3.Button as MaterialButton
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,7 +12,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,10 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dang.dopadam.core.CONFIRM_PHRASE
@@ -59,19 +57,25 @@ import com.dang.dopadam.core.isConfirmPhrase
 import com.dang.dopadam.ui.theme.Tokens
 import kotlinx.coroutines.delay
 
-private val CardShape = RoundedCornerShape(22.dp)
-
-/** A block of related things. Give it no title when its content says what it is. */
+/**
+ * A section of a page: a rule above it and space hold it together, there is no box. Only something that asks for
+ * attention or is running gets a [color], and then it is a solid block.
+ */
 @Composable
-fun SectionCard(title: String?, modifier: Modifier = Modifier, color: Color = Tokens.Surface, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(title: String?, modifier: Modifier = Modifier, color: Color = Color.Transparent, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
             .fillMaxWidth()
-            .clip(CardShape)
-            .background(color)
-            .border(1.dp, Tokens.Border.copy(alpha = 0.7f), CardShape)
+            .then(
+                if (color == Color.Transparent) {
+                    Modifier.drawBehind { drawLine(Tokens.Border, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+                } else {
+                    Modifier.clip(PlateShape).background(color)
+                },
+            )
             .animateContentSize(tween(260, easing = EaseOut))
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = if (color == Color.Transparent) 0.dp else 16.dp)
+            .padding(top = 16.dp, bottom = if (color == Color.Transparent) 6.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
@@ -89,7 +93,7 @@ fun Muted(text: String, modifier: Modifier = Modifier) {
 fun TabPage(title: String, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 26.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Column {
             Text(title, style = MaterialTheme.typography.headlineMedium)
@@ -115,41 +119,36 @@ fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.
     }
 }
 
-/** Two or three views of one tab. */
+/** Two or three views of one tab: words on a line, the one shown is underlined. */
 @Composable
 fun Segments(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    BoxWithConstraints(modifier.fillMaxWidth().height(48.dp).clip(shape).background(Tokens.Surface).border(1.dp, Tokens.Border.copy(alpha = 0.7f), shape).padding(4.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(46.dp).drawBehind { drawLine(Tokens.Border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }) {
         val cell = maxWidth / options.size
         // The segments share the width: their text grows with the phone's text size only a little.
-        val fontSize = with(LocalDensity.current) { (14.dp * fontScale.coerceAtMost(1.15f)).toSp() }
+        val fontSize = with(LocalDensity.current) { (20.dp * fontScale.coerceAtMost(1.15f)).toSp() }
         val x by animateDpAsState(cell * selected, spring(dampingRatio = 0.9f, stiffness = 520f), label = "segment")
-        Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(cell).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Tokens.AccentSoft))
+        Box(Modifier.align(Alignment.BottomStart).offset { IntOffset(x.roundToPx(), 0) }.width(cell).height(3.dp).background(Tokens.Text))
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, text ->
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = i == selected, role = Role.Tab, onClick = { onSelect(i) }),
-                    contentAlignment = Alignment.Center,
+                    Modifier.weight(1f).fillMaxHeight().selectable(selected = i == selected, role = Role.Tab, onClick = { onSelect(i) }),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Text(text, color = if (i == selected) Tokens.Accent else Tokens.TextMuted, style = MaterialTheme.typography.labelLarge, fontSize = fontSize, maxLines = 1)
+                    Text(text, color = if (i == selected) Tokens.Text else Tokens.TextMuted, style = MaterialTheme.typography.titleMedium, fontSize = fontSize, maxLines = 1)
                 }
             }
         }
     }
 }
 
-/** A row of the "Tôi" tab: icon, title, current value, arrow. */
+/** A row of the "Tôi" tab: title, current value, arrow. */
 @Composable
-fun MenuRow(icon: ImageVector, title: String, detail: String? = null, warn: Boolean = false, onClick: () -> Unit) {
+fun MenuRow(title: String, detail: String? = null, warn: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().softClickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(if (warn) Tokens.DangerSoft else Tokens.AccentSoft), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = if (warn) Tokens.Danger else Tokens.Accent, modifier = Modifier.size(22.dp))
-        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (detail != null) Text(detail, color = if (warn) Tokens.Danger else Tokens.TextMuted, style = MaterialTheme.typography.bodySmall)
@@ -175,15 +174,15 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
 
 /** The one main thing to press on a page. */
 @Composable
-fun BigButton(text: String, modifier: Modifier = Modifier, color: Color = Tokens.Accent, enabled: Boolean = true, onClick: () -> Unit) {
+fun BigButton(text: String, modifier: Modifier = Modifier, color: Color = Tokens.Text, enabled: Boolean = true, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    Button(
+    MaterialButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = source,
         modifier = modifier.fillMaxWidth().height(56.dp).pressScale(source),
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Tokens.AccentText),
+        shape = PlateShape,
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Tokens.Bg),
     ) { Text(text, style = MaterialTheme.typography.titleMedium) }
 }
 
@@ -191,8 +190,8 @@ fun BigButton(text: String, modifier: Modifier = Modifier, color: Color = Tokens
 @Composable
 fun LevelBar(level: Float, modifier: Modifier = Modifier, color: Color = Tokens.Accent) {
     val shown by animateFloatAsState(level.coerceIn(0f, 1f), tween(800, easing = EaseOut), label = "bar")
-    Box(modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(5.dp)).background(Tokens.SurfaceRaised)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(shown).clip(RoundedCornerShape(5.dp)).background(color))
+    Box(modifier.fillMaxWidth().height(6.dp).background(Tokens.SurfaceRaised)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(shown).background(color))
     }
 }
 

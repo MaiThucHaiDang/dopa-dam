@@ -12,6 +12,19 @@ Tài liệu cho người phát triển: vì sao giao diện như vậy, và làm
 
 Giọng điệu: nghiêm khắc nhưng hài. Không chê bai người dùng.
 
+## Ngôn ngữ hình ảnh (từ 31/12/2026)
+
+Bản 2.0 dùng nền xanh đen, màu lục lam phát sáng, thẻ bo góc và ô icon, nên trông như giao diện máy sinh ra. Bản này lấy mọi thứ từ chính con đập.
+
+- **Màu có nghĩa** (`shared/design-tokens/tokens.json`): ngọc là nước, vàng là điện, đỏ phù sa là quá ngân sách, trắng ngà là thứ để bấm. Nước sông Đà mùa xuân xanh ngọc bích, mùa thu "lừ lừ chín đỏ". Không dùng màu để trang trí.
+- **Điểm nhấn duy nhất: thước đo mực nước.** Trên máy tính, cả thanh bên là hồ chứa, nước dâng theo số phút hôm nay, vạch đỏ là ngân sách (`agent/ui/src/components/Gauge.tsx`). Trong cảnh đập, thước dựng ở mép hồ.
+- **Biển tráng men:** bảng hỏi trên tường và mục đang chọn là biển trắng ngà, chữ xanh đậm.
+- **Chữ:** Barlow Condensed (chữ biển báo) cho tiêu đề và con số, Be Vietnam Pro để đọc.
+- **Không có:** thẻ bọc nội dung, bóng đổ, chuyển màu trang trí, ô icon, chữ cái thay ảnh đại diện, nhãn hình viên thuốc, dấu "·" nối câu. Một phần được giữ lại với nhau bằng một đường kẻ và khoảng trống. Chỉ thứ cần chú ý hoặc đang chạy mới là khối màu đặc.
+- **Nói khi có chuyện:** trạng thái bình thường ("đang canh") không cần nhãn, chỉ báo khi có gì sai.
+
+Biểu tượng app vẽ bằng `shared/brand/make_icons.py`.
+
 ## Bố trí
 
 | Tab | Nội dung | Trang con |
@@ -56,7 +69,7 @@ Mượt, không phô trương. Chỉ đổi vị trí, tỉ lệ và độ trong
 
 ## Tiến độ
 
-- [x] Bộ màu, phông Be Vietnam Pro
+- [x] Bộ màu, phông chữ
 - [x] Bộ vẽ: nước, tường đá, vết nứt, vỡ đập, tuabin, cảnh đập, Hải Ly (`ui/dam/`)
 - [x] Màn hình cảnh báo mới, phiên cho vào (viên đếm giờ, mốc, 10 giây cuối, vỡ đập), màn hình Hết giờ
 - [x] Năm tab và trang con, lần đầu mở
