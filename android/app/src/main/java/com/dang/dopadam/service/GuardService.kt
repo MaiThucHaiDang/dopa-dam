@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -102,7 +100,18 @@ class GuardService : AccessibilityService() {
     private var overlaySince = 0L
     /** The wall is away because the phone rings, and for a moment after: the call screen needs time to come. */
     private var quietUntil = 0L
-    private var focusRequest: AudioFocusRequest? = null
+    private lateinit var sound: Sound
+
+    /** Something else was already playing before the app came to the front: the user's music, which goes on after Thoát. */
+    private var othersPlay = false
+    private var playedBefore = false
+
+    /** Left during its visit and still heard: in a floating window, or playing in the background. */
+    private var lingering: String? = null
+
+    /** When the app behind the wall last showed a screen of its own. */
+    private var lastScreen: String? = null
+    private var lastScreenAt = 0L
     private var justExited: String? = null
     private var justExitedUntil = 0L
 
@@ -119,6 +128,8 @@ class GuardService : AccessibilityService() {
                 Intent.ACTION_SCREEN_OFF -> {
                     flushUsage(now)
                     screenOn = false
+                    // With a paid account a film goes on as sound with the screen off.
+                    current?.obj?.let { if (it in windows && !othersPlay) lingering = it }
                     // Nobody answered yet: the same question comes back with the screen, not a new one.
                     overlayObj?.let { obj -> overlayEventId?.let { unanswered = obj to it } }
                     dismissOverlay()
@@ -168,6 +179,7 @@ class GuardService : AccessibilityService() {
 
     override fun onServiceConnected() {
         session = SessionUi(this, repo.prefs) { closeGate() }
+        sound = Sound(this, handler)
         instance = WeakReference(this)
         ignored = setOf("android", "com.android.systemui") + InstalledApps.PERMISSION_DIALOGS + InstalledApps.keyboardPackages(this)
         // The settings app holds a stand-in home screen for the first seconds after a start.
@@ -244,6 +256,9 @@ class GuardService : AccessibilityService() {
         if (pkg in elsewhere && event.className?.startsWith("android.") == true) return
         // Sign-in sheets and the like of Google's services lie over an app; the app behind the wall is still there.
         if (overlay != null && pkg == PLAY_SERVICES) return
+        // The same during a visit, for anything that is not an app of its own (share sheets, sign-in, chat bubbles): the
+        // app below does not always report again when they close, and its time would never run out.
+        if (pkg != foreground && current?.obj?.let { it in windows } == true && liesOver(pkg, event.className)) return
         // Nor do bare views: the search page beside the home screen reports one right after it, and an app that was
         // left while starting still clears its splash.
         if (event.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED != 0) return
@@ -252,10 +267,26 @@ class GuardService : AccessibilityService() {
         // Right after Thoát the blocked app may still report itself while the home screen opens. Opened again it
         // reports most of a second after the home screen, the time a finger needs: looked at when the grace is over.
         val up = SystemClock.elapsedRealtime()
-        if (overlay != null && pkg == overlayPkg && event.className?.startsWith("android.") != true) overlayPkgAt = up
+        if (event.className?.startsWith("android.") != true) {
+            lastScreen = pkg
+            lastScreenAt = up
+            if (overlay != null && pkg == overlayPkg) {
+                overlayPkgAt = up
+                // Still starting, it opened its next screen over the cover.
+                handler.removeCallbacks(coverAgain)
+                handler.postDelayed(coverAgain, COVER_AGAIN_MS)
+            }
+        }
         // The list of recent apps ends in a report of the home screen, a few hundredths of a second after the app
         // chosen in it. No finger is that quick.
         if (overlay != null && pkg in homes && up - overlayPkgAt < ECHO_MS) return
+        if (pkg in homes) evicted = null
+        // Opened only to end its floating window, it may still be on its way through its first screens.
+        if (pkg == evicted && up < evictedUntil) {
+            handler.removeCallbacks(evictAgain)
+            if (lastScreenAt == up) handler.postDelayed(evictAgain, COVER_AGAIN_MS)
+            return
+        }
         if (pkg == justExited && up < justExitedUntil) {
             // Opened anew it comes with a screen of its own, not with a bare view.
             if (event.className?.startsWith("android.") == true) return
@@ -274,6 +305,11 @@ class GuardService : AccessibilityService() {
         onForeground(pkg, now)
     }
 
+    private var evicted: String? = null
+    private var evictedUntil = 0L
+    private var evictedTo: Intent? = null
+    private val evictAgain = Runnable { evictedTo?.let { runCatching { startActivity(it) } } }
+
     private val checkReturned = Runnable {
         val pkg = returned ?: return@Runnable
         returned = null
@@ -286,8 +322,16 @@ class GuardService : AccessibilityService() {
      * last word. Home it is, where the phone should be anyway; opened from there it meets the wall.
      */
     private val checkLastWord = Runnable {
-        if (lastWord && returned == null && overlay == null && screenOn) performGlobalAction(GLOBAL_ACTION_HOME)
+        if (lastWord && returned == null && overlay == null && screenOn) goHome()
         lastWord = false
+    }
+
+    private val coverAgain = Runnable { if (overlay != null) CoverActivity.show(this) }
+
+    /** A screen of [pkg] that lies over the app in front instead of replacing it. */
+    private fun liesOver(pkg: String, className: CharSequence?): Boolean {
+        if (pkg in elsewhere || pkg in rules && isBlocked(rules[pkg])) return false
+        return !InstalledApps.isLauncherApp(this, pkg) || className != null && !InstalledApps.isActivity(this, pkg, className.toString())
     }
 
     /** Asks the system again only while the screen was locked when it went on. */
@@ -344,7 +388,14 @@ class GuardService : AccessibilityService() {
             current = next
         } else {
             flushUsage(now)
-            previous?.let { tracker.leave(it.obj, SystemClock.elapsedRealtime()) }
+            previous?.let {
+                tracker.leave(it.obj, SystemClock.elapsedRealtime())
+                handler.removeCallbacks(checkLingering)
+                leftBehind = it.obj.takeIf { obj -> obj in windows && !othersPlay }
+                if (leftBehind != null) handler.postDelayed(checkLingering, LINGER_MS)
+            }
+            if (next != null && isBlocked(next.rule)) othersPlay = playedBefore && lingering != next.obj
+            if (next?.obj == lingering) lingering = null
             current = next
             next?.let { tracker.enter(it.obj, SystemClock.elapsedRealtime()) }
             if (overlay != null && next?.obj != overlayObj) {
@@ -355,6 +406,11 @@ class GuardService : AccessibilityService() {
         evaluate(now)
         // The timer belongs to the app it counts for: it goes with it, not a second later.
         if (session.obj != null && session.obj != current?.obj) session.hide()
+    }
+
+    private var leftBehind: String? = null
+    private val checkLingering = Runnable {
+        leftBehind?.let { if (current?.obj != it && it in windows && sound.isPlaying) lingering = it }
     }
 
     /**
@@ -370,7 +426,7 @@ class GuardService : AccessibilityService() {
         val now = System.currentTimeMillis()
         overlayEventId?.let { id -> scope.launch { repo.autoExit(id, now) } }
         val app = overlayPkg?.takeIf { it == overlayObj && foreground in homes }
-        dismissOverlay()
+        dismissOverlay(gone = foreground in homes)
         if (app != null) {
             // As after Thoát: an app left while it was starting has a last word.
             justExited = app
@@ -419,6 +475,13 @@ class GuardService : AccessibilityService() {
     }
 
     private fun onTick(now: Long) {
+        if (overlay == null && !isBlocked(current?.rule)) playedBefore = sound.isPlaying && lingering == null
+        val heard = lingering?.takeIf { obj -> windows[obj]?.let { now >= it.expiresAt } == true }
+        // Only the sound can be stopped now; a floating window is closed when the screen is used again.
+        if (heard != null && (!screenOn || isLocked()) && sound.isPlaying) {
+            sound.silence()
+            silenced = heard
+        }
         if (!screenOn) return
         val asked = overlayObj
         val event = overlayEventId
@@ -426,6 +489,11 @@ class GuardService : AccessibilityService() {
         if (asked != null && event != null && isRinging()) {
             unanswered = asked to event
             dismissOverlay()
+        }
+        if (heard != null && !isLocked() && heard != current?.obj && overlay == null && !isRinging()) {
+            lingering = null
+            if (sound.isPlaying || silenced == heard) endLingering(heard)
+            silenced = null
         }
         for (window in windows.values.toList()) if (now >= window.expiresAt && window.obj != current?.obj) closeWindow(window.obj)
         evaluate(now)
@@ -436,6 +504,20 @@ class GuardService : AccessibilityService() {
         // While the phone is in use, sync about once a minute (the worker covers the rest).
         val app = application as DopaDamApp
         app.appScope.launch { app.sync.maybeSync() }
+    }
+
+    private var silenced: String? = null
+
+    /**
+     * The time is over for an app that plays on in a floating window or in the background. Opened again the floating
+     * window becomes the whole app, and DopaDam's own screen goes over that.
+     */
+    private fun endLingering(obj: String) {
+        val app = if (domainRules.any { it.pattern == obj }) null else packageManager.getLaunchIntentForPackage(obj)
+        val minutes = ((windowLength[obj] ?: 0) / repo.visitMinuteMs).toInt()
+        flushUsage(System.currentTimeMillis())
+        closeWindow(obj)
+        burstOut(obj, minutes, site = false, browser = null, reopen = app)
     }
 
     private fun closeWindow(obj: String) {
@@ -480,35 +562,49 @@ class GuardService : AccessibilityService() {
      */
     private fun timeUp(target: Target, now: Long) {
         val minutes = ((windowLength[target.obj] ?: 0) / repo.visitMinuteMs).toInt()
-        val label = InstalledApps.label(this, target.obj)
         flushUsage(now)
-        session.hide()
         closeWindow(target.obj)
-        requestAudioFocus()
-        session.burst("Hết giờ $label")
-        val site = target.rule?.kind == KIND_DOMAIN
+        tracker.leave(target.obj, SystemClock.elapsedRealtime())
         val browser = foreground
+        val site = target.rule?.kind == KIND_DOMAIN
+        if (site && browser != null) pages[browser] = null
+        current = null
+        foreground = null
+        burstOut(target.obj, minutes, site, browser, reopen = null)
+    }
+
+    /** The flood, and under it DopaDam's "Hết giờ" screen in place of [obj]. */
+    private fun burstOut(obj: String, minutes: Int, site: Boolean, browser: String?, reopen: Intent?) {
+        val label = InstalledApps.label(this, obj)
+        session.hide()
+        // For good: otherwise it plays on in the background once the sound is free again.
+        sound.silence()
+        sound.hold()
+        session.burst("Hết giờ $label")
         // From this moment it is not the app in front any more: a tick or an event of its own during the flood
         // would meet a closed window and drop the wall as if it had been opened again.
-        justExited = target.obj
+        justExited = obj
         sentHome = false
         swipedHome = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + BURST_COVERED_MS + EXIT_GRACE_MS
-        tracker.leave(target.obj, SystemClock.elapsedRealtime())
-        if (site && browser != null) pages[browser] = null
-        current = null
-        foreground = null
         handler.postDelayed({
-            if (site && browser != null) leaveSite(target.obj, browser, System.currentTimeMillis())
-            justExited = target.obj
+            if (site && browser != null) leaveSite(obj, browser, System.currentTimeMillis())
+            justExited = obj
             otherSince = 0L
             justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
             val open = MainActivity.timeUp(this, label, minutes)
-            handler.postDelayed({ runCatching { startActivity(open) } }, if (site) 250 else 0)
+            handler.postDelayed({
+                if (reopen != null) {
+                    evicted = obj
+                    evictedUntil = SystemClock.elapsedRealtime() + EVICT_MS
+                    evictedTo = open
+                }
+                runCatching { if (reopen != null) startActivities(arrayOf(reopen.addFlags(CoverActivity.QUIETLY), open)) else startActivity(open) }
+            }, if (site) 250 else 0)
         }, BURST_COVERED_MS)
         handler.postDelayed({
-            abandonAudioFocus()
+            sound.silence()
             // Some phones refuse to open an app from the background: never leave the user in the app that is over.
             if (foreground != packageName) performGlobalAction(GLOBAL_ACTION_HOME)
         }, BURST_COVERED_MS + 1100)
@@ -545,7 +641,9 @@ class GuardService : AccessibilityService() {
         overlayEventId = eventId
         shownEventId = eventId
         ov.show()
-        requestAudioFocus()
+        sound.hold()
+        CoverActivity.show(this)
+        handler.postDelayed({ if (overlay === ov) repo.prefs.coverRefused = !CoverActivity.isUp }, COVER_REFUSED_MS)
         scope.launch {
             replaced?.let { repo.forgetWarning(it) }
             val (_, plan) = repo.recordWarning(eventId, obj, rule.tag, now)
@@ -590,7 +688,9 @@ class GuardService : AccessibilityService() {
                     windowLength[obj] = length
                     repo.prefs.putLong("length:$obj", length)
                     segmentStart = System.currentTimeMillis()
-                    dismissOverlay(Opening.GATE)
+                    // The user chose this app: its own sound takes over from whatever played before.
+                    othersPlay = false
+                    backTo(browser ?: obj)
                     Notifier.gateOpen(this@GuardService, obj, InstalledApps.label(this@GuardService, obj), now + length)
                 } else {
                     overlay?.let { ov -> ov.current()?.let { ov.update(it.copy(error = error.message)) } }
@@ -617,6 +717,34 @@ class GuardService : AccessibilityService() {
         }
     }
 
+    /** From the wall to the app that was asked for. */
+    private fun backTo(pkg: String) {
+        val covered = CoverActivity.isUp
+        val since = SystemClock.elapsedRealtime()
+        dismissOverlay(Opening.GATE)
+        // An app that was still starting may have given up behind the cover: then it is opened from the beginning.
+        if (covered) handler.postDelayed({
+            if (overlay == null && screenOn && (lastScreen != pkg || lastScreenAt < since) && (foreground == null || foreground == pkg || foreground in homes)) {
+                packageManager.getLaunchIntentForPackage(pkg)?.let { runCatching { startActivity(it) } }
+            }
+        }, BACK_MS)
+    }
+
+    /** To the home screen by way of the cover: straight from a film the app would shrink into a floating window. */
+    private fun goHome() {
+        if (CoverActivity.isUp || repo.prefs.coverRefused) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            return
+        }
+        var gone = false
+        val go = {
+            if (!gone) performGlobalAction(GLOBAL_ACTION_HOME)
+            gone = true
+        }
+        CoverActivity.show(this, go)
+        handler.postDelayed(go, COVER_WAIT_MS)
+    }
+
     private fun leaveToHome(pkg: String, now: Long) {
         justExited = pkg
         sentHome = true
@@ -624,7 +752,8 @@ class GuardService : AccessibilityService() {
         lastWord = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
-        dismissOverlay(Opening.LIFT)
+        goHome()
+        dismissOverlay(Opening.LIFT, gone = true)
         // We are sending the user home: stop treating the blocked app as the one in front right away,
         // otherwise the next tick could warn again before the home screen reports itself.
         if (current?.obj == pkg) {
@@ -632,7 +761,6 @@ class GuardService : AccessibilityService() {
             current = null
             foreground = null
         }
-        performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
     /**
@@ -645,7 +773,7 @@ class GuardService : AccessibilityService() {
         swipedHome = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
-        dismissOverlay(Opening.LIFT)
+        dismissOverlay(Opening.LIFT, gone = true)
         pages[browser] = null
         // The time spent on the warning does not count as use of the site.
         segmentStart = now
@@ -653,40 +781,23 @@ class GuardService : AccessibilityService() {
         val blank = Intent(Intent.ACTION_VIEW, Uri.parse("about:blank"))
             .setPackage(browser)
             .putExtra(Browser.EXTRA_APPLICATION_ID, packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(CoverActivity.QUIETLY)
         runCatching { startActivity(blank) }.onFailure { performGlobalAction(GLOBAL_ACTION_HOME) }
         // A page that is still there after the grace time gets the warning again.
         handler.postDelayed({ WebGuardService.recheck() }, EXIT_GRACE_MS + 200)
     }
 
-    private fun dismissOverlay(how: Opening? = null) {
+    /** [gone]: something else comes to the front now, so the app behind the cover must not appear in between. */
+    private fun dismissOverlay(how: Opening? = null, gone: Boolean = false) {
         overlay?.dismiss(how)
         overlay = null
         overlayObj = null
         overlayEventId = null
         shownEventId = null
-        abandonAudioFocus()
-    }
-
-    /** Taking audio focus makes most video apps pause behind the warning. */
-    private fun requestAudioFocus() {
-        val audio = getSystemService(AudioManager::class.java) ?: return
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
-            )
-            .build()
-        audio.requestAudioFocus(request)
-        focusRequest = request
-    }
-
-    private fun abandonAudioFocus() {
-        val request = focusRequest ?: return
-        getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(request)
-        focusRequest = null
+        handler.removeCallbacks(coverAgain)
+        if (!gone) CoverActivity.hide()
+        // Left for good, a film would play on in the background once it gets the sound back. The user's music may.
+        if (gone && !othersPlay) sound.silence() else sound.release()
     }
 
     private fun onPackageAdded(intent: Intent) {
@@ -710,6 +821,13 @@ class GuardService : AccessibilityService() {
         /** The signal of the Home button may come half a second late, when the next wall is already there. */
         private const val LATE_HOME_MS = 400L
         private const val QUIET_MS = 4000L
+        private const val COVER_AGAIN_MS = 120L
+        private const val EVICT_MS = 5000L
+        private const val COVER_REFUSED_MS = 2000L
+        private const val COVER_WAIT_MS = 400L
+        private const val BACK_MS = 900L
+        /** A film in a floating window starts again at once; one that was left behind is silent by then. */
+        private const val LINGER_MS = 1500L
         private const val PLAY_SERVICES = "com.google.android.gms"
         /** For windows whose length was lost with the process. */
         private const val LONGEST_VISIT_MS = 30 * 60_000L
@@ -723,6 +841,9 @@ class GuardService : AccessibilityService() {
         @Volatile
         var shownEventId: String? = null
             private set
+
+        /** A wall is on screen right now. */
+        val wallIsUp: Boolean get() = instance?.get()?.overlay != null
 
         /** True while the system has the service connected (it can still be enabled but killed). */
         val isRunning: Boolean get() = instance?.get() != null

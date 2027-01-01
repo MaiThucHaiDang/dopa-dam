@@ -1,5 +1,15 @@
 DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó không cấm, chỉ chen vào một nhịp để bạn kịp nghĩ.
 
+## Mới trong 2.2.1
+
+Chỉ sửa bản **Android**, các nền tảng khác giống 2.2.0. Cài đè lên bản cũ, dữ liệu còn nguyên.
+
+- **Tường không còn chỉ che bên ngoài.** Khi bị hỏi, máy rời hẳn ứng dụng đó sang DopaDam nên video bên dưới dừng lại. Chọn **Vào** thì quay về đúng chỗ đang xem.
+- **Thoát, Đóng đập hay hết giờ đều không để lại cửa sổ nổi,** và video không phát tiếp dưới nền (YouTube Premium và các ứng dụng tương tự).
+- **Đang xem trong cửa sổ nổi mà hết giờ** thì cửa sổ đó cũng bị đóng.
+- **Bảng chia sẻ hay bong bóng chat** nằm đè lên ứng dụng không còn làm đồng hồ ngừng đếm.
+- **Điện thoại Xiaomi** có thể chặn việc chuyển sang DopaDam. Khi đó **Tôi → Quyền và hướng dẫn** sẽ chỉ quyền cần bật.
+
 ## Mới trong 2.2
 
 **Giao diện mới trên mọi nền tảng.** Cách dùng, dữ liệu và cách chặn không đổi. Cài đè lên bản cũ.

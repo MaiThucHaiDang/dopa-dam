@@ -81,6 +81,7 @@ import com.dang.dopadam.ui.MeScreen
 import com.dang.dopadam.ui.OnboardingScreen
 import com.dang.dopadam.ui.ScheduleScreen
 import com.dang.dopadam.ui.StatsScreen
+import com.dang.dopadam.service.CoverActivity
 import com.dang.dopadam.ui.TimeUp
 import com.dang.dopadam.ui.TimeUpScreen
 import com.dang.dopadam.ui.theme.DopaTheme
@@ -206,7 +207,7 @@ class MainActivity : ComponentActivity() {
 
         /** Opens the "Hết giờ" screen for a visit of [minutes] to [label]. */
         fun timeUp(context: Context, label: String, minutes: Int): Intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            .addFlags(CoverActivity.QUIETLY or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_TIME_UP, label)
             .putExtra(EXTRA_TIME_UP_AT, System.currentTimeMillis())
             .putExtra(EXTRA_MINUTES, minutes)

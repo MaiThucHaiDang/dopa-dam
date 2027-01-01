@@ -7,4 +7,23 @@
         <item name="android:navigationBarColor">@color/dd_bg</item>
         <item name="android:colorAccent">@color/dd_accent</item>
     </style>
+
+    <!-- CoverActivity comes and goes behind the wall: the wall is what moves. -->
+    <style name="Theme.DopaDam.Cover">
+        <item name="android:windowAnimationStyle">@style/NoMotion</item>
+    </style>
+    <style name="NoMotion">
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+        <item name="android:taskOpenEnterAnimation">@null</item>
+        <item name="android:taskOpenExitAnimation">@null</item>
+        <item name="android:taskCloseEnterAnimation">@null</item>
+        <item name="android:taskCloseExitAnimation">@null</item>
+        <item name="android:taskToFrontEnterAnimation">@null</item>
+        <item name="android:taskToFrontExitAnimation">@null</item>
+        <item name="android:taskToBackEnterAnimation">@null</item>
+        <item name="android:taskToBackExitAnimation">@null</item>
+    </style>
 </resources>

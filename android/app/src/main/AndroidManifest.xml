@@ -63,6 +63,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Goes between the wall and the app behind it, so that app is really left. -->
+        <activity
+            android:name=".service.CoverActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DopaDam.Cover" />
+
         <service
             android:name=".service.GuardService"
             android:exported="true"

@@ -247,7 +247,7 @@ Bài thử tự động mới: `linux/e2e/visit_flow.py` (cả một phiên xem 
 
 Đã biết, chưa làm:
 
-- [ ] Android: video đang chạy trong cửa sổ nổi (picture-in-picture) không bị dừng khi hết giờ.
+- [x] Android: video đang chạy trong cửa sổ nổi (picture-in-picture) không bị dừng khi hết giờ. Đã sửa ở 2.2.1.
 - [ ] Windows: chương trình chạy quyền quản trị không thu nhỏ được; DopaDam chỉ nhắc tự đóng rồi một phút sau hỏi lại.
 - [ ] Trang web trên iPhone: vuốt mép để quay lại chỉ có khi trang được thêm vào màn hình chính; trong Safari dùng cử chỉ của Safari.
 
@@ -278,3 +278,18 @@ Sau khi phát hành 2.1.1, lần đầu đăng nhập Google trên máy Ubuntu t
 
 - [x] Linux: trình duyệt cài bằng snap không mở được `dopadam://` ("No Apps Available") vì danh mục ứng dụng chưa được dựng lại sau khi agent ghi file đăng ký. Agent nay tự chạy `update-desktop-database` mỗi lần khởi động. Có từ bản 2.1.2.
 - [x] Trình duyệt: cuộc gọi Messenger mở ở `facebook.com/groupcall/` nên bị chặn như Facebook. Trang cuộc gọi nay luôn mở thẳng. Có từ bản 2.1.2; đã thử bằng trang giả, chưa thử trong một cuộc gọi thật.
+
+## Bản 2.2.1: rời hẳn ứng dụng, không chỉ che
+
+Người dùng báo trên điện thoại thật: TikTok không bị dừng khi hết giờ, YouTube Premium nhảy ra cửa sổ nổi sau khi Thoát, video vẫn chạy dưới tường.
+
+- [x] Tái hiện bằng ứng dụng video giả (`android/e2e/fakevideo`): tự ra cửa sổ nổi và phát tiếp dưới nền.
+- [x] Giữa tường và ứng dụng nay có một màn hình của DopaDam (`CoverActivity`), nên ứng dụng bên dưới thật sự bị rời đi. `python android/e2e/leave_test.py`, 6 bước: ở tường, nút Home, trọn một lần vào, cửa sổ nổi lúc hết giờ, Đóng đập, bảng chia sẻ che bên trên.
+
+Đã biết, chưa làm:
+
+- [ ] Android không cho ứng dụng thường tắt hẳn ứng dụng khác: YouTube bị rời đi và ngừng phát, nhưng vẫn còn trong danh sách đa nhiệm.
+- [ ] Cửa sổ nổi đang tạm dừng đúng lúc hết giờ thì không bị đóng; bấm phát lại trong đó thì vẫn xem được.
+- [ ] Trang web phát trong cửa sổ nổi của trình duyệt: hết giờ chỉ bị tạm dừng, cửa sổ không bị đóng.
+
+Cần kiểm tra trên thiết bị thật: TikTok, YouTube Premium, máy Xiaomi chưa bật quyền "Hiển thị cửa sổ bật lên khi chạy nền".

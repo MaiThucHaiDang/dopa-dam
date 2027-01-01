@@ -39,6 +39,9 @@ class Prefs(context: Context) {
 
     /** Banners at 10, 5 and 1 minutes left. */
     var milestones: Boolean by flag("milestones", true)
+    /** The phone did not let the wall put DopaDam's own screen in front of the app. */
+    var coverRefused: Boolean by flag("coverRefused", false)
+
     /** The guard has run at least once, so its absence is worth an alert. */
     var guardSeen: Boolean by flag("guardSeen", false)
     var onboarded: Boolean by flag("onboarded", false)

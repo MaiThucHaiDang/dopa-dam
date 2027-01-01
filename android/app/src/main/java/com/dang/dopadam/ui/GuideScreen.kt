@@ -118,6 +118,7 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
     val webGuard = remember(resumes) { Permissions.webGuardEnabled(context) }
     val notifications = remember(resumes) { Permissions.notificationsAllowed(context) }
     val battery = remember(resumes) { Permissions.batteryUnrestricted(context) }
+    val coverRefused = remember(resumes) { (context.applicationContext as DopaDamApp).repository.prefs.coverRefused }
     val askNotifications = rememberNotificationAsk { resumes++ }
 
     SubPage("Quyền và hướng dẫn", onBack) {
@@ -132,6 +133,13 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
             }
             CheckRow("Chạy nền không giới hạn pin", battery, "Để hệ thống không tắt DopaDam khi tiết kiệm pin.") {
                 context.tryStart(Permissions.batteryExemption(context), Permissions.appDetails(context))
+            }
+            if (coverRefused) {
+                CheckRow(
+                    "Mở cửa sổ khi chạy nền",
+                    false,
+                    "Máy không cho DopaDam tự mở màn hình của nó, nên video bên dưới có thể vẫn chạy. Trong quyền của DopaDam, bật \"Hiển thị cửa sổ bật lên khi chạy nền\".",
+                ) { context.tryStart(Permissions.xiaomiAppPermissions(context), Permissions.appDetails(context)) }
             }
             CheckRow(
                 "Chặn web trong trình duyệt (không bắt buộc)",

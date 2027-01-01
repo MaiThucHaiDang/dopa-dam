@@ -1,5 +1,6 @@
 package com.dang.dopadam.service
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -53,6 +54,10 @@ object InstalledApps {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
         return query(context.packageManager, intent).isNotEmpty()
     }
+
+    /** A screen of [pkg], as opposed to a bubble or a dialog it draws over other apps. */
+    fun isActivity(context: Context, pkg: String, className: String): Boolean =
+        runCatching { context.packageManager.getActivityInfo(ComponentName(pkg, className), 0) }.isSuccess
 
     fun label(context: Context, pkg: String): String = try {
         val pm = context.packageManager
