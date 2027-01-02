@@ -1,0 +1,191 @@
+    Updating crates.io index
+   Compiling dopadam v2.4.0 (/home/runner/work/dopa-dam/dopa-dam/agent/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.07s
+     Running unittests src/lib.rs (target/debug/build/dopadam/630a3ce917ce3417/out/dopadam_lib-630a3ce917ce3417)
+
+running 170 tests
+test core::tests::civil_dates ... ok
+test core::tests::budget_vectors ... ok
+test core::tests::call_url_vectors ... ok
+test core::tests::day_key_vectors ... ok
+test core::tests::delay_vectors ... ok
+test core::tests::domain_vectors ... ok
+test core::tests::open_tracker_counts_only_in_front ... ok
+test core::tests::friction_vectors ... ok
+test core::tests::recent_count_vectors ... ok
+test core::tests::level_vectors ... ok
+test core::tests::risk_windows_round_trip_through_the_settings_json ... ok
+test core::tests::settings_json_round_trip_and_repair ... ok
+test core::tests::settings_without_risk_windows_still_deserialize_from_the_settings_page ... ok
+test core::tests::risk_windows_missing_or_bad_entries_do_not_touch_other_settings ... ok
+test core::tests::study_change_vectors ... ok
+test core::tests::study_rules_are_normalized ... ok
+test dam::tests::a_day_is_added_to_the_books_once_when_it_is_over ... ok
+test core::tests::study_vectors ... ok
+test core::tests::within_budget_vectors ... ok
+test dam::tests::exits_pay_up_to_the_cap_and_study_per_full_block ... ok
+test dam::tests::opened_most_counts_both_ways_of_turning_back ... ok
+test dam::tests::ranks_change_exactly_at_their_threshold ... ok
+test dam::tests::overlapping_sessions_count_once_and_never_the_future ... ok
+test dam::tests::the_streak_stops_at_an_overflow_and_at_the_first_day ... ok
+test dam::tests::a_fresh_store_has_a_state ... ok
+test db::tests::allow_entry_matching_mirrors_the_extension ... ok
+test db::tests::abandoned_warnings_count_as_exits_but_not_in_the_seconds_average ... ok
+test db::tests::a_change_the_database_refuses_is_reported ... ok
+test db::tests::a_more_specific_domain_rule_cannot_lift_blocking_without_confirmation ... ok
+test db::tests::budget_and_study_raise_the_level ... ok
+test db::tests::clear_log_is_refused_during_study_but_works_outside ... ok
+test db::tests::clearing_the_log_keeps_todays_electricity ... ok
+test db::tests::clearing_the_log_keeps_a_long_streak_and_waits_for_the_next_day_once_the_budget_is_used_up ... ok
+test db::tests::manual_study_starts_and_ends_early_only_with_confirmation ... ok
+test db::tests::more_study_goes_after_the_planned_end_and_a_double_click_counts_once ... ok
+test db::tests::risk_overview_counts_the_last_28_days_and_suggests ... ok
+test db::tests::defaults_and_rules ... ok
+test db::tests::running_visits_end_when_the_budget_is_used_up ... ok
+test db::tests::risk_windows_are_locked_during_study_when_they_weaken ... ok
+test db::tests::settings_and_protection ... ok
+test db::tests::risk_windows_are_saved_checked_and_kept_by_settings_saves ... ok
+test db::tests::warnings_escalate_and_decisions_apply ... ok
+test guard::tests::clearing_foreground_pauses_the_tracker ... ok
+test guard::tests::closing_the_warned_program_ends_its_warning_for_good ... ok
+test guard::tests::closing_the_warned_program_keeps_another_program_in_front ... ok
+test guard::tests::no_claim_during_exit_grace_or_before_delay ... ok
+test guard::tests::no_warning_while_the_time_up_page_is_open ... ok
+test guard::tests::only_one_warning_can_be_claimed ... ok
+test guard::tests::own_process_and_window_zero_mean_no_program ... ok
+test guard::tests::program_back_in_front_during_the_grace_is_judged_when_it_ends ... ok
+test guard::tests::program_that_stayed_minimised_is_not_warned_again_when_the_grace_ends ... ok
+test host::tests::frames_round_trip ... ok
+test linux::apps::tests::env_prefixes_are_dropped ... ok
+test db::tests::stats_per_day ... ok
+test linux::apps::tests::exec_words_follow_quotes ... ok
+test linux::apps::tests::hidden_and_non_applications_are_skipped ... ok
+test linux::apps::tests::launchers_are_resolved_or_skipped ... ok
+test db::tests::warnings_in_a_risk_window_are_raised_and_flagged ... ok
+test linux::apps::tests::reads_a_plain_application ... ok
+test linux::apps::tests::only_the_desktop_entry_group_counts ... ok
+test linux::apps::tests::standard_directories_are_listed_once ... ok
+test linux::tests::only_the_registered_shell_client_is_listened_to ... ok
+test linux::tests::parses_hello_and_idle_and_rejects_the_rest ... ok
+test linux::tests::parses_the_focus_message ... ok
+test linux::tests::process_state_is_read_past_the_command_name ... ok
+test linux::tests::session_type_comes_from_the_environment ... ok
+test linux::tests::the_shell_is_not_a_program_to_track ... ok
+test linux::tests::shell_takes_over_from_x11_and_gives_back ... ok
+test linux::tests::window_id_and_pid_zero_mean_no_focus ... ok
+test db::tests::weekly_rules_lock_and_end_early_with_an_exception ... ok
+test linux::tests::commands_for_the_shell_have_the_agreed_shape ... ok
+test linux::tests::this_test_process_is_alive_and_has_a_name ... ok
+test linux::tests::without_any_source_nothing_is_known ... ok
+test logic::tests::enter_rules ... ok
+test logic::tests::allow_options_are_validated_and_raising_the_longest_needs_confirmation ... ok
+test linux::tests::window_memory_stays_bounded ... ok
+test logic::tests::alternative_and_repeats ... ok
+test logic::tests::options_rules ... ok
+test logic::tests::plan_escalates ... ok
+test logic::tests::replay_risk_rebuilds_the_flag_of_a_recorded_warning ... ok
+test logic::tests::plan_raises_the_level_in_a_risk_window_and_says_so ... ok
+test nmhost::tests::every_user_has_their_own_pipe ... ok
+test nmhost::tests::manifest_allows_only_the_extension ... ok
+test logic::tests::the_budget_used_up_closes_the_day ... ok
+test nmhost::tests::manifests_go_to_the_browsers_that_exist ... ok
+test nmhost::tests::the_appimage_variable_wins_only_when_it_points_at_a_file ... ok
+test nmhost::tests::the_socket_lives_in_the_runtime_dir ... ok
+test pipe::gate_tests::nothing_but_hello_is_accepted_before_hello ... ok
+test nmhost::tests::the_protocol_handler_is_a_desktop_file_for_the_scheme ... ok
+test pipe::tests::the_socket_folder_is_created_when_missing ... ok
+test platform::tests::data_dir_follows_xdg_then_home ... ok
+test logic::tests::risk_windows_changes_are_checked_like_the_other_weakenings ... ok
+test platform::tests::host_name_prefers_the_file ... ok
+test pipe::tests::the_socket_is_private_and_a_stale_file_is_replaced ... ok
+test platform::tests::platform_info_uses_the_camel_case_shape ... ok
+test platform::tests::programs_are_told_from_domains ... ok
+test platform::tests::user_input_is_reduced_to_a_file_name ... ok
+test remoteconfig::tests::a_bad_address_or_a_secret_key_means_no_server ... ok
+test remoteconfig::tests::accepts_a_project_with_a_public_key ... ok
+test nmhost::tests::registering_writes_an_absolute_manifest_and_is_then_reported ... ok
+test remoteconfig::tests::test_runs_stay_off_the_network ... ok
+test remoteconfig::tests::the_cache_survives_a_restart ... ok
+test risk::tests::heatmap_vectors ... ok
+test risk::tests::constants_match_the_vectors ... ok
+test risk::tests::normalize_list_drops_bad_entries_and_caps_the_count ... ok
+test risk::tests::in_risk_window_vectors ... ok
+test risk::tests::classify_vectors ... ok
+test shellext::tests::a_setting_that_was_not_saved_is_reported ... ok
+test shellext::tests::a_symlinked_extension_folder_is_not_written_through ... ok
+test shellext::tests::embedded_files_are_the_real_extension ... ok
+test shellext::tests::enabling_adds_at_the_end_and_keeps_the_rest ... ok
+test shellext::tests::enabling_is_a_no_op_when_already_listed ... ok
+test shellext::tests::enabling_refuses_values_it_cannot_read ... ok
+test shellext::tests::enabling_removes_it_from_the_disabled_list ... ok
+test risk::tests::normalize_vectors ... ok
+test shellext::tests::folders_follow_xdg_then_home ... ok
+test shellext::tests::first_install_writes_files_and_enables_the_extension ... ok
+test shellext::tests::format_and_parse_round_trip ... ok
+test shellext::tests::formats_what_gsettings_set_takes ... ok
+test shellext::tests::gnome_is_recognised_in_the_desktop_list ... ok
+test shellext::tests::install_clears_the_disabled_entry ... ok
+test shellext::tests::install_folder_needs_an_absolute_data_home ... ok
+test shellext::tests::parses_the_values_gsettings_prints ... ok
+test shellext::tests::installing_again_changes_nothing ... ok
+test shellext::tests::rejects_what_is_not_a_string_list ... ok
+test shellext::tests::status_reads_the_user_copy_first_then_the_system_ones ... ok
+test shellext::tests::temporary_file_names_carry_the_process_id ... ok
+test shellext::tests::unknown_escapes_make_the_list_unreadable ... ok
+test shellext::tests::unreadable_settings_stop_the_install_before_any_file_is_written ... ok
+test shellext::tests::updating_while_connected_still_needs_a_logout ... ok
+test sync::tests::a_deleted_account_cannot_sign_in_again ... ignored
+test sync::tests::a_page_boundary_inside_equal_stamps_loses_no_rows ... ok
+test sync::tests::a_whole_page_of_equal_stamps_is_paged_with_offset ... ok
+test sync::tests::auth_errors_are_translated ... ok
+test sync::tests::google_pkce_exchange_through_the_mock_server ... ignored
+test sync::tests::pages_through_the_mock_server ... ignored
+test sync::tests::pkce_challenge_matches_rfc7636_example ... ok
+test sync::tests::rereading_the_rows_at_the_cursor_changes_nothing_and_pushes_nothing ... ok
+test sync::tests::round_trip_against_mock_supabase ... ignored
+test sync::tests::url_encoding_and_timestamps ... ok
+test risk::tests::suggest_vectors ... ok
+test syncrun::tests::no_round_starts_during_an_account_change ... ok
+test syncrun::tests::only_another_project_signs_out ... ok
+test syncrun::tests::reads_the_callback_url ... ok
+test syncstore::tests::a_change_during_the_push_stays_dirty ... ok
+test syncstore::tests::a_warning_left_open_for_an_hour_can_still_be_entered ... ok
+test syncstore::tests::abandoned_events_are_closed_before_they_are_pushed_except_the_one_on_screen ... ok
+test syncstore::tests::applying_a_pulled_row_twice_is_harmless_for_every_table ... ok
+test syncstore::tests::deleting_server_data_makes_the_next_sign_in_upload_everything ... ok
+test shellext::tests::sync_installs_updates_and_skips_identical_files ... ok
+test syncstore::tests::newest_wins_on_pull ... ok
+test syncstore::tests::only_decided_events_are_pushed ... ok
+test syncstore::tests::on_an_equal_stamp_a_clean_local_row_takes_the_remote_one_and_a_dirty_one_stays ... ok
+test syncstore::tests::pushes_dirty_rows_and_marks_them_clean ... ok
+test syncstore::tests::risk_windows_travel_inside_the_settings_row_both_ways ... ok
+test syncstore::tests::usage_and_events_from_other_devices_count_here ... ok
+test visit::tests::a_milestone_as_long_as_the_visit_is_not_announced ... ok
+test syncstore::tests::switching_account_drops_other_devices_usage_and_events_but_keeps_ours ... ok
+test visit::tests::a_visit_goes_through_pill_banners_and_the_last_seconds ... ok
+test visit::tests::coming_back_late_does_not_announce_the_past ... ok
+test visit::tests::every_line_is_complete ... ok
+test visit::tests::switches_hide_the_pill_and_the_banners_but_not_the_end ... ok
+test visit::tests::views_serialize_for_the_window ... ok
+test ws::tests::only_the_extension_on_its_path_is_allowed ... ok
+test ws::tests::shell_messages_are_not_taken_from_a_browser ... ok
+test ws::tests::the_peer_uid_is_read_from_the_client_row ... ok
+test ws::tests::the_port_comes_from_the_environment_value ... ok
+test ws::tests::the_handshake_accepts_the_extension_and_refuses_a_web_page ... ok
+test syncrun::tests::an_account_change_waits_for_the_running_round ... ok
+test remoteconfig::tests::fetches_only_a_successful_answer_of_bounded_size ... ok
+
+test result: ok. 166 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running unittests src/main.rs (target/debug/build/dopadam/ae0b437a615ae192/out/dopadam-ae0b437a615ae192)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dopadam_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,64 @@
+
+> e2e
+> node test/e2e/run.mjs
+
+Edge 140.0.7339.16 · extension oaidmfkacjppoliemldjfbpnilmeejid
+  ok    adds localhost as an entertainment site
+  ok    redirects to the warning page before the site loads
+  ok    Enter means Thoát and closes the tab
+  ok    level rises with repeated opens (3rd open in the hour = 10 s)
+  ok    a rule for a subdomain cannot lift blocking without confirmation
+  ok    Enter still exits after the countdown, even with focus moved
+  ok    a mouse click on Vào then an allow option opens the site
+  ok    keyboard cannot activate Vào
+  ok    an allowed link opens directly, in-page navigation away from it is caught
+  ok    an allowed YouTube link with a #fragment opens without looping
+  ok    a Messenger call opens on a blocked facebook.com, the rest of the site does not
+  ok    an allowed playlist does not stop later rule updates
+  ok    a very long allowed link opens, and does not stop the other rules
+  ok    a copy of a wall that was answered elsewhere asks anew
+  ok    lecture mode: an allowed video hides the distractions and keeps the lecture
+  ok    lecture mode: an allowed playlist keeps its panel
+  ok    lecture mode: follows in-page navigation between allowed videos, and a removed link
+  ok    lecture mode: a video entered through Vào is left as YouTube made it
+  ok    reloading a warning does not count it twice
+  ok    Làm việc khác starts a timer
+  ok    removing a blocked site asks for the 60-second confirmation
+  ok    the options page shows one section at a time, picked from the side
+  ok    Thoát is ready on the first frame, over the wall
+  ok    the popup starts a study session and the warning shows it
+  ok    tags are locked during study and ending early needs the confirmation
+  ok    the options page adds and lists a weekly study rule
+  ok    protection off lets sites through; back on blocks again
+  ok    visit: the warning speaks in Hải Ly's lines
+  ok    visit: the pill appears on the opened site only, not on other pages or study links
+  ok    visit: the pill follows a drag, settles against an edge and keeps its place
+  ok    visit: a banner at the milestone, the dam in the last seconds, then time-up with no new event
+  ok    visit: Đóng closes every tab, also behind a Leave site? question answered with Stay
+  ok    visit: Stay in a page's Leave site? question only puts the end off
+  ok    visit: on the time-up page Enter leaves, and Tập trung 25 phút starts study first
+  ok    visit: Đóng đập ends it now, and so does Đóng in the popup
+  ok    back: Thoát returns to the chat the link (photo) was clicked in, twice in a row
+  ok    back: Thoát returns to the chat the link (script) was clicked in, twice in a row
+  ok    back: Thoát returns to the chat the link (short) was clicked in, twice in a row
+  ok    back: in-page navigation from an allowed page returns to that page
+  ok    back: a link in a tab of its own (tab) closes that tab only, and the chat is in front
+  ok    back: a link in a tab of its own (shortTab) closes that tab only, and the chat is in front
+  ok    back: a link in a tab of its own (popup) closes that tab only, and the chat is in front
+  ok    back: after Đóng đập the tab returns to the chat from before the site
+  ok    back: after the end of the time the tab returns to the chat from before the site
+  ok    back: a video clicked during a visit to another site returns to that site
+  ok    budget: less left than the shortest visit offers only what is left
+  ok    budget: a running visit ends when the day's budget is used up
+  ok    budget: used up, there is no Vào, and nothing opens the day again
+  ok    visit: the overlay goes into full screen and back
+  ok    visit: switched off in the settings, the pill and the banner stay away at once
+  ok    visit: the page's CSS does not reach the overlay, and a script that throws it out is not fought forever
+  ok    risk hours: set-up (no study rule, default friction, empty log)
+  ok    risk hours: without a window the first warning is level 0 and has no risk line
+  ok    risk hours: the heat map and the suggestion render from seeded events, and the button adds the window
+  ok    risk hours: a window covering now locks the first warning for the level-1 time and shows the line
+  ok    risk hours: removing a window asks for the 60-second confirmation
+  ok    risk hours: the last window can be removed once confirmed, and the level drops back
+
+All end-to-end tests passed

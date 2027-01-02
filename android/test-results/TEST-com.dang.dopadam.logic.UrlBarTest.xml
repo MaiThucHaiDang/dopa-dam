@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.logic.UrlBarTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.002">
+  <properties/>
+  <testcase name="ignoresSearchesHintsAndLocalNames" classname="com.dang.dopadam.logic.UrlBarTest" time="0.001"/>
+  <testcase name="readsTheHost" classname="com.dang.dopadam.logic.UrlBarTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

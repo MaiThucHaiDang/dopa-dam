@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.sync.OAuthTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.007">
+  <properties/>
+  <testcase name="readsTheCallback" classname="com.dang.dopadam.sync.OAuthTest" time="0.003"/>
+  <testcase name="challengeMatchesRfc7636AppendixB" classname="com.dang.dopadam.sync.OAuthTest" time="0.001"/>
+  <testcase name="verifiersAreRandomBase64Url" classname="com.dang.dopadam.sync.OAuthTest" time="0.001"/>
+  <testcase name="ignoresOtherAddresses" classname="com.dang.dopadam.sync.OAuthTest" time="0.0"/>
+  <testcase name="authorizeAddress" classname="com.dang.dopadam.sync.OAuthTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

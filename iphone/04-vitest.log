@@ -1,0 +1,18 @@
+
+ RUN  v3.2.4 /home/runner/work/dopa-dam/dopa-dam/ios
+
+ ✓ test/storage.test.ts (12 tests) 9ms
+ ✓ test/settings.test.ts (10 tests) 7ms
+ ✓ test/session.test.ts (20 tests) 24ms
+ ✓ test/route.test.ts (9 tests) 9ms
+ ✓ test/shortcuts.test.ts (5 tests) 6ms
+ ✓ test/android.test.ts (4 tests) 5ms
+ ✓ test/authHash.test.ts (3 tests) 4ms
+ ✓ test/app-config.test.ts (4 tests) 4ms
+ ✓ test/energy.test.ts (4 tests) 4ms
+
+ Test Files  9 passed (9)
+      Tests  71 passed (71)
+   Start at  12:46:37
+   Duration  1.16s (transform 536ms, setup 0ms, collect 976ms, tests 71ms, environment 1ms, prepare 815ms)
+

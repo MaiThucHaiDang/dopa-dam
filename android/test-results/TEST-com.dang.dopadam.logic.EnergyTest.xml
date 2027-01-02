@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.logic.EnergyTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.012">
+  <properties/>
+  <testcase name="a day is added to the books once, when it is over" classname="com.dang.dopadam.logic.EnergyTest" time="0.002"/>
+  <testcase name="the streak stops at an overflow and at the first day of use" classname="com.dang.dopadam.logic.EnergyTest" time="0.004"/>
+  <testcase name="clearing the log keeps a long streak and a day over the budget" classname="com.dang.dopadam.logic.EnergyTest" time="0.003"/>
+  <testcase name="ranks change exactly at their threshold" classname="com.dang.dopadam.logic.EnergyTest" time="0.001"/>
+  <testcase name="exits pay up to the cap, study pays per full block" classname="com.dang.dopadam.logic.EnergyTest" time="0.0"/>
+  <testcase name="more study time goes after the planned end" classname="com.dang.dopadam.logic.EnergyTest" time="0.0"/>
+  <testcase name="opened most counts leaving and doing something else as turning back" classname="com.dang.dopadam.logic.EnergyTest" time="0.001"/>
+  <testcase name="badges come from the numbers, best streak counts after it broke" classname="com.dang.dopadam.logic.EnergyTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

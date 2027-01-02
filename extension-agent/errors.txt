@@ -1,0 +1,3 @@
+(/usr/libexec/xdg-desktop-portal:6445): xdg-desktop-portal-WARNING **: 12:48:08.595: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:6445): xdg-desktop-portal-WARNING **: 12:48:08.596: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:8252): xdg-desktop-portal-WARNING **: 12:49:12.947: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files

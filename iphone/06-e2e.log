@@ -1,0 +1,51 @@
+  ok    first warning: level 0, 5 s lock, Vào does nothing while locked
+  ok    Vào never answers the keyboard, only a tap
+  ok    a tap on Vào shows the minute options; choosing one gives exactly the shortcuts:// link
+  ok    reloading after Vào shows the same link and counts nothing twice
+  ok    an app name with Vietnamese letters and symbols goes through the link intact
+  ok    Thoát records an exit and shows the way home
+  ok    the third warning in the hour has the level 1 lock, the fourth level 2
+  ok    the Làm việc khác path records the activity, runs a timer and ends as Đã thoát
+  ok    the page makes no request outside its own folder
+  ok    a study session gives the 30 s lock and the study line
+  ok    in a study session only the short options are offered
+  ok    a risk window covering now raises the level and shows the line
+  ok    with the daily budget granted there is no Vào any more
+  ok    a reload of an undecided warning continues the same warning
+  ok    leaving a warning undecided and coming back later records it as Thoát
+  ok    closing the tab on a warning, then opening the page much later, counts it as Thoát
+  ok    lowering a lock time asks for the 60-second confirmation; raising it does not
+  ok    cancelling the confirmation keeps the protection
+  ok    study session: settings and the log are locked, ending early needs the confirmation
+  ok    starting a study session and a weekly rule from the focus tab
+  ok    a refused form keeps what was typed; the error goes away with a tap
+  ok    starting a session does not wipe a half-filled weekly rule
+  ok    study ends while a weekly rule is being typed: the clock card changes, the form stays
+  ok    a day over the budget breaks the streak although the dam was never opened that day
+  ok    a question another tab closed is asked again, not left with dead buttons
+  ok    tabs: the dam, what is guarded, statistics and the install note each have their place
+  ok    tabs: every tab and sub-screen is reachable by tapping, with back buttons
+  ok    canh giữ: removing a risk window goes through the confirmation
+  ok    nhật ký: clearing the log goes through the confirmation
+  ok    Thoát is usable within 100 ms of opening the warning, while the wall is still falling
+  ok    Vào opens the gate, and when the time is over on the open page the dam bursts
+  ok    reduced motion: the wall and its exits are at their final state at once
+  ok    back drag: the screen shrinks in place over the previous one and goes back past 35 %
+  ok    what is typed but not saved survives the regular refresh, and leaving cancels an open confirmation
+  ok    back drag: released early it springs home; a vertical swipe and a browser tab are left alone
+  ok    back drag with reduced motion: only the opacity changes, and it still goes back
+  ok    back drag works from the right edge too, and the back button plays the same way out
+  ok    no horizontal overflow at 320 px on every tab and on the warning
+  ok    no horizontal overflow at 390 px on every tab and on the warning
+  ok    tap targets are at least 44 px and fields at least 16 px
+  ok    the app shell loads with the network disabled after the first visit
+  ok    the manifest and icons are reachable from the sub-path
+  ok    Android: installable, asks before opening, and Vào leads to the app's intent link
+  ok    Android: a running time shown again without a question ends in Hết giờ, not in a new opening
+  ok    Android: Thoát goes back to DopaDam without a shortcuts:// link
+  ok    Android: a site can be added, refused when unsafe, and removed; nothing overflows at 320 px
+  ok    Reset: the token leaves the address bar, the passwords are checked, then the PUT changes the password
+  ok    Reset: a missing, expired or refused link says so; another error shows the server's text
+  ok    no console errors or uncaught exceptions on any page
+
+49 passed, 0 failed

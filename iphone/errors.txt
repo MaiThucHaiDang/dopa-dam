@@ -1,0 +1,1 @@
+  ok    first warning: level 0, 5 s lock, Vào does nothing while locked

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.core.VectorsTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.026">
+  <properties/>
+  <testcase name="recentCount" classname="com.dang.dopadam.core.VectorsTest" time="0.002"/>
+  <testcase name="friction" classname="com.dang.dopadam.core.VectorsTest" time="0.005"/>
+  <testcase name="budget" classname="com.dang.dopadam.core.VectorsTest" time="0.001"/>
+  <testcase name="dayKey" classname="com.dang.dopadam.core.VectorsTest" time="0.003"/>
+  <testcase name="domain" classname="com.dang.dopadam.core.VectorsTest" time="0.0"/>
+  <testcase name="delay" classname="com.dang.dopadam.core.VectorsTest" time="0.004"/>
+  <testcase name="level" classname="com.dang.dopadam.core.VectorsTest" time="0.0"/>
+  <testcase name="study" classname="com.dang.dopadam.core.VectorsTest" time="0.003"/>
+  <testcase name="withinBudget" classname="com.dang.dopadam.core.VectorsTest" time="0.004"/>
+  <testcase name="studyChange" classname="com.dang.dopadam.core.VectorsTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

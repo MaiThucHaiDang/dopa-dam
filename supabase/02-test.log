@@ -1,0 +1,129 @@
+
+> test
+> node --test test/schema.test.mjs
+
+TAP version 13
+# Subtest: row level security
+    # Subtest: lets a user write and read only their own rows
+    ok 1 - lets a user write and read only their own rows
+      ---
+      duration_ms: 9.767887
+      type: 'test'
+      ...
+    # Subtest: refuses rows written for another user
+    ok 2 - refuses rows written for another user
+      ---
+      duration_ms: 3.079213
+      type: 'test'
+      ...
+    # Subtest: gives anonymous callers nothing
+    ok 3 - gives anonymous callers nothing
+      ---
+      duration_ms: 1.518034
+      type: 'test'
+      ...
+    1..3
+ok 1 - row level security
+  ---
+  duration_ms: 1822.929925
+  type: 'suite'
+  ...
+# Subtest: newest wins
+    # Subtest: keeps the newer row and stamps the server time
+    ok 1 - keeps the newer row and stamps the server time
+      ---
+      duration_ms: 11.246946
+      type: 'test'
+      ...
+    1..1
+ok 2 - newest wins
+  ---
+  duration_ms: 11.378863
+  type: 'suite'
+  ...
+# Subtest: events
+    # Subtest: are append only
+    ok 1 - are append only
+      ---
+      duration_ms: 8.072749
+      type: 'test'
+      ...
+    1..1
+ok 3 - events
+  ---
+  duration_ms: 8.342977
+  type: 'suite'
+  ...
+# Subtest: delete_my_data
+    # Subtest: removes only the caller's rows
+    ok 1 - removes only the caller's rows
+      ---
+      duration_ms: 11.542823
+      type: 'test'
+      ...
+    1..1
+ok 4 - delete_my_data
+  ---
+  duration_ms: 11.832932
+  type: 'suite'
+  ...
+# Subtest: device platforms
+    # Subtest: accepts the known platforms, linux included
+    ok 1 - accepts the known platforms, linux included
+      ---
+      duration_ms: 7.453834
+      type: 'test'
+      ...
+    # Subtest: still refuses an unknown platform
+    ok 2 - still refuses an unknown platform
+      ---
+      duration_ms: 1.578171
+      type: 'test'
+      ...
+    1..2
+ok 5 - device platforms
+  ---
+  duration_ms: 9.331595
+  type: 'suite'
+  ...
+# Subtest: delete_my_account
+    # Subtest: is refused to anonymous callers
+    ok 1 - is refused to anonymous callers
+      ---
+      duration_ms: 1.231892
+      type: 'test'
+      ...
+    # Subtest: removes the caller's account with every row, and nobody else's
+    ok 2 - removes the caller's account with every row, and nobody else's
+      ---
+      duration_ms: 4.456127
+      type: 'test'
+      ...
+    1..2
+ok 6 - delete_my_account
+  ---
+  duration_ms: 5.815131
+  type: 'suite'
+  ...
+# Subtest: setup.sql
+    # Subtest: is the migrations in order, for pasting into the SQL Editor once
+    ok 1 - is the migrations in order, for pasting into the SQL Editor once
+      ---
+      duration_ms: 0.307518
+      type: 'test'
+      ...
+    1..1
+ok 7 - setup.sql
+  ---
+  duration_ms: 0.368175
+  type: 'suite'
+  ...
+1..7
+# tests 11
+# suites 7
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11965.770567

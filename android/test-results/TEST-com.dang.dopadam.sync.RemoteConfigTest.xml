@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.sync.RemoteConfigTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.003">
+  <properties/>
+  <testcase name="secretKeysAreDropped" classname="com.dang.dopadam.sync.RemoteConfigTest" time="0.002"/>
+  <testcase name="textThatIsNotAnObjectIsRejected" classname="com.dang.dopadam.sync.RemoteConfigTest" time="0.0"/>
+  <testcase name="readsTheWholeFile" classname="com.dang.dopadam.sync.RemoteConfigTest" time="0.0"/>
+  <testcase name="missingPartsAreEmpty" classname="com.dang.dopadam.sync.RemoteConfigTest" time="0.0"/>
+  <testcase name="onlyThisProjectsReleasesAreOffered" classname="com.dang.dopadam.sync.RemoteConfigTest" time="0.0"/>
+  <testcase name="onlyASupabaseHttpsAddressIsAccepted" classname="com.dang.dopadam.sync.RemoteConfigTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

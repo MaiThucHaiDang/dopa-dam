@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.logic.LinesTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.01">
+  <properties/>
+  <testcase name="countdown rounds up and never goes below zero" classname="com.dang.dopadam.logic.LinesTest" time="0.004"/>
+  <testcase name="every line is complete whatever the seed" classname="com.dang.dopadam.logic.LinesTest" time="0.006"/>
+  <testcase name="milestones are only the ones shorter than the visit" classname="com.dang.dopadam.logic.LinesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

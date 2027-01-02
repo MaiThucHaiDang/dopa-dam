@@ -1,0 +1,24 @@
+   Compiling dopadam v2.4.0 (/home/runner/work/dopa-dam/dopa-dam/agent/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.98s
+     Running unittests src/lib.rs (target/debug/build/dopadam/630a3ce917ce3417/out/dopadam_lib-630a3ce917ce3417)
+
+running 4 tests
+test sync::tests::a_deleted_account_cannot_sign_in_again ... ok
+test sync::tests::google_pkce_exchange_through_the_mock_server ... ok
+test sync::tests::pages_through_the_mock_server ... ok
+test sync::tests::round_trip_against_mock_supabase ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 166 filtered out; finished in 0.30s
+
+     Running unittests src/main.rs (target/debug/build/dopadam/ae0b437a615ae192/out/dopadam-ae0b437a615ae192)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dopadam_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

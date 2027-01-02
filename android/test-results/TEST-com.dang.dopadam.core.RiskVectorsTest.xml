@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.core.RiskVectorsTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.162">
+  <properties/>
+  <testcase name="describeSuggestion" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.043"/>
+  <testcase name="suggest" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.034"/>
+  <testcase name="inRiskWindow" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.009"/>
+  <testcase name="constants" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.008"/>
+  <testcase name="normalize" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.007"/>
+  <testcase name="classify" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.028"/>
+  <testcase name="heatmap" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.01"/>
+  <testcase name="describeWindow" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.004"/>
+  <testcase name="describeRemoval" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.005"/>
+  <testcase name="everyCaseHasAName" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.006"/>
+  <testcase name="describeDays" classname="com.dang.dopadam.core.RiskVectorsTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

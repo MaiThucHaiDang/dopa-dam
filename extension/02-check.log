@@ -1,0 +1,36 @@
+
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> tsc --noEmit
+
+
+> test
+> vitest run
+
+
+ RUN  v3.2.4 /home/runner/work/dopa-dam/dopa-dam/extension
+
+ ✓ test/logic.test.ts (40 tests) 32ms
+ ✓ test/risk.test.ts (18 tests) 22ms
+ ✓ test/visit.test.ts (18 tests) 9ms
+ ✓ test/rules.test.ts (68 tests) 13ms
+ ✓ test/agent-bridge.test.ts (9 tests) 25ms
+ ✓ test/vectors.test.ts (391 tests) 83ms
+ ✓ test/progress.test.ts (5 tests) 6ms
+ ✓ test/dam.test.ts (12 tests) 22ms
+ ✓ test/lecture.test.ts (9 tests) 8ms
+ ✓ test/trail.test.ts (6 tests) 5ms
+
+ Test Files  10 passed (10)
+      Tests  576 passed (576)
+   Start at  12:46:48
+   Duration  1.30s (transform 482ms, setup 0ms, collect 1.03s, tests 226ms, environment 1ms, prepare 763ms)
+
+
+> build
+> node build.mjs
+
+Built DopaDam extension 2.4.0 → dist/ (id oaidmfkacjppoliemldjfbpnilmeejid)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dang.dopadam.logic.GuardLogicTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2027-01-02T12:47:39" hostname="runnervmdxvd2" time="0.005">
+  <properties/>
+  <testcase name="oneBadSyncedValueDoesNotResetTheOtherSettings" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="theBudgetUsedUpClosesTheDay" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.001"/>
+  <testcase name="protection" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="studyRulesAndEndingEarly" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.001"/>
+  <testcase name="alternativeAndRepeatedDecisions" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="planUsesLevelThreeWhenStudyingOrOverBudget" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="enterNeedsTheLockToBeOverAndAValidOption" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.001"/>
+  <testcase name="settingsCodecRoundTripsAndRepairs" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="tagChanges" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="planEscalatesWithRecentWarnings" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="frictionChanges" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="appDelayWeakensWhenEffectiveDelayGrows" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.0"/>
+  <testcase name="allowOptionsAreValidatedAndRaisingTheLongestNeedsConfirmation" classname="com.dang.dopadam.logic.GuardLogicTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
