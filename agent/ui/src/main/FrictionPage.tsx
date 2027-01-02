@@ -5,7 +5,7 @@ import { ErrorBanner, useSubmit } from "../components/Confirm";
 import { PageHead } from "../components/ui";
 import { useRefresh } from "./context";
 
-const LEVELS = ["Cấp 0, lần đầu trong giờ", "Cấp 1, lần 2–3", "Cấp 2, từ lần 4", "Cấp 3, đang học hoặc vượt ngân sách"];
+const LEVELS = ["Cấp 0, lần đầu trong giờ", "Cấp 1, lần 2–3", "Cấp 2, từ lần 4", "Cấp 3, đang học"];
 
 export function FrictionPage({ onBack }: { onBack: () => void }) {
   const tick = useRefresh();
@@ -87,7 +87,7 @@ export function FrictionPage({ onBack }: { onBack: () => void }) {
             </label>
           ))}
           <label>
-            Ngân sách giải trí mỗi ngày (phút, 0 = tắt)
+            Ngân sách giải trí mỗi ngày (phút, 0 = tắt). Hết thì không vào được nữa, tới 4 giờ sáng
             <input type="number" min={0} max={1440} disabled={locked} value={draft.budget} onChange={(e) => edit({ ...draft, budget: e.target.value })} />
           </label>
           <label>

@@ -63,7 +63,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(s.runningVisits(now: now).count, 1)
     }
 
-    func testClearingTheLogKeepsALongStreakAndADayOverTheBudget() {
+    func testClearingTheLogKeepsALongStreakAndIsRefusedOnceTheBudgetIsUsedUp() {
         let now: Int64 = 1_798_340_400_000
         let today = dayKey(now, tzOffsetMinutes: 420)
         var s = AppState()
@@ -76,7 +76,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 40)
         s.grantedMinutes[today] = 200
         XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 0)
-        guard case .success = s.clearLog(confirmed: true, now: now, tz: 420) else { return XCTFail("refused") }
+        guard case .failure(.budgetOver) = s.clearLog(confirmed: true, now: now, tz: 420) else { return XCTFail("cleared") }
         s.closeBooks(now: now, tz: 420)
         XCTAssertEqual(s.damSummary(now: now, tz: 420).streak, 0)
         // Opening an app again that day does not bring the day back.

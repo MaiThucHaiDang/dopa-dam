@@ -15,7 +15,7 @@ struct FrictionView: View {
                 StepperRow(label: "Phút giải trí", value: Int(form.budget) ?? 0, range: 0...1440, step: 15, id: "settings.budget") {
                     form.budget = String($0)
                 }
-                Muted("0 là tắt hạn mức. Quá hạn mức thì mọi lần hỏi ở mức 3.")
+                Muted("0 là tắt hạn mức. Dùng hết thì không vào được nữa, tới 4 giờ sáng.")
             }
             Card("Nút Vào khóa bao lâu (giây)") {
                 Muted("Hỏi càng nhiều trong một giờ thì mức càng cao.")

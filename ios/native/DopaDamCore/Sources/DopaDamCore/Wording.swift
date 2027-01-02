@@ -27,8 +27,11 @@ public enum Wording {
     public static let startActivityButton = "Bắt đầu"
     public static let backButton = "Quay lại"
     public static let riskLine = "Đây là khung giờ bạn hay mở giải trí nên thời gian chờ dài hơn một cấp."
-    public static func metaLine(countThisHour: Int, lockSeconds: Int) -> String {
-        "Lần thứ \(countThisHour) trong 60 phút qua · nút Vào khóa \(lockSeconds) giây"
+    /// In place of Vào once the day's budget is used up.
+    public static let noEntry = "Hết giờ giải trí hôm nay. Nút Vào mở lại lúc 4 giờ sáng."
+    public static let errorBudgetOver = "Hết giờ giải trí hôm nay nên không nới được. Đợi tới 4 giờ sáng."
+    public static func metaLine(countThisHour: Int, lockSeconds: Int, budgetOver: Bool = false) -> String {
+        "Lần thứ \(countThisHour) trong 60 phút qua" + (budgetOver ? "" : " · nút Vào khóa \(lockSeconds) giây")
     }
     public static func budgetLine(usedMinutes: Double, budgetMinutes: Int) -> String {
         let used = Int(usedMinutes.rounded(.toNearestOrAwayFromZero))

@@ -113,6 +113,13 @@ struct WarningView: View {
                 .background(Theme.Enamel.jadeSoft)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sm))
         }
+        if context.budget.over {
+            Text(Wording.noEntry)
+                .font(Theme.font(Theme.FontSize.base, .semibold))
+                .foregroundColor(Theme.Enamel.silt)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("warning.noEntry")
+        }
         if let risk = context.riskLine {
             Text(risk)
                 .font(Theme.font(Theme.FontSize.small))
@@ -121,7 +128,7 @@ struct WarningView: View {
         }
         TimelineView(.periodic(from: Date(), by: 1)) { timeline in
             ZStack {
-                if context.lockSecondsLeft(now: nowMs(of: timeline.date)) > 0 {
+                if !context.budget.over && context.lockSecondsLeft(now: nowMs(of: timeline.date)) > 0 {
                     Breath(motion: model.motionAllowed)
                         .transition(.opacity)
                 }
@@ -216,8 +223,10 @@ struct WarningView: View {
                     .buttonStyle(SecondaryButtonStyle.onSign())
                     .accessibilityIdentifier("warning.back")
                 }
-                gate
-                    .frame(maxWidth: 130)
+                if !flow.context.budget.over {
+                    gate
+                        .frame(maxWidth: 130)
+                }
             }
         }
         .modifier(SlabStyle())

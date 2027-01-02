@@ -331,6 +331,9 @@ pub fn set_autostart(state: State<'_, Shared>, enabled: bool, confirmed: bool) -
         if state.store().study_status(now_ms()).active {
             return Err(ErrorCode::StudyLocked.into());
         }
+        if state.store().budget_status(now_ms()).over {
+            return Err(ErrorCode::BudgetOver.into());
+        }
         if !confirmed {
             return Err(ErrorCode::NeedsConfirm.into());
         }
@@ -500,6 +503,9 @@ pub fn show_main(state: &Shared, route: Option<&str>) {
 pub fn quit_agent(state: State<'_, Shared>, confirmed: bool) -> CmdResult {
     if state.store().study_status(now_ms()).active {
         return Err(ErrorCode::StudyLocked.into());
+    }
+    if state.store().budget_status(now_ms()).over {
+        return Err(ErrorCode::BudgetOver.into());
     }
     if !confirmed {
         return Err(ErrorCode::NeedsConfirm.into());

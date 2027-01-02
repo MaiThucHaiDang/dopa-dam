@@ -18,6 +18,22 @@ class GuardLogicTest {
     private val studying = StudyStatus(true, StudySource.MANUAL, "Ôn Hệ điều hành", now + 30 * minute)
 
     @Test
+    fun theBudgetUsedUpClosesTheDay() {
+        fun enter(minutes: Int, left: Double?) = checkDecision(Decision.ENTER, null, now, 5, 0, minutes, null, null, s, now + 9000, left)
+        assertEquals(ErrorCode.BUDGET_OVER, enter(5, 0.0))
+        assertNull(enter(3, 2.5))
+        assertEquals(ErrorCode.INVALID, enter(15, 2.5))
+        assertNull(checkDecision(Decision.EXIT, null, now, 30, 3, null, null, null, s, now, 0.0))
+        assertEquals(ErrorCode.BUDGET_OVER, checkTagChange("entertainment", null, true, false, true))
+        assertNull(checkTagChange(null, "game", false, false, true))
+        assertEquals(ErrorCode.BUDGET_OVER, checkFriction(s, s.copy(budgetMinutes = 300), true, false, true))
+        assertEquals(ErrorCode.BUDGET_OVER, checkFriction(s, s.copy(budgetMinutes = 0), true, false, true))
+        assertNull(checkFriction(s, s.copy(budgetMinutes = 30), false, false, true))
+        assertEquals(ErrorCode.BUDGET_OVER, checkProtection(true, false, true, false, true))
+        assertNull(checkProtection(false, true, false, false, true))
+    }
+
+    @Test
     fun planEscalatesWithRecentWarnings() {
         assertEquals(0, planWarning(emptyList(), now, StudyStatus.NONE, 0.0, s).level)
         assertEquals(1, planWarning(listOf(now - minute), now, StudyStatus.NONE, 0.0, s).level)

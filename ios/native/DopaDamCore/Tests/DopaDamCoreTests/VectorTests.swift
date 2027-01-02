@@ -55,6 +55,21 @@ final class VectorTests: XCTestCase {
         }
     }
 
+    // MARK: within-budget.json
+
+    struct WithinCase: Decodable { var name: String; var options: [Int]; var remaining: Double?; var offered: [Int]; var fits: [Int]; var refused: [Int] }
+    struct WithinFile: Decodable { var cases: [WithinCase] }
+
+    func testWithinBudget() throws {
+        let v: WithinFile = try Vectors.load("within-budget.json")
+        XCTAssertFalse(v.cases.isEmpty)
+        for c in v.cases {
+            XCTAssertEqual(withinBudget(c.options, remaining: c.remaining), c.offered, c.name)
+            for m in c.fits { XCTAssertTrue(enterFits(m, options: c.options, remaining: c.remaining), "\(c.name): \(m)") }
+            for m in c.refused { XCTAssertFalse(enterFits(m, options: c.options, remaining: c.remaining), "\(c.name): \(m)") }
+        }
+    }
+
     // MARK: friction.json
 
     struct TagCase: Decodable { var old: String?; var new: String?; var expected: ChangeKind }

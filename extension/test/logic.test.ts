@@ -8,10 +8,12 @@ import {
   budgetView,
   clearLog,
   deleteStudyRule,
+  endAtBudget,
   evaluateUrl,
   cancelPendingClose,
   interceptConfig,
   markPendingClose,
+  offeredOptions,
   resolvePendingCloses,
   prune,
   recordWarning,
@@ -350,5 +352,57 @@ describe("resumeVisibleMs", () => {
   });
   it("never exceeds the wall clock", () => {
     expect(resumeVisibleMs(5000, 20_000)).toBe(5000);
+  });
+});
+
+describe("the day's budget is used up", () => {
+  const use = (minutes: number) => addUsage(s, dayKey(NOW, TZ), "entertainment", minutes * 60);
+  const left = (now: number) => budgetView(s, now, TZ).remainingMinutes;
+
+  it("offers no more than what is left, and refuses more", () => {
+    use(87);
+    warn("a", NOW);
+    expect(offeredOptions(s, 0, NOW, TZ)).toEqual([3]);
+    expect(applyDecision(s, "a", { decision: "enter", allowMinutes: 15 }, NOW + 31_000, left(NOW))).toEqual({ ok: false, error: "invalid" });
+    expect(applyDecision(s, "a", { decision: "enter", allowMinutes: 3 }, NOW + 31_000, left(NOW)).ok).toBe(true);
+  });
+
+  it("then has no Vào until the day changes at four in the morning", () => {
+    use(90);
+    warn("a", NOW);
+    expect(offeredOptions(s, 3, NOW, TZ)).toEqual([]);
+    expect(applyDecision(s, "a", { decision: "enter", allowMinutes: 5 }, NOW + 31_000, left(NOW))).toEqual({ ok: false, error: "budget-over" });
+    expect(applyDecision(s, "a", { decision: "exit" }, NOW + 31_000, left(NOW)).ok).toBe(true);
+    expect(offeredOptions(s, 0, NOW + 8 * 60 * MIN - 1, TZ)).toEqual([]);
+    expect(offeredOptions(s, 0, NOW + 8 * 60 * MIN, TZ)).toEqual([5, 15, 30]);
+  });
+
+  it("never closes without a budget", () => {
+    s.settings.budgetMinutes = 0;
+    use(600);
+    expect(offeredOptions(s, 0, NOW, TZ)).toEqual([5, 15, 30]);
+  });
+
+  it("ends running visits, with the length they really had", () => {
+    s.allowWindows = [{ object: "youtube.com", expiresAt: NOW + 10 * MIN, headsUpSent: false, totalMs: 15 * MIN }];
+    use(89);
+    endAtBudget(s, NOW, TZ);
+    expect(s.allowWindows[0]!.expiresAt).toBe(NOW + 10 * MIN);
+    use(1);
+    endAtBudget(s, NOW, TZ);
+    expect(takeExpiredWindows(s, NOW)).toMatchObject([{ object: "youtube.com", totalMs: 5 * MIN }]);
+  });
+
+  it("cannot be lifted, but protection can still grow", () => {
+    setDomainRule(s, "a.test", "entertainment", false, NOW, TZ);
+    use(90);
+    const over = { ok: false, error: "budget-over" };
+    expect(setFriction(s, s.settings.lockSeconds, 120, true, NOW, TZ)).toEqual(over);
+    expect(setFriction(s, s.settings.lockSeconds, 0, true, NOW, TZ)).toEqual(over);
+    expect(setProtection(s, false, true, NOW, TZ)).toEqual(over);
+    expect(clearLog(s, true, NOW, TZ)).toEqual(over);
+    expect(setDomainRule(s, "a.test", null, true, NOW, TZ)).toEqual(over);
+    expect(setDomainRule(s, "b.test", "entertainment", false, NOW, TZ).ok).toBe(true);
+    expect(setFriction(s, s.settings.lockSeconds, 60, false, NOW, TZ).ok).toBe(true);
   });
 });

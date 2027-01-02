@@ -28,6 +28,8 @@ const STUDYING = [
   "Bài còn đó, lướt để sau. Hải Ly canh giúp.",
   "Tuabin đang chạy nhờ bạn học. Đừng để mất điện.",
 ];
+/** In place of Vào once the day's budget is used up. */
+export const NO_ENTRY = "Hết giờ giải trí hôm nay. Nút Vào mở lại lúc 4 giờ sáng.";
 const OVER = ["Hồ đầy tới đỉnh rồi. Thêm nữa là tràn.", "Ngân sách hôm nay hết. Đập xin phép khó tính."];
 
 /** The line on the wall when an app is opened. `count` includes this time. */

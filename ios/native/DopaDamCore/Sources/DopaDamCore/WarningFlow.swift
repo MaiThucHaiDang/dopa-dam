@@ -69,7 +69,7 @@ public struct WarningFlow: Equatable, Sendable {
     public func enterButtonTitle(now: Int64) -> String { Wording.enterButton(lockedSecondsLeft: context.lockSecondsLeft(now: now)) }
 
     /// "Vào" can be pressed: the question is showing and the countdown is over.
-    public func canEnter(now: Int64) -> Bool { phase == .question && context.lockSecondsLeft(now: now) == 0 }
+    public func canEnter(now: Int64) -> Bool { phase == .question && !context.budget.over && context.lockSecondsLeft(now: now) == 0 }
 
     /// "Vào" pressed: show the minute options. False (no change) while locked.
     @discardableResult

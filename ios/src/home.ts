@@ -84,7 +84,7 @@ export interface HomeView {
 }
 
 /** Change with every release that carries an APK. */
-const APK_URL = "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v2.2.1/DopaDam-android.apk";
+const APK_URL = "https://github.com/MaiThucHaiDang/dopa-dam/releases/download/v2.3.0/DopaDam-android.apk";
 
 export const GUIDE_FILE = "HUONG-DAN.md";
 
@@ -847,10 +847,10 @@ export function mountHome(root: HTMLElement, store: Store, platform: Platform = 
     const budget = el("input", { id: "budget-input", type: "number", inputmode: "numeric", min: "0", max: "1440", value: String(s.budgetMinutes), disabled: locked });
     const normal = el("input", { id: "options-normal", type: "text", inputmode: "numeric", value: s.allowOptionsNormal.join(", "), disabled: locked });
     const restricted = el("input", { id: "options-restricted", type: "text", inputmode: "numeric", value: s.allowOptionsRestricted.join(", "), disabled: locked });
-    const names = ["Cấp 0, lần đầu trong giờ", "Cấp 1, lần 2–3", "Cấp 2, từ lần 4", "Cấp 3, đang học hoặc vượt ngân sách"];
+    const names = ["Cấp 0, lần đầu trong giờ", "Cấp 1, lần 2–3", "Cấp 2, từ lần 4", "Cấp 3, đang học"];
     return el("section", { class: "card", id: "friction" }, [
       el("h2", { text: "Mức cản trở" }),
-      el("p", { class: "muted", text: "Số giây khóa nút Vào ở mỗi cấp, ngân sách mỗi ngày và các lựa chọn số phút. Tăng thì áp dụng ngay, giảm thì cần xác nhận." }),
+      el("p", { class: "muted", text: "Số giây khóa nút Vào ở mỗi cấp, ngân sách mỗi ngày và các lựa chọn số phút. Hết ngân sách thì không vào được nữa, tới 4 giờ sáng. Tăng thì áp dụng ngay, giảm thì cần xác nhận." }),
       el(
         "form",
         {

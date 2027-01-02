@@ -1,6 +1,7 @@
 package com.dang.dopadam.service
 
 import android.accessibilityservice.AccessibilityService
+import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -33,6 +34,7 @@ import com.dang.dopadam.logic.ACTIVITIES
 import com.dang.dopadam.logic.ALTERNATIVES_COUNTED
 import com.dang.dopadam.logic.Decision
 import com.dang.dopadam.logic.OpenTracker
+import com.dang.dopadam.logic.URL_BAR_IDS
 import com.dang.dopadam.ui.dam.BURST_COVERED_MS
 import com.dang.dopadam.ui.dam.CREST
 import com.dang.dopadam.ui.dam.Opening
@@ -68,6 +70,15 @@ class GuardService : AccessibilityService() {
     private var domainRules: List<TagRuleEntity> = emptyList()
     /** Browser package to the host its address bar last showed. */
     private val pages = HashMap<String, String?>()
+
+    /** Browsers whose blocked page was opened from another page: that one is a step back. */
+    private val pageBefore = HashSet<String>()
+
+    /** The unguarded app used last, where leaving goes back to; null once the home screen was there. */
+    private var cameFrom: String? = null
+
+    /** The same for the browser in front: the app whose link opened it. */
+    private var browserFrom: String? = null
     private var settings = Settings()
     private val windows = HashMap<String, AllowWindowEntity>()
 
@@ -157,7 +168,7 @@ class GuardService : AccessibilityService() {
         val event = overlayEventId ?: return
         if (SystemClock.elapsedRealtime() - overlaySince < LATE_HOME_MS) return
         scope.launch { repo.decide(event, Decision.EXIT, null, null, null, now) }
-        leaveToHome(obj, now)
+        leaveApp(obj, now, home = true)
     }
 
     private val sessionTick = object : Runnable {
@@ -270,6 +281,7 @@ class GuardService : AccessibilityService() {
         if (event.className?.startsWith("android.") != true) {
             lastScreen = pkg
             lastScreenAt = up
+            noteScreen(pkg)
             if (overlay != null && pkg == overlayPkg) {
                 overlayPkgAt = up
                 // Still starting, it opened its next screen over the cover.
@@ -361,6 +373,18 @@ class GuardService : AccessibilityService() {
         super.onDestroy()
     }
 
+    /** A real screen of [pkg] is there, not just a view: the search page beside the home screen is no app to go back to. */
+    private fun noteScreen(pkg: String) {
+        if (pkg in elsewhere) {
+            cameFrom = null
+        } else if (pkg != cameFrom && !isBlocked(rules[pkg]) && InstalledApps.isLauncherApp(this, pkg)) {
+            if (pkg in URL_BAR_IDS) browserFrom = cameFrom
+            cameFrom = pkg
+            // Another app was opened after Thoát: what it plays is none of ours.
+            if (overlay == null) sound.release()
+        }
+    }
+
     private fun onForeground(pkg: String, now: Long) {
         if (pkg == foreground) return
         flushUsage(now)
@@ -390,9 +414,12 @@ class GuardService : AccessibilityService() {
             flushUsage(now)
             previous?.let {
                 tracker.leave(it.obj, SystemClock.elapsedRealtime())
-                handler.removeCallbacks(checkLingering)
-                leftBehind = it.obj.takeIf { obj -> obj in windows && !othersPlay }
-                if (leftBehind != null) handler.postDelayed(checkLingering, LINGER_MS)
+                // The home screen and the search page beside it follow each other: that must not call the look off.
+                if (it.obj in windows && !othersPlay) {
+                    leftBehind = it.obj
+                    handler.removeCallbacks(checkLingering)
+                    handler.postDelayed(checkLingering, LINGER_MS)
+                }
             }
             if (next != null && isBlocked(next.rule)) othersPlay = playedBefore && lingering != next.obj
             if (next?.obj == lingering) lingering = null
@@ -411,6 +438,7 @@ class GuardService : AccessibilityService() {
     private var leftBehind: String? = null
     private val checkLingering = Runnable {
         leftBehind?.let { if (current?.obj != it && it in windows && sound.isPlaying) lingering = it }
+        leftBehind = null
     }
 
     /**
@@ -435,6 +463,7 @@ class GuardService : AccessibilityService() {
             lastWord = false
             otherSince = SystemClock.elapsedRealtime() - LEFT_MS
             justExitedUntil = otherSince + EXIT_GRACE_MS
+            end(app)
         }
         evaluate(now)
     }
@@ -468,14 +497,22 @@ class GuardService : AccessibilityService() {
         if (host != null && SystemClock.elapsedRealtime() < justExitedUntil &&
             matchDomainRule(host, domainRules) { it.pattern }?.pattern == justExited
         ) {
+            stillOnPage = true
             return
+        }
+        if (isBlockedSite(host)) {
+            val before = pages[pkg]
+            if (before == null) pageBefore -= pkg else if (!isBlockedSite(before)) pageBefore += pkg
         }
         pages[pkg] = host
         if (pkg == foreground) retarget(now)
     }
 
+    private fun isBlockedSite(host: String?): Boolean = host != null && isBlocked(matchDomainRule(host, domainRules) { it.pattern })
+
     private fun onTick(now: Long) {
-        if (overlay == null && !isBlocked(current?.rule)) playedBefore = sound.isPlaying && lingering == null
+        // Until [checkLingering] has looked, what is heard may be the app that was just left.
+        if (overlay == null && !isBlocked(current?.rule) && leftBehind == null) playedBefore = sound.isPlaying && lingering == null
         val heard = lingering?.takeIf { obj -> windows[obj]?.let { now >= it.expiresAt } == true }
         // Only the sound can be stopped now; a floating window is closed when the screen is used again.
         if (heard != null && (!screenOn || isLocked()) && sound.isPlaying) {
@@ -497,7 +534,8 @@ class GuardService : AccessibilityService() {
         }
         for (window in windows.values.toList()) if (now >= window.expiresAt && window.obj != current?.obj) closeWindow(window.obj)
         evaluate(now)
-        if (now - lastFlush >= 60_000) {
+        // Closer together during a visit: it ends when the day's budget does.
+        if (now - lastFlush >= if (windows.isEmpty()) 60_000 else 20_000) {
             flushUsage(now)
             DamWidget.refresh(this)
         }
@@ -553,7 +591,7 @@ class GuardService : AccessibilityService() {
 
     private fun leave(target: Target, now: Long) {
         val browser = foreground
-        if (target.rule?.kind == KIND_DOMAIN && browser != null) leaveSite(target.obj, browser, now) else leaveToHome(target.obj, now)
+        if (target.rule?.kind == KIND_DOMAIN && browser != null) leaveSite(target.obj, browser, now) else leaveApp(target.obj, now)
     }
 
     /**
@@ -576,6 +614,8 @@ class GuardService : AccessibilityService() {
     /** The flood, and under it DopaDam's "Hết giờ" screen in place of [obj]. */
     private fun burstOut(obj: String, minutes: Int, site: Boolean, browser: String?, reopen: Intent?) {
         val label = InstalledApps.label(this, obj)
+        // The browser shows an empty page by then: nothing to go back to there.
+        afterTimeUp = if (site) browserFrom else cameFrom
         session.hide()
         // For good: otherwise it plays on in the background once the sound is free again.
         sound.silence()
@@ -604,7 +644,8 @@ class GuardService : AccessibilityService() {
             }, if (site) 250 else 0)
         }, BURST_COVERED_MS)
         handler.postDelayed({
-            sound.silence()
+            sound.silence(if (site) 0 else LATE_START_MS)
+            if (!site) end(obj)
             // Some phones refuse to open an app from the background: never leave the user in the app that is over.
             if (foreground != packageName) performGlobalAction(GLOBAL_ACTION_HOME)
         }, BURST_COVERED_MS + 1100)
@@ -622,7 +663,21 @@ class GuardService : AccessibilityService() {
         if (tag == Tag.IGNORE.id) return
         // Written down every minute: a longer stretch means that the clock was moved.
         val seconds = ((now - start) / 1000.0).coerceAtMost(LONGEST_SEGMENT_S)
-        scope.launch { repo.addUsage(tag, seconds, now) }
+        scope.launch {
+            repo.addUsage(tag, seconds, now)
+            if (windows.isNotEmpty() && repo.budgetView(now).over) endAtBudget()
+        }
+    }
+
+    /** The day's budget is used up: every running visit is over now, in front, floating or in the background. */
+    private fun endAtBudget() {
+        val now = System.currentTimeMillis()
+        for (open in windows.values.toList()) {
+            if (open.expiresAt <= now) continue
+            windowLength[open.obj]?.let { windowLength[open.obj] = (it - (open.expiresAt - now)).coerceAtLeast(0) }
+            windows[open.obj] = open.copy(expiresAt = now)
+        }
+        evaluate(now)
     }
 
     private fun showWarning(obj: String, rule: TagRuleEntity, now: Long) {
@@ -657,7 +712,8 @@ class GuardService : AccessibilityService() {
                     countThisHour = plan.n + 1,
                     lockSeconds = plan.lockSeconds,
                     allowOptions = plan.allowOptions,
-                    riskRaised = plan.riskRaised,
+                    riskRaised = plan.riskRaised && !budget.over,
+                    budgetOver = budget.over,
                     usedMinutes = budget.usedMinutes,
                     budgetMinutes = budget.budgetMinutes,
                     studyLabel = if (study.active) study.label else null,
@@ -675,7 +731,7 @@ class GuardService : AccessibilityService() {
         override fun exit() {
             val now = System.currentTimeMillis()
             scope.launch { repo.decide(eventId, Decision.EXIT, null, null, null, now) }
-            if (browser != null) leaveSite(obj, browser, now) else leaveToHome(obj, now)
+            if (browser == null) leaveApp(obj, now) else if (browser in pageBefore || browserFrom != null) stepBack(obj, browser, now) else leaveSite(obj, browser, now)
         }
 
         override fun enter(minutes: Int) {
@@ -708,7 +764,7 @@ class GuardService : AccessibilityService() {
                     // Not at once: the empty page must come up first, or the site is still there next time.
                     handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_HOME) }, 900)
                 } else {
-                    leaveToHome(obj, now)
+                    leaveApp(obj, now, home = true)
                 }
                 val endsAt = now + minutes * 60_000L
                 Notifier.timerRunning(this@GuardService, activity, endsAt)
@@ -730,32 +786,67 @@ class GuardService : AccessibilityService() {
         }, BACK_MS)
     }
 
-    /** To the home screen by way of the cover: straight from a film the app would shrink into a floating window. */
-    private fun goHome() {
-        if (CoverActivity.isUp || repo.prefs.coverRefused) {
-            performGlobalAction(GLOBAL_ACTION_HOME)
-            return
-        }
+    /** Leaves the app in front by way of the cover: straight from a film it would shrink into a floating window. */
+    private fun fromCover(next: () -> Unit) {
+        if (CoverActivity.isUp || repo.prefs.coverRefused) return next()
         var gone = false
         val go = {
-            if (!gone) performGlobalAction(GLOBAL_ACTION_HOME)
+            if (!gone) next()
             gone = true
         }
         CoverActivity.show(this, go)
         handler.postDelayed(go, COVER_WAIT_MS)
     }
 
-    private fun leaveToHome(pkg: String, now: Long) {
+    private fun goHome() = fromCover { performGlobalAction(GLOBAL_ACTION_HOME) }
+
+    /** To the app that was used before [left], as it was. */
+    private fun goBackTo(intent: Intent, left: String) = fromCover {
+        val since = SystemClock.elapsedRealtime()
+        if (runCatching { startActivity(intent) }.isFailure) performGlobalAction(GLOBAL_ACTION_HOME)
+        val stillThere = { lastScreen == left && lastScreenAt > since }
+        handler.postDelayed({
+            if (overlay != null || !screenOn) return@postDelayed
+            if (CoverActivity.isUp) {
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            } else if (stillThere()) {
+                // It was opened on top of that app, as one more of its screens: one step back.
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                handler.postDelayed({ if (overlay == null && screenOn && stillThere()) performGlobalAction(GLOBAL_ACTION_HOME) }, RETURN_MS)
+            }
+        }, RETURN_MS)
+    }
+
+    /**
+     * Ends an app that was left. From Android 14 on the system allows this to nobody: there it stays in the list of
+     * recent apps, stopped and silent.
+     */
+    private fun end(pkg: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        handler.postDelayed({
+            if (foreground != pkg && overlayPkg?.takeIf { overlay != null } != pkg && pkg !in windows) {
+                runCatching { getSystemService(ActivityManager::class.java)?.killBackgroundProcesses(pkg) }
+            }
+        }, END_MS)
+    }
+
+    /** Back to the app that led here, or to the home screen when there is none or [home] was asked for. */
+    private fun leaveApp(pkg: String, now: Long, home: Boolean = false) {
+        // Some phones let DopaDam open nothing from the background: only the home screen is sure there.
+        val before = cameFrom?.takeIf { !home && it != pkg && !isBlocked(rules[it]) && !repo.prefs.coverRefused }
+            ?.let { InstalledApps.reopen(this, it) }
         justExited = pkg
-        sentHome = true
+        sentHome = before == null
         swipedHome = false
         lastWord = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
-        goHome()
-        dismissOverlay(Opening.LIFT, gone = true)
-        // We are sending the user home: stop treating the blocked app as the one in front right away,
-        // otherwise the next tick could warn again before the home screen reports itself.
+        if (before != null) goBackTo(before, pkg) else goHome()
+        end(pkg)
+        // The app it goes back to may have something of its own to play soon.
+        dismissOverlay(Opening.LIFT, gone = true, watchMs = if (before != null) LATE_START_BACK_MS else LATE_START_MS)
+        // We are sending the user away: stop treating the blocked app as the one in front right away,
+        // otherwise the next tick could warn again before the next screen reports itself.
         if (current?.obj == pkg) {
             tracker.leave(pkg, SystemClock.elapsedRealtime())
             current = null
@@ -763,8 +854,35 @@ class GuardService : AccessibilityService() {
         }
     }
 
+    /** The blocked site reported itself again after it was left. */
+    private var stillOnPage = false
+
+    /** Leaving a website that a page or an app led to: one step back in the browser, as its back button does. */
+    private fun stepBack(obj: String, browser: String, now: Long) {
+        justExited = obj
+        sentHome = false
+        swipedHome = false
+        otherSince = 0L
+        justExitedUntil = SystemClock.elapsedRealtime() + STEP_BACK_MS + EXIT_GRACE_MS
+        dismissOverlay(Opening.LIFT, gone = true, watchMs = 0)
+        CoverActivity.hide()
+        pages[browser] = null
+        segmentStart = now
+        retarget(now)
+        handler.postDelayed({
+            if (overlay == null && screenOn && (foreground == null || foreground == browser)) performGlobalAction(GLOBAL_ACTION_BACK)
+        }, STEP_BACK_MS)
+        handler.postDelayed({
+            stillOnPage = false
+            WebGuardService.recheck()
+        }, STEP_BACK_MS + 800)
+        handler.postDelayed({
+            if (stillOnPage && overlay == null && screenOn && foreground == browser) leaveSite(obj, browser, System.currentTimeMillis())
+        }, STEP_BACK_MS + 1000)
+    }
+
     /**
-     * Leaving a website. The tab would still show the page and opening the browser again would only
+     * Leaving a website for good. The tab would still show the page and opening the browser again would only
      * warn again, so the browser gets an empty page on top.
      */
     private fun leaveSite(obj: String, browser: String, now: Long) {
@@ -773,7 +891,7 @@ class GuardService : AccessibilityService() {
         swipedHome = false
         otherSince = 0L
         justExitedUntil = SystemClock.elapsedRealtime() + EXIT_GRACE_MS
-        dismissOverlay(Opening.LIFT, gone = true)
+        dismissOverlay(Opening.LIFT, gone = true, watchMs = 0)
         pages[browser] = null
         // The time spent on the warning does not count as use of the site.
         segmentStart = now
@@ -787,8 +905,11 @@ class GuardService : AccessibilityService() {
         handler.postDelayed({ WebGuardService.recheck() }, EXIT_GRACE_MS + 200)
     }
 
-    /** [gone]: something else comes to the front now, so the app behind the cover must not appear in between. */
-    private fun dismissOverlay(how: Opening? = null, gone: Boolean = false) {
+    /**
+     * [gone]: something else comes to the front now, so the app behind the cover must not appear in between; for
+     * [watchMs] it may not start to play either.
+     */
+    private fun dismissOverlay(how: Opening? = null, gone: Boolean = false, watchMs: Long = LATE_START_MS) {
         overlay?.dismiss(how)
         overlay = null
         overlayObj = null
@@ -797,7 +918,7 @@ class GuardService : AccessibilityService() {
         handler.removeCallbacks(coverAgain)
         if (!gone) CoverActivity.hide()
         // Left for good, a film would play on in the background once it gets the sound back. The user's music may.
-        if (gone && !othersPlay) sound.silence() else sound.release()
+        if (gone && (!othersPlay || sound.contested)) sound.silence(watchMs) else sound.release()
     }
 
     private fun onPackageAdded(intent: Intent) {
@@ -826,6 +947,13 @@ class GuardService : AccessibilityService() {
         private const val COVER_REFUSED_MS = 2000L
         private const val COVER_WAIT_MS = 400L
         private const val BACK_MS = 900L
+        private const val RETURN_MS = 700L
+        /** A film may still be loading when its app is left. */
+        private const val LATE_START_MS = 30_000L
+        private const val LATE_START_BACK_MS = 8_000L
+        private const val END_MS = 2500L
+        /** The browser needs this long to be in front again and take the back key. */
+        private const val STEP_BACK_MS = 400L
         /** A film in a floating window starts again at once; one that was left behind is silent by then. */
         private const val LINGER_MS = 1500L
         private const val PLAY_SERVICES = "com.google.android.gms"
@@ -840,6 +968,11 @@ class GuardService : AccessibilityService() {
         /** The warning on screen right now, so the periodic tidy-up never closes it (same process as the worker). */
         @Volatile
         var shownEventId: String? = null
+            private set
+
+        /** The app used before the one whose time just ran out, for the "Hết giờ" screen. */
+        @Volatile
+        var afterTimeUp: String? = null
             private set
 
         /** A wall is on screen right now. */

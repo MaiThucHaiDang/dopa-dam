@@ -883,6 +883,51 @@ try {
     await page.close().catch(() => undefined);
   });
 
+  await test("budget: less left than the shortest visit offers only what is left", async () => {
+    await endAll();
+    await worker().evaluate(() => globalThis.__dopadamTest.setUsed(87.4));
+    const page = await openVisit("/page-light", 3);
+    assert.ok(page.url().startsWith(VISIT));
+    await endAll();
+    await page.close().catch(() => undefined);
+  });
+
+  await test("budget: a running visit ends when the day's budget is used up", async () => {
+    await endAll();
+    await worker().evaluate(() => globalThis.__dopadamTest.setUsed(10));
+    const page = await openVisit("/page-light");
+    await worker().evaluate(async () => {
+      await globalThis.__dopadamTest.setUsed(90);
+      chrome.alarms.create("tick", { when: Date.now() + 200 });
+    });
+    await page.waitForURL((u) => u.href.startsWith(`${EXT}/timeup.html`), { timeout: 15_000 });
+    await page.close();
+  });
+
+  await test("budget: used up, there is no Vào, and nothing opens the day again", async () => {
+    await worker().evaluate(() => globalThis.__dopadamTest.setUsed(91));
+    const page = await context.newPage();
+    await page.goto(`${VISIT}/page-light`).catch(() => undefined);
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator("#enter").isVisible(), false);
+    assert.match(await page.locator("#no-entry").textContent(), /4 giờ sáng/);
+    assert.doesNotMatch(await page.locator("#meta").textContent(), /nút Vào/);
+    await shot(page, "no-entry");
+    const id = await page.evaluate(() => history.state?.eventId);
+    if (id) assert.deepEqual(await send({ type: "warning:decide", eventId: id, decision: "enter", allowMinutes: 5 }), { ok: false, error: "budget-over" });
+    const refused = { ok: false, error: "budget-over" };
+    assert.deepEqual(await send({ type: "options:setFriction", lockSeconds: [1, 1, 1, 1], budgetMinutes: 300, confirmed: true }), refused);
+    assert.deepEqual(await send({ type: "options:setProtection", enabled: false, confirmed: true }), refused);
+    assert.deepEqual(await send({ type: "options:setDomainRule", pattern: "visit.test", tag: null, confirmed: true }), refused);
+    assert.deepEqual(await send({ type: "options:clearLog", confirmed: true }), refused);
+    await page.bringToFront();
+    const closed = page.waitForEvent("close", { timeout: 5000 });
+    await page.keyboard.press("Enter").catch(() => undefined);
+    await closed;
+    await worker().evaluate(() => globalThis.__dopadamTest.setUsed(0));
+  });
+
   await test("visit: the overlay goes into full screen and back", async () => {
     await endAll();
     const page = await openVisit("/page-dark");

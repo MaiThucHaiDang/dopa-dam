@@ -29,6 +29,9 @@ export const STUDYING = [
 ];
 export const OVER = ["Hồ đầy tới đỉnh rồi. Thêm nữa là tràn.", "Ngân sách hôm nay hết. Đập xin phép khó tính."];
 
+/** In place of Vào once the day's budget is used up. */
+export const NO_ENTRY = "Hết giờ giải trí hôm nay. Nút Vào mở lại lúc 4 giờ sáng.";
+
 /** The line on the wall when a site is opened. `count` includes this time. */
 export function warningLine(count: number, studying: boolean, overBudget: boolean, seed: number): string {
   if (studying) return pick(STUDYING, seed);

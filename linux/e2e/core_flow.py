@@ -32,12 +32,12 @@ TARGET_CLASS = "org.gnome.Calculator"
 
 # Positions on the warning (1280x800). The question above Thoát takes one or two lines, so Thoát is found by its
 # colour and everything below it is measured from its middle.
-THOAT_X = 640  # a column inside the button that crosses no text
+THOAT_X = 380  # a column inside the button that crosses no text
 ALTERNATIVE_LINK = (450, 84)
 VAO = (428, 142)
 FIVE_MINUTES = (398, 210)
-FIRST_ACTIVITY = (427, 292)  # "alternative" step, absolute: its heading is always one line
-START_ACTIVITY = (406, 432)
+FIRST_ACTIVITY = (417, 316)  # "alternative" step, absolute: its heading is always one line
+START_ACTIVITY = (395, 456)
 
 results = []
 
@@ -133,25 +133,29 @@ class Run:
         self.agent = None
 
     def layout_ok(self, timeout=8):
-        """Finds Thoát (the accent-coloured block). Seconds until it is painted, or None."""
+        """Finds Thoát (the dark block). Seconds until it is painted, or None."""
         from PIL import Image
         start = time.time()
         while time.time() - start < timeout:
             path = os.path.join(self.dir, "layout-probe.png")
             probe.call("screenshot", path=path)
             image = Image.open(path).convert("RGB")
-            rows = [y for y in range(200, 640) if self.accent(image.getpixel((THOAT_X, y)))]
-            if 40 <= len(rows) <= 90 and rows[-1] - rows[0] == len(rows) - 1:
-                self.exit_y = (rows[0] + rows[-1]) // 2
+            # The question above is written in the same ink: the button is the one tall block of it.
+            runs = [0] * 641
+            for y in range(200, 640):
+                runs[y] = runs[y - 1] + 1 if self.ink(image.getpixel((THOAT_X, y))) else 0
+            tall = max(runs)
+            if 50 <= tall <= 90:
+                self.exit_y = runs.index(tall) - tall // 2
                 return time.time() - start
             time.sleep(0.1)
         self.shot("layout-wrong")
         return None
 
     @staticmethod
-    def accent(pixel):
+    def ink(pixel):
         r, g, b = pixel
-        return g > 180 and b > 200 and r < 110
+        return r < 40 and g < 65 and b < 60
 
     def click(self, place):
         """Clicks a place given relative to the middle of Thoát."""

@@ -57,3 +57,19 @@ public func budgetStatus(usedMinutes: Double, budgetMinutes: Double) -> BudgetSt
     if budgetMinutes <= 0 { return BudgetStatus(over: false, remainingMinutes: nil) }
     return BudgetStatus(over: usedMinutes >= budgetMinutes, remainingMinutes: max(0, budgetMinutes - usedMinutes))
 }
+
+/// The minutes Vào offers when `remaining` minutes of the daily budget are left (nil: no budget). None left: no Vào.
+public func withinBudget(_ options: [Int], remaining: Double?) -> [Int] {
+    guard let remaining else { return options }
+    if remaining <= 0 { return [] }
+    let left = Int(remaining.rounded(.up))
+    let fitting = options.filter { $0 <= left }
+    return fitting.isEmpty ? [left] : fitting
+}
+
+/// Whether a choice of `minutes` still holds; a minute may have gone since the wall offered it.
+public func enterFits(_ minutes: Int, options: [Int], remaining: Double?) -> Bool {
+    guard let remaining else { return options.contains(minutes) }
+    if remaining <= 0 || minutes < 1 || minutes > Int(remaining.rounded(.up)) + 1 { return false }
+    return options.contains(minutes) || minutes < (options.min() ?? 0)
+}

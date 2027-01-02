@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { breath } from "../../../../extension/src/ui/dam/layout";
 import { api, isCmdError, onEvent, type TimeUpContext, type WarningContext } from "../api";
 import { Beaver, DamWall } from "../components/Dam";
-import { warningLine } from "../lines";
+import { NO_ENTRY, warningLine } from "../lines";
 import { useLookSync } from "../lib/motion";
 import { TimeUp } from "./TimeUp";
 
@@ -114,7 +114,8 @@ function Warning({ ctx }: { ctx: WarningContext }) {
     <main className="warning-inner">
       <div className="plaque">
       <p className="muted" style={{ margin: 0 }}>
-        Lần thứ {ctx.countThisHour} trong 60 phút qua, nút Vào khóa {ctx.lockSeconds} giây
+        Lần thứ {ctx.countThisHour} trong 60 phút qua
+        {ctx.budget.over ? "" : `, nút Vào khóa ${ctx.lockSeconds} giây`}
       </p>
       {step === "choice" ? (
         <section style={{ display: "grid", gap: "var(--dd-space-lg)" }}>
@@ -132,7 +133,7 @@ function Warning({ ctx }: { ctx: WarningContext }) {
             </button>
           </div>
           <div className="enter-area">
-            <button
+            {ctx.budget.over ? <p className="muted">{NO_ENTRY}</p> : <button
               className="btn-quiet enter gauge"
               style={{ "--fill": ctx.lockSeconds > 0 ? 1 - remaining / ctx.lockSeconds : 1 } as React.CSSProperties}
               tabIndex={-1}
@@ -140,7 +141,7 @@ function Warning({ ctx }: { ctx: WarningContext }) {
               onClick={pointerOnly(() => setShowOptions(true))}
             >
               {unlocked ? "Vào" : `Vào (${remaining})`}
-            </button>
+            </button>}
             <Breath />
             {showOptions && (
               <>
@@ -207,7 +208,7 @@ function Warning({ ctx }: { ctx: WarningContext }) {
         </section>
       )}
 
-      {ctx.risk && (
+      {ctx.risk && !ctx.budget.over && (
         <p className="muted" style={{ margin: 0 }}>
           Đây là khung giờ bạn hay mở giải trí nên thời gian chờ dài hơn một cấp.
         </p>

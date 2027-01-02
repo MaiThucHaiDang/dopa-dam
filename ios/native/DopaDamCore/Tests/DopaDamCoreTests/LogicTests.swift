@@ -82,7 +82,14 @@ final class WarningTests: XCTestCase {
         let d = s.warn("d", NOW + 30 * MIN)
         XCTAssertEqual(d.level, 3)
         XCTAssertEqual(d.lockSeconds, 30)
-        XCTAssertEqual(d.allowOptions, [5, 10])
+        XCTAssertEqual(d.allowOptions, [])
+        XCTAssertEqual(d.metaLine, "Lần thứ 4 trong 60 phút qua")
+        let later = NOW + 31 * MIN
+        XCTAssertEqual(failure(s.decide(eventId: "d", choice: .enter(minutes: 5), now: later, tz: TZ)), .budgetOver)
+        var more = s.settings
+        more.budgetMinutes = 300
+        XCTAssertEqual(failure(s.setSettings(more, confirmed: true, now: later, tz: TZ)), .budgetOver)
+        XCTAssertEqual(failure(s.clearLog(confirmed: true, now: later, tz: TZ)), .budgetOver)
         XCTAssertEqual(d.budgetLine, "Hôm nay: 90 / 90 phút giải trí")
         XCTAssertTrue(d.budget.over)
         // The next app day starts at 04:00: the budget is fresh.

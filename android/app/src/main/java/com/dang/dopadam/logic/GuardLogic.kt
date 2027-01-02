@@ -12,15 +12,18 @@ import com.dang.dopadam.core.cleanRiskWindows
 import com.dang.dopadam.core.computeLevel
 import com.dang.dopadam.core.riskWindowsChangeWeakens
 import com.dang.dopadam.core.effectiveDelay
+import com.dang.dopadam.core.enterFits
 import com.dang.dopadam.core.numberChangeWeakens
 import com.dang.dopadam.core.recentCount
 import com.dang.dopadam.core.studyRuleChangeWeakens
 import com.dang.dopadam.core.tagChangeWeakens
+import com.dang.dopadam.core.withinBudget
 
 enum class ErrorCode(val message: String) {
     INVALID("Giá trị không hợp lệ."),
     NEEDS_CONFIRM("Thay đổi này làm yếu bảo vệ nên cần xác nhận."),
     STUDY_LOCKED("Đang trong phiên học nên không chỉnh được."),
+    BUDGET_OVER("Hết giờ giải trí hôm nay nên không nới được. Đợi tới 4 giờ sáng."),
     UNKNOWN_EVENT("Không tìm thấy lần chặn này."),
     ALREADY_DECIDED("Lần chặn này đã có quyết định."),
     LOCKED("Nút Vào vẫn đang bị khóa."),
@@ -53,10 +56,11 @@ fun planWarning(
     inRisk: Boolean = false,
 ): WarningPlan {
     val n = recentCount(shownTimes, now)
-    val over = budgetStatus(usedMinutes, settings.budgetMinutes).over
+    val budget = budgetStatus(usedMinutes, settings.budgetMinutes)
+    val over = budget.over
     val lvl = computeLevel(n, study.active, over, settings.friction, inRisk)
     val raised = inRisk && baseLevel(n, study.active, over) < 3
-    return WarningPlan(lvl.level, lvl.lockSeconds, lvl.allowOptions, n, if (study.active) study.label else null, raised)
+    return WarningPlan(lvl.level, lvl.lockSeconds, withinBudget(lvl.allowOptions, budget.remainingMinutes), n, if (study.active) study.label else null, raised)
 }
 
 fun allowOptionsFor(settings: Settings, level: Int): List<Int> =
@@ -73,12 +77,15 @@ fun checkDecision(
     activityMinutes: Int?,
     settings: Settings,
     now: Long,
+    /** Minutes left of the day's budget; null without one. */
+    remaining: Double? = null,
 ): ErrorCode? {
     if (existingDecision != null) return if (existingDecision == decision.id) null else ErrorCode.ALREADY_DECIDED
     return when (decision) {
         Decision.ENTER -> when {
             now - shownAt < lockSeconds * 1000L - LOCK_TOLERANCE_MS -> ErrorCode.LOCKED
-            allowMinutes == null || allowMinutes !in allowOptionsFor(settings, level) -> ErrorCode.INVALID
+            remaining != null && remaining <= 0 -> ErrorCode.BUDGET_OVER
+            allowMinutes == null || !enterFits(allowMinutes, allowOptionsFor(settings, level), remaining) -> ErrorCode.INVALID
             else -> null
         }
         Decision.ALTERNATIVE ->
@@ -87,9 +94,11 @@ fun checkDecision(
     }
 }
 
-fun checkTagChange(oldTag: String?, newTag: String?, confirmed: Boolean, studyActive: Boolean): ErrorCode? = when {
+/** [budgetOver]: with the day's budget used up nothing may open the day again, here and below. */
+fun checkTagChange(oldTag: String?, newTag: String?, confirmed: Boolean, studyActive: Boolean, budgetOver: Boolean = false): ErrorCode? = when {
     oldTag == newTag -> null
     studyActive -> ErrorCode.STUDY_LOCKED
+    budgetOver && tagChangeWeakens(oldTag, newTag) -> ErrorCode.BUDGET_OVER
     tagChangeWeakens(oldTag, newTag) && !confirmed -> ErrorCode.NEEDS_CONFIRM
     else -> null
 }
@@ -117,7 +126,7 @@ fun checkAppDelay(
 /** One to four allow-window lengths in minutes, each from 1 to `max` (same rule as the agent). */
 private fun validAllowOptions(options: List<Int>, max: Int) = options.size in 1..4 && options.all { it in 1..max }
 
-fun checkFriction(old: Settings, new: Settings, confirmed: Boolean, studyActive: Boolean): ErrorCode? {
+fun checkFriction(old: Settings, new: Settings, confirmed: Boolean, studyActive: Boolean, budgetOver: Boolean = false): ErrorCode? {
     val valid = new.lockSeconds.size == 4 &&
         new.lockSeconds.all { it in 0..300 } &&
         new.budgetMinutes in 0..1440 &&
@@ -127,6 +136,7 @@ fun checkFriction(old: Settings, new: Settings, confirmed: Boolean, studyActive:
     if (!valid) return ErrorCode.INVALID
     if (old == new) return null
     if (studyActive) return ErrorCode.STUDY_LOCKED
+    if (budgetOver && numberChangeWeakens(NumberField.BUDGET_MINUTES, old.budgetMinutes, new.budgetMinutes)) return ErrorCode.BUDGET_OVER
     val weakens = new.lockSeconds.indices.any { numberChangeWeakens(NumberField.LOCK_SECONDS, old.lockSeconds[it], new.lockSeconds[it]) } ||
         numberChangeWeakens(NumberField.BUDGET_MINUTES, old.budgetMinutes, new.budgetMinutes) ||
         (old.tagDelays.keys + new.tagDelays.keys).any {
@@ -164,9 +174,10 @@ fun checkStudyStop(studyActive: Boolean, confirmed: Boolean): ErrorCode? = when 
     else -> null
 }
 
-fun checkProtection(current: Boolean, enabled: Boolean, confirmed: Boolean, studyActive: Boolean): ErrorCode? = when {
+fun checkProtection(current: Boolean, enabled: Boolean, confirmed: Boolean, studyActive: Boolean, budgetOver: Boolean = false): ErrorCode? = when {
     current == enabled || enabled -> null
     studyActive -> ErrorCode.STUDY_LOCKED
+    budgetOver -> ErrorCode.BUDGET_OVER
     !confirmed -> ErrorCode.NEEDS_CONFIRM
     else -> null
 }

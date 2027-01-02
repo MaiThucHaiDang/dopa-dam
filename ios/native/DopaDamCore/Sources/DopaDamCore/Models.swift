@@ -6,6 +6,8 @@ public enum CoreError: Error, Equatable, Sendable {
     case needsConfirm
     /// A study session is running, so this change is locked (even when confirmed).
     case studyLocked
+    /// The day's budget is used up: nothing may open the day again.
+    case budgetOver
     /// A value is out of range or malformed.
     case invalid
     /// "Vào" is still locked by the countdown.
@@ -18,6 +20,7 @@ public enum CoreError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .needsConfirm: return Wording.errorNeedsConfirm
+        case .budgetOver: return Wording.errorBudgetOver
         case .studyLocked: return Wording.errorStudyLocked
         case .invalid: return Wording.errorInvalid
         case .locked: return Wording.errorLocked

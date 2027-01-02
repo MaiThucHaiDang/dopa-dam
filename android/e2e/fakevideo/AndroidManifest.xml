@@ -3,4 +3,6 @@
 <application android:label="FakeTok" android:theme="@android:style/Theme.Material.NoActionBar">
 <activity android:name=".Splash" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"/>
+<activity android:name=".Watch" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"/>
+<activity android:name=".Clip" android:exported="true"/>
 </application></manifest>

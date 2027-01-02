@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dang.dopadam.core.Tag
 
-private val LEVEL_LABELS = listOf("Lần đầu trong giờ", "Lần 2 và 3", "Từ lần 4", "Đang học, hoặc hết ngân sách")
+private val LEVEL_LABELS = listOf("Lần đầu trong giờ", "Lần 2 và 3", "Từ lần 4", "Đang học")
 
 /** "Mức cản trở": how hard the wall is. */
 @Composable
@@ -41,7 +41,7 @@ fun FrictionScreen(vm: MainViewModel, onBack: () -> Unit) {
         Muted("Siết chặt thì có hiệu lực ngay. Nới lỏng thì phải chờ 60 giây và gõ câu xác nhận.")
         SectionCard("Ngân sách mỗi ngày") {
             Stepper("Phút giải trí", budget, 0..600, 15) { budget = it }
-            Muted(if (budget == 0) "Đang tắt: hồ không có vạch, không tính ngày giữ đập." else "Quá số này thì nước tràn đập và tường khóa lâu nhất.")
+            Muted(if (budget == 0) "Đang tắt: hồ không có vạch, không tính ngày giữ đập." else "Dùng hết số này thì không vào được nữa, tới 4 giờ sáng. Lúc đó cũng không tăng thêm được.")
         }
         SectionCard("Nút Vào khóa bao lâu (giây)") {
             LEVEL_LABELS.forEachIndexed { i, label -> Stepper(label, locks[i], 0..300, 5) { locks[i] = it } }

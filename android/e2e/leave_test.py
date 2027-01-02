@@ -1,6 +1,6 @@
 """A film must not go on behind the wall, after Thoát or after the time is over: not below, not floating, not as sound.
 
-Uses a stand-in video app (fakevideo/build.sh) that floats and plays in the background like a paid YouTube does.
+Uses a stand-in video app (build-fakes.sh) that floats and plays in the background like a paid YouTube does.
 Needs a DEBUG build of DopaDam, for the shortened minute.
     python android/e2e/leave_test.py --apk app-debug.apk --video fakevideo.apk
 """
@@ -121,11 +121,38 @@ def sheet_over_it():
     left(f"{PKG}/")
 
 
+def watch():
+    """A video opened from a notification, in an app that runs already: the wall is there before it has loaded."""
+    shell(f"input keyevent KEYCODE_HOME; sleep 2; logcat -c; am start -n {APP}/.Watch")
+    time.sleep(1.8)
+    assert overlay_visible(), "no wall over the video"
+
+
+def left_while_loading():
+    wall(3)
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(3)
+    watch()
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(7)
+    assert "loaded" in video_log(), video_log()
+    left("launcher")
+
+
+def behind_the_wall_and_back():
+    watch()
+    time.sleep(13)
+    assert "loaded" in video_log(), video_log()
+    assert not playing(), "it plays behind the wall"
+    enter()
+    assert video_log().count("watch created") == 1, "another video than the one asked for"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--apk", required=True)
     parser.add_argument("--video", required=True)
-    parser.add_argument("--part", type=int, choices=(1, 2), help="only these three steps, about a minute")
+    parser.add_argument("--part", type=int, choices=(1, 2, 3), help="only these steps, about a minute")
     args = parser.parse_args()
     shell(f"settings put global dopadam_visit_minute_ms {MINUTE_MS}")
     adb("uninstall", APP, check=False)
@@ -141,6 +168,10 @@ def main():
             ("floating over the home screen it is closed when the time is over", floating_at_the_end),
             ("Đóng đập leaves nothing floating", closed_early),
             ("a share sheet over it does not stop the time", sheet_over_it),
+        ],
+        [
+            ("left while it was still loading, a video from a notification never starts", left_while_loading),
+            ("it waits behind the wall, and Vào comes back to that very video", behind_the_wall_and_back),
         ],
     ]
     for number, steps in enumerate(parts, 1):

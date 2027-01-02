@@ -555,6 +555,10 @@ impl Store {
         secs / 60.0
     }
 
+    pub fn budget_status(&self, now: i64) -> crate::core::BudgetStatus {
+        crate::core::budget_status(self.used_minutes(now), self.settings().budget_minutes)
+    }
+
     // ---- Warnings ---------------------------------------------------------------------
 
     pub fn shown_since(&self, since: i64) -> Vec<i64> {
@@ -585,11 +589,14 @@ impl Store {
     pub fn record_warning_in(&self, id: &str, object: &str, tag: &str, now: i64, tz: i64) -> (Event, WarningPlan) {
         if let Some(existing) = self.event(id) {
             let s = self.settings();
-            let over = crate::core::budget_status(self.used_minutes(now), s.budget_minutes).over;
+            let crate::core::BudgetStatus { over, remaining_minutes } = self.budget_status(now);
             let plan = WarningPlan {
                 level: existing.level,
                 lock_seconds: existing.lock_seconds,
-                allow_options: crate::core::allow_options_for(&s, existing.level).to_vec(),
+                allow_options: crate::core::within_budget(
+                    crate::core::allow_options_for(&s, existing.level),
+                    remaining_minutes,
+                ),
                 n: existing.n,
                 study_label: existing.study_label.clone(),
                 risk: replay_risk(
@@ -655,6 +662,7 @@ impl Store {
             allow_minutes,
             activity,
             activity_minutes,
+            remaining: self.budget_status(now).remaining_minutes,
         };
         if let Some(e) = check_decision(&check, &self.settings(), now) {
             return Err(e);
@@ -778,6 +786,16 @@ impl Store {
         self.kv_set("look", &serde_json::to_string(&look).expect("look serialize"));
     }
 
+    /// The day's budget is used up: every running visit is over now. False when none was running.
+    pub fn end_visits_at_budget(&self, now: i64) -> bool {
+        let running = self.allow_windows().iter().any(|w| w.expires_at > now);
+        if !running || !self.budget_status(now).over {
+            return false;
+        }
+        let _ = self.conn.execute("UPDATE allow_windows SET expires_at = ?1 WHERE expires_at > ?1", [now]);
+        true
+    }
+
     pub fn mark_heads_up(&self, object: &str) {
         let _ = self.conn.execute("UPDATE allow_windows SET heads_up_sent = 1 WHERE object = ?1", [object]);
     }
@@ -831,7 +849,7 @@ impl Store {
             (own.map(String::from), tag.map(String::from))
         };
         if own != tag {
-            if let Some(e) = check_tag_change(old.as_deref(), new.as_deref(), confirmed, self.study_status(now).active)
+            if let Some(e) = check_tag_change(old.as_deref(), new.as_deref(), confirmed, self.study_status(now).active, self.budget_status(now).over)
             {
                 return Err(e);
             }
@@ -863,7 +881,7 @@ impl Store {
     pub fn set_settings(&self, new: &Settings, confirmed: bool, now: i64) -> Res<()> {
         let old = self.settings();
         let new = Settings { risk_windows: old.risk_windows.clone(), ..new.clone() };
-        if let Some(e) = check_friction(&old, &new, confirmed, self.study_status(now).active) {
+        if let Some(e) = check_friction(&old, &new, confirmed, self.study_status(now).active, self.budget_status(now).over) {
             return Err(e);
         }
         if old != new {
@@ -899,7 +917,7 @@ impl Store {
     }
 
     pub fn set_protection(&self, enabled: bool, confirmed: bool, now: i64) -> Res<()> {
-        if let Some(e) = check_protection(self.protection_enabled(), enabled, confirmed, self.study_status(now).active)
+        if let Some(e) = check_protection(self.protection_enabled(), enabled, confirmed, self.study_status(now).active, self.budget_status(now).over)
         {
             return Err(e);
         }
@@ -928,6 +946,9 @@ impl Store {
     pub fn clear_log(&self, confirmed: bool, now: i64) -> Res<()> {
         if self.study_status(now).active {
             return Err(ErrorCode::StudyLocked);
+        }
+        if self.budget_status(now).over {
+            return Err(ErrorCode::BudgetOver);
         }
         if !confirmed {
             return Err(ErrorCode::NeedsConfirm);
@@ -1232,7 +1253,7 @@ mod tests {
     }
 
     #[test]
-    fn clearing_the_log_keeps_a_long_streak_and_a_day_over_the_budget() {
+    fn clearing_the_log_keeps_a_long_streak_and_waits_for_the_next_day_once_the_budget_is_used_up() {
         let s = store();
         let streak = |now: i64| crate::dam::dam_state(&s, now).streak;
         let start = day_key(NOW - 39 * DAY_MS, local_tz_offset(NOW));
@@ -1243,9 +1264,20 @@ mod tests {
         assert_eq!(streak(NOW), 40);
         s.add_usage("game", 60.0 * 60.0 * 5.0, NOW);
         assert_eq!(streak(NOW), 0);
-        assert_eq!(s.clear_log(true, NOW), Ok(()));
+        assert_eq!(s.clear_log(true, NOW), Err(ErrorCode::BudgetOver));
         assert_eq!(streak(NOW), 0);
-        assert_eq!(streak(NOW + DAY_MS), 1);
+        assert_eq!(s.clear_log(true, NOW + DAY_MS), Ok(()));
+    }
+
+    #[test]
+    fn running_visits_end_when_the_budget_is_used_up() {
+        let s = store();
+        s.set_allow_window("steam.exe", NOW + 10 * MIN);
+        assert!(!s.end_visits_at_budget(NOW));
+        s.add_usage("game", 90.0 * 60.0, NOW);
+        assert!(s.end_visits_at_budget(NOW));
+        assert_eq!(s.allow_windows()[0].expires_at, NOW);
+        assert!(!s.end_visits_at_budget(NOW), "once");
     }
 
     #[test]

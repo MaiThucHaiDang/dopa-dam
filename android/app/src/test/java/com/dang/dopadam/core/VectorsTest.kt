@@ -61,6 +61,18 @@ class VectorsTest {
     }
 
     @Test
+    fun withinBudget() {
+        for (c in load("within-budget.json").getJSONArray("cases").objects()) {
+            fun ints(key: String) = c.getJSONArray(key).let { a -> List(a.length()) { a.getInt(it) } }
+            val remaining = if (c.isNull("remaining")) null else c.getDouble("remaining")
+            val name = c.getString("name")
+            assertEquals(name, ints("offered"), withinBudget(ints("options"), remaining))
+            for (m in ints("fits")) assertEquals("$name: $m", true, enterFits(m, ints("options"), remaining))
+            for (m in ints("refused")) assertEquals("$name: $m", false, enterFits(m, ints("options"), remaining))
+        }
+    }
+
+    @Test
     fun delay() {
         for (c in load("delay.json").getJSONArray("cases").objects()) {
             val delays = c.getJSONObject("tagDelays").let { o -> o.keys().asSequence().associateWith { o.getInt(it) } }

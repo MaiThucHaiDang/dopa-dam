@@ -186,7 +186,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         val event = db.events().get(eventId) ?: return@withLock ErrorCode.UNKNOWN_EVENT
         val error = checkDecision(
             decision, event.decision, event.shownAt, event.lockSeconds, event.level,
-            allowMinutes, activity, activityMinutes, settings(), now,
+            allowMinutes, activity, activityMinutes, settings(), now, budgetView(now).remainingMinutes,
         )
         if (error != null || event.decision != null) return@withLock error
         db.events().upsert(
@@ -324,7 +324,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
     private suspend fun setTag(kind: String, pattern: String, tag: Tag?, confirmed: Boolean, now: Long): ErrorCode? =
         mutex.withLock {
             val existing = rule(kind, pattern)
-            val error = checkTagChange(existing?.tag, tag?.id, confirmed, studyStatus(now).active)
+            val error = checkTagChange(existing?.tag, tag?.id, confirmed, studyStatus(now).active, budgetView(now).over)
             if (error != null || existing?.tag == tag?.id) return@withLock error
             val id = ruleId(kind, pattern)
             val rule = if (tag == null) {
@@ -348,7 +348,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         val old = settings()
         // The risk windows have their own checked path ([setRiskWindows]); a stale copy must not overwrite them.
         val new = input.copy(riskWindows = old.riskWindows)
-        val error = checkFriction(old, new, confirmed, studyStatus(now).active)
+        val error = checkFriction(old, new, confirmed, studyStatus(now).active, budgetView(now).over)
         if (error != null || old == new) return@withLock error
         db.settings().upsert(SettingsEntity(json = SettingsCodec.encode(new), updatedAt = now, dirty = true))
         null
@@ -378,7 +378,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         riskHeatmap(db.events().since(now - days * DAY_MS).map { RiskEvent(it.shownAt, it.decision) }, now, localTzOffsetMinutes(now), days)
 
     suspend fun setProtection(enabled: Boolean, confirmed: Boolean, now: Long): ErrorCode? {
-        val error = checkProtection(prefs.protectionEnabled, enabled, confirmed, studyStatus(now).active)
+        val error = checkProtection(prefs.protectionEnabled, enabled, confirmed, studyStatus(now).active, budgetView(now).over)
         if (error == null) prefs.protectionEnabled = enabled
         return error
     }
@@ -445,6 +445,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
      */
     suspend fun clearLog(confirmed: Boolean, now: Long): ErrorCode? {
         if (studyStatus(now).active) return ErrorCode.STUDY_LOCKED
+        if (budgetView(now).over) return ErrorCode.BUDGET_OVER
         if (!confirmed) return ErrorCode.NEEDS_CONFIRM
         // The days in a row stay what they are; the days wiped do not become clean ones.
         val dam = damState(now)

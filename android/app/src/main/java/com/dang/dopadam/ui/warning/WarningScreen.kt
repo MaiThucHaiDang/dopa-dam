@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.dang.dopadam.logic.NO_ENTRY
 import com.dang.dopadam.logic.warningLine
 import com.dang.dopadam.ui.dam.Mood
 import com.dang.dopadam.ui.dam.Opening
@@ -87,6 +88,8 @@ data class WarningUiState(
     val seed: Int = 0,
     /** "Làm việc khác" still earns something today (it is capped). */
     val alternativePays: Boolean = true,
+    /** The day's budget is used up: there is no Vào until the day changes. */
+    val budgetOver: Boolean = false,
 )
 
 interface WarningActions {
@@ -128,8 +131,8 @@ private fun SlabColumn(modifier: Modifier = Modifier, content: @Composable Colum
 fun WarningScreen(state: WarningUiState?, actions: WarningActions, opening: Opening? = null) {
     var step by remember { mutableStateOf(Step.CHOICE) }
     var remaining by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(state?.lockSeconds) {
-        remaining = state?.lockSeconds ?: return@LaunchedEffect
+    LaunchedEffect(state?.lockSeconds, state?.budgetOver) {
+        remaining = (state ?: return@LaunchedEffect).let { if (it.budgetOver) 0 else it.lockSeconds }
         while (remaining > 0) {
             delay(1000)
             remaining--
@@ -202,7 +205,7 @@ private fun Plaque(state: WarningUiState?, step: Step, remaining: Int, actions: 
                         style = MaterialTheme.typography.displaySmall,
                     )
                     Text(
-                        warningLine(state.countThisHour, state.studyLabel != null, state.budgetMinutes > 0 && state.usedMinutes >= state.budgetMinutes, state.seed),
+                        warningLine(state.countThisHour, state.studyLabel != null, state.budgetOver, state.seed),
                         color = Enamel.Muted,
                         style = MaterialTheme.typography.bodyLarge,
                     )
@@ -214,6 +217,7 @@ private fun Plaque(state: WarningUiState?, step: Step, remaining: Int, actions: 
                         )
                     }
                     if (state.riskRaised) Text(RISK_RAISED_LINE, color = Enamel.Silt, style = MaterialTheme.typography.bodySmall)
+                    if (state.budgetOver) Text(NO_ENTRY, color = Enamel.Silt, style = MaterialTheme.typography.bodyLarge)
                     if (remaining > 0) Breath()
                 }
                 Step.GATE -> {
@@ -305,6 +309,7 @@ private fun Buttons(state: WarningUiState?, step: Step, remaining: Int, actions:
             } else {
                 Block("Quay lại", Modifier.weight(1.35f)) { go(Step.CHOICE) }
             }
+            if (state?.budgetOver == true) return@Row
             // The gate fills while the wait runs. Keyboard focus can never reach it: only a touch opens it.
             val wait = state?.lockSeconds ?: 0
             Block(

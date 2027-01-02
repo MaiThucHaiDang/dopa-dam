@@ -30,6 +30,8 @@ pub struct Visit {
     pub name: String,
     pub ends_at: i64,
     pub total_ms: i64,
+    /// Ended before its time because the day's budget ran out.
+    pub cut: bool,
     announced: Vec<i64>,
     banner: Option<(i64, i64)>,
 }
@@ -83,7 +85,16 @@ impl Visit {
     pub fn new(object: &str, name: &str, ends_at: i64, total_ms: i64, now: i64) -> Visit {
         let left = ends_at - now;
         let announced = milestones(total_ms).filter(|m| left < m * MINUTE_MS - LATE_MS).collect();
-        Visit { object: object.into(), name: name.into(), ends_at, total_ms, announced, banner: None }
+        Visit { object: object.into(), name: name.into(), ends_at, total_ms, cut: false, announced, banner: None }
+    }
+
+    /// The day's budget is used up: over now, and only as long as it really was.
+    pub fn cut_short(&mut self, now: i64) {
+        if self.ends_at > now {
+            self.total_ms = (self.total_ms - (self.ends_at - now)).max(0);
+            self.ends_at = now;
+            self.cut = true;
+        }
     }
 
     pub fn minutes(&self) -> i64 {

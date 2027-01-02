@@ -354,7 +354,7 @@ try {
     await ctx.close();
   });
 
-  await test("over the daily budget (minutes granted) the warning is level 3", async () => {
+  await test("with the daily budget granted there is no Vào any more", async () => {
     const ctx = await newContext();
     const p = await openWith(ctx, { settings: { lockSeconds: [5, 10, 20, 30], budgetMinutes: 30, allowOptionsNormal: [5, 15, 30], allowOptionsRestricted: [5, 10] } }, "");
     await p.goto(warnUrl("Zalo"));
@@ -364,8 +364,10 @@ try {
     await p.locator("a.big-link").waitFor();
     await p.goto(warnUrl("Zalo"));
     await p.locator("h1.question").waitFor();
-    assert.equal(await metaLine(p), "Lần thứ 2 trong 60 phút qua, nút Vào khóa 30 giây");
+    assert.equal(await metaLine(p), "Lần thứ 2 trong 60 phút qua");
     assert.match(await p.locator(".footer").textContent(), /Hôm nay: 30 \/ 30 phút giải trí/);
+    assert.equal(await p.locator("button.enter").count(), 0);
+    assert.match(await p.locator(".enter-area").textContent(), /mở lại lúc 4 giờ sáng/);
     await ctx.close();
   });
 
@@ -584,11 +586,14 @@ try {
     const p = await openWith(ctx, { settings: { lockSeconds: [0, 0, 0, 0], budgetMinutes: 5 } });
     const day = 86_400_000;
     await p.evaluate((d) => localStorage.setItem("dopadam-ios:energy", JSON.stringify({ first: new Date(Date.now() - 5 * d).toISOString().slice(0, 10), days: {}, over: [] })), day);
+    // More than the budget can only come from a day on which the budget was lowered.
+    const state = await readState(p);
+    state.usage[new Date(Date.now() - new Date().getTimezoneOffset() * 60_000 - 4 * 3_600_000).toISOString().slice(0, 10)] = { entertainment: 15 * 60 };
+    await writeState(p, state);
     await p.goto(warnUrl("TikTok"));
-    await waitUnlocked(p);
-    await enterButton(p).tap();
-    await p.locator(".allow-buttons button").last().tap();
-    await p.locator("#enter-link").waitFor();
+    await p.locator(".exit").waitFor();
+    await p.locator(".exit").tap();
+    await p.locator("#home-link").waitFor();
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("dopadam-ios:energy")).over.length), 1);
     await ctx.close();
   });

@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dang.dopadam.logic.timeUpLine
+import com.dang.dopadam.service.GuardService
+import com.dang.dopadam.service.InstalledApps
 import com.dang.dopadam.ui.dam.Flying
 import com.dang.dopadam.ui.dam.Mood
 import com.dang.dopadam.ui.dam.drawBeaver
@@ -66,11 +68,14 @@ fun TimeUpScreen(info: TimeUp, vm: MainViewModel, onDone: () -> Unit) {
     val seconds by rememberSeconds(motion)
     val stones = remember { flyingStones(8) }
     val path = remember { Path() }
-    fun home() {
+    /** To the app used before the visit, or the home screen. */
+    fun leave() {
         onDone()
-        context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val before = GuardService.afterTimeUp?.let { InstalledApps.reopen(context, it) }
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (before == null || runCatching { context.startActivity(before) }.isFailure) context.startActivity(home)
     }
-    BackHandler { home() }
+    BackHandler { leave() }
     Column(Modifier.fillMaxSize().background(Tokens.Bg)) {
         Canvas(Modifier.fillMaxWidth().weight(1f)) { rebuilding(if (motion) seconds else 99f, stones, path) }
         Column(
@@ -84,7 +89,7 @@ fun TimeUpScreen(info: TimeUp, vm: MainViewModel, onDone: () -> Unit) {
                 Muted("Hôm nay ${dam.usedMinutes.toInt()} trong ${dam.budgetMinutes} phút")
             }
             Box(Modifier.height(4.dp))
-            BigButton("Lên bờ") { home() }
+            BigButton("Lên bờ") { leave() }
             TextButton(onClick = {
                 vm.startStudy(25, null)
                 onDone()

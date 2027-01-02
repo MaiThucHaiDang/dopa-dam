@@ -4,6 +4,7 @@ import { resumeVisibleMs } from "../../extension/src/core/countdown";
 import { ACTIVITIES, type WarningEvent } from "../../extension/src/background/state";
 import type { Result } from "../../extension/src/background/logic";
 import { ERROR_TEXT } from "../../extension/src/shared/messages";
+import { NO_ENTRY } from "../../extension/src/shared/lines";
 import { RISK_LINE } from "../../extension/src/shared/riskText";
 import { el, formatClock, formatMinutes, minutesUntil } from "../../extension/src/pages/dom";
 import { waterLevel } from "../../extension/src/ui/dam/energy";
@@ -216,7 +217,7 @@ export function mountWarning(
       text: "Thoát",
       onclick: (() => void decide(() => store.update((d) => decideExit(d, eventId, Date.now())), "exit")) as EventListener,
     });
-    const risk = view.risk ? el("p", { class: "muted", text: RISK_LINE }) : null;
+    const risk = view.risk && !view.budget.over ? el("p", { class: "muted", text: RISK_LINE }) : null;
     const budget = view.budget;
     const study = view.study.active && view.study.endsAt !== null ? view.study : null;
 
@@ -230,7 +231,7 @@ export function mountWarning(
     breathe();
     setScreen(
       [
-        el("p", { class: "meta", text: `Lần thứ ${view.countThisHour} trong 60 phút qua, nút Vào khóa ${view.lockSeconds} giây` }),
+        el("p", { class: "meta", text: `Lần thứ ${view.countThisHour} trong 60 phút qua` + (budget.over ? "" : `, nút Vào khóa ${view.lockSeconds} giây`) }),
         el("section", {}, [
           el("h1", { class: "question" }, ["Bạn mở ", el("span", { class: "app-name", text: app }), " để làm gì?"]),
           el("p", { class: "muted subtitle", text: "Dành vài giây trả lời câu hỏi này trong đầu." }),
@@ -239,7 +240,7 @@ export function mountWarning(
             exitButton,
             el("button", { class: "btn-link", text: "Làm việc khác thay vì vào", onclick: (() => renderAlternative(event)) as EventListener }),
           ]),
-          el("div", { class: "enter-area" }, [enterButton, cue, allowOptions]),
+          el("div", { class: "enter-area" }, budget.over ? [el("p", { class: "muted", text: NO_ENTRY }), cue] : [enterButton, cue, allowOptions]),
         ]),
       ],
       el("footer", { class: "footer" }, [

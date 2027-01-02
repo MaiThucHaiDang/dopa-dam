@@ -164,7 +164,7 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
         SectionCard("App hoạt động thế nào") {
             Muted(
                 "Mở app gắn tag Giải trí hoặc Game thì hiện câu hỏi \"Bạn mở … để làm gì?\". Thoát luôn bấm được ngay (nút quay lại cũng là Thoát). " +
-                    "Nút Vào khóa vài giây: 5 giây lần đầu trong giờ, 10 giây lần thứ 2–3, 20 giây từ lần thứ 4, và 30 giây khi đang học hoặc đã dùng hết ngân sách giải trí trong ngày.",
+                    "Nút Vào khóa vài giây: 5 giây lần đầu trong giờ, 10 giây lần thứ 2–3, 20 giây từ lần thứ 4, và 30 giây khi đang học. Dùng hết ngân sách giải trí thì không vào được nữa, tới 4 giờ sáng.",
             )
             Muted("Chọn Vào thì được dùng app trong 5, 15 hoặc 30 phút (đang học: 5 hoặc 10). Còn 10, 5 và 1 phút có con đập nhỏ thả xuống nhắc, 10 giây cuối đập nứt dần, hết giờ thì vỡ và đưa bạn ra.")
             Muted("Game có độ trễ: cảnh báo chỉ hiện sau khi game đã mở đủ số giây cài đặt, để không bị màn hình tải của game che mất.")

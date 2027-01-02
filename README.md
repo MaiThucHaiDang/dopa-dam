@@ -1,6 +1,6 @@
 # DopaDam
 
-DopaDam chen một khoảng dừng ngắn giữa cú bấm vô thức và nội dung giải trí, trên điện thoại Android, máy tính Windows hoặc Linux (GNOME) và trình duyệt Edge hay Chrome, rồi siết khoảng dừng đó chặt hơn trong giờ học. Ứng dụng cảnh báo chứ không cấm: nút Thoát luôn bấm được ngay, nút Vào chỉ mở sau vài giây đếm ngược.
+DopaDam chen một khoảng dừng ngắn giữa cú bấm vô thức và nội dung giải trí, trên điện thoại Android, máy tính Windows hoặc Linux (GNOME) và trình duyệt Edge hay Chrome, rồi siết khoảng dừng đó chặt hơn trong giờ học. Nút Thoát luôn bấm được ngay, nút Vào chỉ mở sau vài giây đếm ngược. Khi đã dùng hết số phút giải trí bạn đặt cho mỗi ngày thì không còn nút Vào, tới 4 giờ sáng.
 
 - Đặc tả: [DopaDam-dac-ta.md](DopaDam-dac-ta.md)
 - Thiết kế kỹ thuật: [docs/thiet-ke-ky-thuat.md](docs/thiet-ke-ky-thuat.md)
@@ -103,7 +103,7 @@ npm install
 npx tauri build          # build giao diện + Rust bản release + gói .deb và AppImage
 ```
 
-Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_2.2.1_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
+Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_2.3.0_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
 
 **Tiện ích GNOME Shell.** Trên GNOME dùng Wayland, agent không tự biết cửa sổ nào ở phía trước, không thu nhỏ được cửa sổ khác và không đặt cảnh báo lên trên được; tiện ích làm ba việc này qua socket `$XDG_RUNTIME_DIR/dopadam-agent.sock`. Trên phiên X11 agent tự theo dõi cửa sổ, không cần tiện ích.
 

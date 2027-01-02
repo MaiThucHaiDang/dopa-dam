@@ -3,7 +3,7 @@
 import { ERROR_TEXT, sendRequest, type DecideResponse, type SimpleResponse, type WarningInit } from "../shared/messages";
 import type { Decision } from "../background/state";
 import { resumeVisibleMs } from "../core/countdown";
-import { seedOf, warningLine } from "../shared/lines";
+import { NO_ENTRY, seedOf, warningLine } from "../shared/lines";
 import { RISK_LINE } from "../shared/riskText";
 import { drawBeaver } from "../ui/dam/beaver";
 import { reducedMotion, surface } from "../ui/dam/canvas";
@@ -342,16 +342,20 @@ async function main(): Promise<void> {
   sections.choice.dataset.ready = "true";
   document.title = `DopaDam · ${init.host}`;
   byId("host").textContent = init.host;
-  byId("meta").textContent = `Lần thứ ${init.countThisHour} trong 60 phút qua, nút Vào khóa ${init.lockSeconds} giây`;
+  const closed = init.budget.over;
+  byId("meta").textContent = `Lần thứ ${init.countThisHour} trong 60 phút qua` + (closed ? "" : `, nút Vào khóa ${init.lockSeconds} giây`);
+  byId("no-entry").textContent = NO_ENTRY;
+  show(byId("no-entry"), closed);
+  show(enterButton, !closed);
   byId("guard-line").textContent = warningLine(
     init.countThisHour,
     init.study.active,
-    init.budget.budgetMinutes > 0 && init.budget.usedMinutes > init.budget.budgetMinutes,
+    closed,
     seedOf(eventId),
   );
   const riskNote = byId("risk-note");
   riskNote.textContent = RISK_LINE;
-  show(riskNote, init.risk === true);
+  show(riskNote, init.risk === true && !closed);
   renderFooter(init);
   renderAllowOptions(init.allowOptions);
   renderAlternative(init.activities);
@@ -359,7 +363,7 @@ async function main(): Promise<void> {
     startTimer(init.activityEndsAt, init.activity);
   } else if (init.decision === "exit") {
     showMessage("Đã thoát", "Có thể đóng tab này.", true);
-  } else {
+  } else if (!closed) {
     startCountdown(init.lockSeconds, init.elapsedMs);
   }
 }

@@ -104,12 +104,12 @@
       <div class="view" data-view="friction">
       <section class="card">
         <h2>Mức cản trở</h2>
-        <p class="muted">Số giây khóa nút Vào ở mỗi cấp và ngân sách giải trí mỗi ngày. Tăng thì áp dụng ngay, giảm thì cần xác nhận.</p>
+        <p class="muted">Số giây khóa nút Vào ở mỗi cấp và ngân sách giải trí mỗi ngày. Hết ngân sách thì không vào được nữa, tới 4 giờ sáng. Tăng thì áp dụng ngay, giảm thì cần xác nhận.</p>
         <form id="friction" class="grid-form">
           <label>Cấp 0, lần đầu trong giờ <input type="number" min="0" max="300" data-level="0" /></label>
           <label>Cấp 1, lần 2–3 <input type="number" min="0" max="300" data-level="1" /></label>
           <label>Cấp 2, từ lần 4 <input type="number" min="0" max="300" data-level="2" /></label>
-          <label>Cấp 3, đang học hoặc vượt ngân sách <input type="number" min="0" max="300" data-level="3" /></label>
+          <label>Cấp 3, đang học <input type="number" min="0" max="300" data-level="3" /></label>
           <label>Ngân sách mỗi ngày (phút, 0 = tắt) <input id="budget-input" type="number" min="0" max="1440" /></label>
           <div><button class="btn-primary" type="submit">Lưu</button></div>
         </form>

@@ -279,6 +279,24 @@ Sau khi phát hành 2.1.1, lần đầu đăng nhập Google trên máy Ubuntu t
 - [x] Linux: trình duyệt cài bằng snap không mở được `dopadam://` ("No Apps Available") vì danh mục ứng dụng chưa được dựng lại sau khi agent ghi file đăng ký. Agent nay tự chạy `update-desktop-database` mỗi lần khởi động. Có từ bản 2.1.2.
 - [x] Trình duyệt: cuộc gọi Messenger mở ở `facebook.com/groupcall/` nên bị chặn như Facebook. Trang cuộc gọi nay luôn mở thẳng. Có từ bản 2.1.2; đã thử bằng trang giả, chưa thử trong một cuộc gọi thật.
 
+## Bản 2.3.0: hết ngân sách là hết, Thoát là quay lại
+
+- [x] Quy tắc ngân sách chung cho bốn ngôn ngữ (`shared/test-vectors/within-budget.json`), kèm unit test cho các thay đổi bị từ chối khi hết ngân sách.
+- [x] Trình duyệt (`extension/test/e2e/run.mjs`): 10 bước `back:` (link thường, link bằng script, link rút gọn, chuyển trang không tải lại, tab mới, cửa sổ bật lên, Đóng đập, hết giờ, đang ở trang khác trong lượt vào) và 3 bước `budget:`.
+- [x] Android trên máy ảo Android 14: `back_test.py` (8 bước, có Chrome), `budget_test.py` (2 bước), `leave_test.py --part 3` (video mở từ thông báo, Thoát lúc còn đang tải; Vào quay lại đúng video).
+- [x] Android: cửa sổ nổi lúc hết giờ trước đây lọt khoảng 3 trên 7 lần, vì trang tìm kiếm cạnh màn hình chính xóa mất dấu. Sau khi sửa: 13 trên 13 lần đạt.
+- [x] Linux: `core_flow.py` 32 bước, `visit_flow.py` 25 bước (thêm phần hết ngân sách).
+
+Đã biết, chưa làm:
+
+- [ ] Android 14 trở lên không cho tắt hẳn ứng dụng khác: app bị rời đi và không phát được nữa, nhưng còn trong danh sách đa nhiệm. Từ Android 13 trở xuống DopaDam có tắt app sau khi Thoát, chưa chạy thử trên máy thật nào.
+- [ ] Đang mở nhạc rồi mở app video: nếu video kịp giành tiếng trước khi tường rơi thì có thể phát lại sau khi Thoát.
+- [ ] Android, trang web đã được Vào rồi mới hết giờ: trình duyệt mở trang trống chứ không lùi về trang trước.
+- [ ] Android đếm ngân sách 20 giây một lần khi đang xem, trình duyệt và máy tính mỗi phút một lần, nên có thể quá vài chục giây.
+- [ ] iPhone: không biết được app trước đó.
+
+Cần kiểm tra trên thiết bị thật: YouTube Premium mở từ thông báo, Messenger mở link sang Facebook và YouTube.
+
 ## Bản 2.2.1: rời hẳn ứng dụng, không chỉ che
 
 Người dùng báo trên điện thoại thật: TikTok không bị dừng khi hết giờ, YouTube Premium nhảy ra cửa sổ nổi sau khi Thoát, video vẫn chạy dưới tường.

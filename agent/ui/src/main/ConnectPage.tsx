@@ -117,7 +117,7 @@ export function ConnectPage({ onBack }: { onBack: () => void }) {
         <p className="muted">
           Khi một chương trình hoặc trang web gắn tag Giải trí hay Game lên phía trước, DopaDam hiện câu hỏi "Bạn mở … để làm
           gì?". Thoát luôn bấm được ngay, Enter và Esc cũng là Thoát. Nút Vào khóa vài giây và chỉ bấm được bằng chuột: 5 giây
-          lần đầu trong giờ, 10 giây lần 2–3, 20 giây từ lần thứ 4, 30 giây khi đang học hoặc đã dùng hết ngân sách giải trí.
+          lần đầu trong giờ, 10 giây lần 2–3, 20 giây từ lần thứ 4, 30 giây khi đang học. Dùng hết ngân sách giải trí thì không vào được nữa, tới 4 giờ sáng.
         </p>
         <p className="muted">
           Chọn Vào thì được dùng trong 5, 15 hoặc 30 phút (đang học: 5 hoặc 10). Một đồng hồ nhỏ đếm ở góc
@@ -188,7 +188,7 @@ function LinuxInstall() {
         <h2>Cài DopaDam trên Linux</h2>
         <ol className="steps">
           <li>
-            Cài file <code>.deb</code>: <code>sudo apt install ./DopaDam_2.2.1_amd64.deb</code>. Đây là lệnh duy nhất cần
+            Cài file <code>.deb</code>: <code>sudo apt install ./DopaDam_2.3.0_amd64.deb</code>. Đây là lệnh duy nhất cần
             gõ trong terminal.
           </li>
           <li>Mở DopaDam từ menu ứng dụng. Biểu tượng DopaDam hiện ở khay hệ thống.</li>

@@ -25,6 +25,7 @@ Mỗi nền tảng hiện thực các hàm dưới đây bằng ngôn ngữ củ
 | `computeLevel(n, inStudy, overBudget, settings)` | `inStudy` hoặc `overBudget` → cấp 3; ngược lại `n = 0` → 0, `n = 1–2` → 1, `n ≥ 3` → 2. Trả về cấp, số giây khóa (`settings.lockSeconds[cấp]`) và các mức khoảng được phép (cấp 3 dùng `allowOptionsRestricted`, còn lại `allowOptionsNormal`) | `level.json` |
 | `dayKey(t, tzOffsetMinutes)` | Ngày địa phương của `t - 4 giờ`, dạng `YYYY-MM-DD` (ngày bắt đầu lúc 4 giờ sáng) | `day-key.json` |
 | `budgetStatus(usedMinutes, budgetMinutes)` | `budgetMinutes ≤ 0` nghĩa là tắt ngân sách: không bao giờ vượt, `remaining = null`. Ngược lại `over = used ≥ budget`, `remaining = max(0, budget - used)` | `budget.json` |
+| `withinBudget(options, remaining)`, `enterFits(minutes, options, remaining)` | Các mức số phút nút Vào đưa ra: không mức nào dài hơn phần ngân sách còn lại (làm tròn lên); mức ngắn nhất vẫn quá dài thì còn đúng một mức bằng phần còn lại; hết ngân sách thì không còn mức nào (không có nút Vào). `enterFits` kiểm tra lúc bấm, cho lệch một phút | `within-budget.json` |
 | `effectiveDelay(appDelay, tag, tagDelays)` | `appDelay` (nếu có) ghi đè, nếu không thì `tagDelays[tag]`, nếu không có thì 0; kẹp trong 0–120 giây | `delay.json` |
 | `resolveStudy(now, tzOffsetMinutes, manual, rules, external)` | Xem mục 2.1 | `study.json` |
 | `activeRuleOccurrences(rules, now, tzOffsetMinutes)`, `classifyStudyRuleChange(old, new, now, tzOffsetMinutes)` | Xem mục 2.1 và 2.3 | `study-change.json` |
@@ -61,6 +62,7 @@ Mỗi nền tảng hiện thực các hàm dưới đây bằng ngôn ngữ củ
 - Khung giờ học (`classifyStudyRuleChange`): thêm khung mới, thêm ngày, bắt đầu sớm hơn, kết thúc muộn hơn, đổi nhãn, bỏ ngoại lệ, hoặc thêm ngoại lệ cho ngày mai trở đi là `"ok"`. Xóa khung, bớt ngày, bắt đầu muộn hơn, kết thúc sớm hơn, hoặc thêm ngoại lệ cho hôm nay hay cho ngày của phiên đang diễn ra là `"weaken"`. So sánh khung tính theo phút kể từ nửa đêm của ngày bắt đầu (khung qua nửa đêm cộng thêm 24 giờ vào giờ kết thúc).
 - Luôn cần xác nhận: tắt bảo vệ, thêm link được phép, kết thúc Chế độ Học trước giờ, xóa nhật ký.
 - Trong giờ học: đổi tag, mức cản trở, ngân sách, độ trễ, tắt bảo vệ, xóa nhật ký (vì xóa nhật ký đưa số lần mở và ngân sách đã dùng về 0) và mọi thay đổi `"weaken"` của khung giờ đều bị khóa (`study-locked`), kể cả khi đã xác nhận. Vẫn làm được: thêm link được phép (có xác nhận), thay đổi làm mạnh bảo vệ, và "Kết thúc sớm" (có xác nhận).
+- Đã hết ngân sách ngày: tăng hoặc tắt ngân sách, tắt bảo vệ, gỡ tag bị chặn, xóa nhật ký, và trên máy tính cả thoát DopaDam, đều bị từ chối (`budget-over`) kể cả khi đã xác nhận. Vẫn làm được: thêm link được phép, mọi thay đổi làm mạnh bảo vệ.
 - Bước xác nhận: chờ 60 giây rồi gõ đúng câu `tôi chọn giảm bảo vệ`.
 - Tùy chọn số phút cho vào (`allowOptions`, `allowOptionsRestricted`): mỗi danh sách có 1 đến 4 giá trị, thường là 1 đến 120 phút, lúc bị hạn chế là 1 đến 10 phút; tăng giá trị lớn nhất của một danh sách là `"weaken"`. Agent và Android cùng kiểm tra ở phía sau, không chỉ ở giao diện.
 - Nhãn buổi học dài tối đa 60 ký tự, đếm theo điểm mã Unicode trên cả ba nền tảng để không cắt đôi một emoji.

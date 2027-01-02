@@ -85,7 +85,7 @@ extension AppState {
         let activityEnds: Int64? = (e.decision == .alternative && e.decidedAt != nil && e.activityMinutes != nil)
             ? e.decidedAt! + Int64(e.activityMinutes!) * Ms.minute : nil
         return WarningContext(
-            eventId: e.id, app: e.app, level: e.level, lockSeconds: e.lockSeconds, allowOptions: allowOptions(forLevel: e.level),
+            eventId: e.id, app: e.app, level: e.level, lockSeconds: e.lockSeconds, allowOptions: withinBudget(allowOptions(forLevel: e.level), remaining: budget.remainingMinutes),
             n: e.n, countThisHour: e.n + 1, shownAt: e.shownAt, enterUnlocksAt: e.shownAt + Int64(e.lockSeconds) * 1000,
             risk: e.risk, studyActive: study.active, studyLabel: study.active ? study.label : nil,
             studyEndsAt: study.active ? study.endsAt : nil, budget: budget, activities: activityNames,
@@ -93,8 +93,8 @@ extension AppState {
             decision: e.decision, decidedAt: e.decidedAt, allowMinutes: e.allowMinutes, activity: e.activity,
             activityMinutes: e.activityMinutes, activityEndsAt: activityEnds,
             headline: Wording.headline(app: e.app),
-            metaLine: Wording.metaLine(countThisHour: e.n + 1, lockSeconds: e.lockSeconds),
-            riskLine: e.risk ? Wording.riskLine : nil, budgetLine: budget.line,
+            metaLine: Wording.metaLine(countThisHour: e.n + 1, lockSeconds: e.lockSeconds, budgetOver: budget.over),
+            riskLine: e.risk && !budget.over ? Wording.riskLine : nil, budgetLine: budget.line,
             studyLine: study.active && study.endsAt != nil
                 ? Wording.studyLine(label: study.label ?? "", minutesLeft: minutesUntil(study.endsAt!, now: now)) : nil)
     }
@@ -120,7 +120,9 @@ extension AppState {
             break
         case .enter(let minutes):
             if now - event.shownAt < Int64(event.lockSeconds) * 1000 - lockToleranceMs { return .failure(.locked) }
-            guard allowOptions(forLevel: event.level).contains(minutes) else { return .failure(.invalid) }
+            let budget = budgetView(now: now, tz: tz)
+            if budget.over { return .failure(.budgetOver) }
+            guard enterFits(minutes, options: allowOptions(forLevel: event.level), remaining: budget.remainingMinutes) else { return .failure(.invalid) }
             allowWindows.removeAll { AppName.key($0.app) == AppName.key(event.app) }
             allowWindows.append(AllowWindow(app: event.app, expiresAt: now + Int64(minutes) * Ms.minute))
             grantedMinutes[dayKey(now, tzOffsetMinutes: tz), default: 0] += minutes
@@ -248,6 +250,8 @@ extension AppState {
         guard new.isValid else { return .failure(.invalid) }
         if new == settings { return .success(()) }
         if studyIsLocked(now: now, tz: tz) { return .failure(.studyLocked) }
+        let more = classifyNumberChange(field: .budgetMinutes, old: settings.budgetMinutes, new: new.budgetMinutes) == .weaken
+        if more && budgetView(now: now, tz: tz).over { return .failure(.budgetOver) }
         if settingsChange(to: new) == .weaken && !confirmed { return .failure(.needsConfirm) }
         settings = new
         return .success(())
@@ -301,6 +305,7 @@ extension AppState {
     /// during study even when confirmed, and needs the confirmation.
     public mutating func clearLog(confirmed: Bool, now: Int64, tz: Int) -> Result<Void, CoreError> {
         if studyIsLocked(now: now, tz: tz) { return .failure(.studyLocked) }
+        if budgetView(now: now, tz: tz).over { return .failure(.budgetOver) }
         if !confirmed { return .failure(.needsConfirm) }
         // The days in a row stay what they are; the days wiped here do not become clean ones.
         let summary = damSummary(now: now, tz: tz)

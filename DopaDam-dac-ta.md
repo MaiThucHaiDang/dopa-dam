@@ -115,13 +115,15 @@ Cấp cản trở được tính từ ba đầu vào: số lần đã bị chặ
 | 0 | Ngoài giờ học, *n* = 0 | 5 giây | Bấm được ngay | Mức khởi đầu |
 | 1 | Ngoài giờ học, *n* = 1–2 | 10 giây | Bấm được ngay | Bắt đầu mở lặp lại |
 | 2 | Ngoài giờ học, *n* ≥ 3 | 20 giây | Bấm được ngay | Đang mở theo phản xạ |
-| 3 | Đang trong phiên học, hoặc đã vượt ngân sách ngày | 30 giây | Bấm được ngay | Khoảng được phép tối đa 10 phút (FR07) |
+| 3 | Đang trong phiên học | 30 giây | Bấm được ngay | Khoảng được phép tối đa 10 phút (FR07) |
+| – | Đã dùng hết ngân sách ngày | Không có nút Vào | Bấm được ngay | Mở lại lúc 4 giờ sáng |
 
 Các con số trên là mặc định, chỉnh được trong cài đặt. Tăng thời gian khóa thì có hiệu lực ngay; giảm thì phải qua bước xác nhận của FR14. Trong phiên học, mọi thông số cản trở và tag đều bị khóa.
 
 **Ngân sách ngày.** Người dùng đặt tổng thời gian giải trí mỗi ngày, mặc định 90 phút, cộng dồn mọi app và trang có tag Giải trí trên cả điện thoại lẫn máy tính.
 
-- Đây là ngân sách mềm: vượt ngân sách thì mọi lần mở đều ở cấp 3, nhưng vẫn vào được, đúng nguyên tắc cảnh báo chứ không cấm.
+- Từ bản 2.3 đây là ngân sách cứng: dùng hết thì màn hình cảnh báo không còn nút Vào, tới khi sang ngày mới (4 giờ sáng). Khoảng được phép không bao giờ dài hơn số phút còn lại, và lượt vào đang chạy kết thúc khi ngân sách hết. Ngân sách 0 là tắt, khi đó không có giới hạn này.
+- Khi đã hết ngân sách thì không tăng hoặc tắt ngân sách, tắt bảo vệ, gỡ tag Giải trí hay xóa nhật ký được, kể cả khi đã xác nhận. Link được phép và cuộc gọi vẫn dùng được.
 - Màn hình cảnh báo luôn hiện thời gian đã dùng hôm nay so với ngân sách, ví dụ "Hôm nay: 72 / 90 phút".
 - Ngày được tính từ 4 giờ sáng đến 4 giờ sáng hôm sau, để thức khuya qua 0 giờ không làm ngân sách bị đặt lại.
 - Giảm ngân sách thì có hiệu lực ngay; tăng thì phải qua bước xác nhận của FR14.
@@ -152,7 +154,7 @@ Các con số trên là mặc định, chỉnh được trong cài đặt. Tăng
 1. Phát hiện người dùng mở đối tượng có tag Giải trí, không nằm trong danh sách link được phép, và chưa có khoảng được phép còn hạn; nếu đối tượng có độ trễ thì chờ đủ độ trễ.
 2. Tính cấp, hiện màn hình cảnh báo phủ kín. Trên trình duyệt, tab được chuyển sang trang cảnh báo của extension trước khi trang đích tải, nên không có thumbnail nào kịp hiện.
 3. Màn hình hiển thị: câu hỏi "để làm gì" (chỉ để tự hỏi, không có ô nhập), đồng hồ đếm ngược trên nút Vào, số lần đã mở trong giờ qua, thời gian giải trí hôm nay so với ngân sách, và nếu đang học thì nhãn phiên học (tên tự đặt, hoặc tên phiên từ TaskFlow sau v1) cùng thời gian còn lại.
-4. **Thoát** (bấm được ngay từ giây đầu; phím Esc hoặc Enter): trên trình duyệt thì đóng tab, nếu là tab duy nhất thì chuyển sang trang trống; trên Android thì về màn hình chính; trên Windows thì thu nhỏ cửa sổ app, không đóng app để tránh mất dữ liệu chưa lưu. Ghi lại số giây đã cân nhắc trước khi thoát.
+4. **Thoát** (bấm được ngay từ giây đầu; phím Esc hoặc Enter): quay về nơi người dùng đứng trước đó. Trên trình duyệt là trang được phép gần nhất trong tab, tab chỉ đóng khi không có trang nào như vậy; trên Android là ứng dụng dùng ngay trước, hoặc màn hình chính nếu mở từ đó; trên Windows thì thu nhỏ cửa sổ app, không đóng app để tránh mất dữ liệu chưa lưu. Ghi lại số giây đã cân nhắc trước khi thoát.
 5. **Làm việc khác**: chọn nhảy dây, hít đất hoặc đọc sách; bắt đầu hẹn giờ ngắn, hết giờ thì nhắc quay lại việc đang làm (kèm nhãn phiên học nếu đang học).
 6. **Vào** (chỉ bấm chuột hoặc chạm, sau khi hết đếm ngược): chọn khoảng được phép, ghi nhật ký.
 

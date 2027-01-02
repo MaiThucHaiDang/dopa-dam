@@ -80,9 +80,11 @@ async function mirrorAgentConfig(cfg: AgentConfig): Promise<void> {
   });
   await applyRules();
   for (const w of merged.windows) scheduleWindowAlarms(w);
-  await timeUp(merged.ended);
+  // The day's budget ran out: the time is over, nobody closed anything.
+  const over = cfg.budget?.over === true;
+  await timeUp(over ? [...merged.ended, ...merged.closed.filter((w) => !closing.has(w.object))] : merged.ended);
   // "Đóng đập" in the app on the computer. A visit closed here is being cleaned up by endVisit already.
-  for (const w of merged.closed) if (!closing.has(w.object)) await clearVisit(w.object);
+  if (!over) for (const w of merged.closed) if (!closing.has(w.object)) await clearVisit(w.object);
 }
 
 /** Visits endVisit is closing now. */
@@ -344,6 +346,7 @@ async function tick(): Promise<void> {
       // Not a URL with a host.
     }
   }
+  if (!agent.connected) await updateState((d) => L.endAtBudget(d, now, tz));
   await expireWindows();
   await settlePendingCloses();
   if (!agent.connected) await recordDam();
@@ -393,7 +396,7 @@ function warningView(state: State, event: WarningEvent, now: number, tz: number)
     level: event.level,
     lockSeconds: event.lockSeconds,
     risk: event.risk === true,
-    allowOptions: L.allowOptionsFor(state, event.level),
+    allowOptions: L.offeredOptions(state, event.level, now, tz),
     countThisHour: event.n + 1,
     elapsedMs: Math.max(0, now - event.shownAt),
     budget: L.budgetView(state, now, tz),
@@ -525,7 +528,9 @@ async function decide(
   }
   // Applied locally too, so the allow window works right away (the agent's config follows).
   const result = await updateState((d) => {
-    const r = L.applyDecision(d, msg.eventId, msg, now);
+    // Once the agent has agreed, its budget counts (the whole computer and the phone), not ours.
+    const remaining = shared ? Infinity : L.budgetView(d, now, clock().tz).remainingMinutes;
+    const r = L.applyDecision(d, msg.eventId, msg, now, remaining);
     if (r.ok) L.cancelPendingClose(d, msg.eventId);
     if (r.ok && r.window && !shared) r.window.local = true;
     return r;

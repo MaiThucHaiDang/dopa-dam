@@ -126,6 +126,30 @@ pub fn compute_level(n: i64, in_study: bool, over_budget: bool, s: &Settings, in
     LevelResult { level, lock_seconds: s.lock_seconds[level as usize], allow_options: options.clone() }
 }
 
+/// The minutes Vào offers when `remaining` minutes of the daily budget are left (None: no budget). None left: no Vào.
+pub fn within_budget(options: &[i64], remaining: Option<f64>) -> Vec<i64> {
+    let Some(remaining) = remaining else { return options.to_vec() };
+    if remaining <= 0.0 {
+        return Vec::new();
+    }
+    let left = remaining.ceil() as i64;
+    let fitting: Vec<i64> = options.iter().copied().filter(|m| *m <= left).collect();
+    if fitting.is_empty() {
+        vec![left]
+    } else {
+        fitting
+    }
+}
+
+/// Whether a choice of `minutes` still holds; a minute may have gone since the wall offered it.
+pub fn enter_fits(minutes: i64, options: &[i64], remaining: Option<f64>) -> bool {
+    let Some(remaining) = remaining else { return options.contains(&minutes) };
+    if remaining <= 0.0 || minutes < 1 || minutes > remaining.ceil() as i64 + 1 {
+        return false;
+    }
+    options.contains(&minutes) || options.iter().min().is_some_and(|m| minutes < *m)
+}
+
 pub fn allow_options_for(s: &Settings, level: i64) -> &[i64] {
     if level == 3 {
         &s.allow_options_restricted
@@ -587,6 +611,20 @@ mod tests {
                 "{}",
                 c["name"]
             );
+        }
+    }
+
+    #[test]
+    fn within_budget_vectors() {
+        for c in load("within-budget.json")["cases"].as_array().unwrap() {
+            let (options, remaining) = (ints(&c["options"]), c["remaining"].as_f64());
+            assert_eq!(within_budget(&options, remaining), ints(&c["offered"]), "{}", c["name"]);
+            for m in ints(&c["fits"]) {
+                assert!(enter_fits(m, &options, remaining), "{}: {m}", c["name"]);
+            }
+            for m in ints(&c["refused"]) {
+                assert!(!enter_fits(m, &options, remaining), "{}: {m}", c["name"]);
+            }
         }
     }
 

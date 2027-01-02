@@ -4,6 +4,7 @@ package com.dang.dopadam.core
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.TimeZone
+import kotlin.math.ceil
 
 const val MINUTE_MS = 60_000L
 const val HOUR_MS = 3_600_000L
@@ -53,6 +54,21 @@ fun budgetStatus(usedMinutes: Double, budgetMinutes: Int): BudgetStatus =
     } else {
         BudgetStatus(usedMinutes >= budgetMinutes, maxOf(0.0, budgetMinutes - usedMinutes))
     }
+
+/** The minutes Vào offers when [remaining] minutes of the daily budget are left (null: no budget). None left: no Vào. */
+fun withinBudget(options: List<Int>, remaining: Double?): List<Int> {
+    if (remaining == null) return options.toList()
+    if (remaining <= 0) return emptyList()
+    val left = ceil(remaining).toInt()
+    return options.filter { it <= left }.ifEmpty { listOf(left) }
+}
+
+/** Whether a choice of [minutes] still holds; a minute may have gone since the wall offered it. */
+fun enterFits(minutes: Int, options: List<Int>, remaining: Double?): Boolean = when {
+    remaining == null -> minutes in options
+    remaining <= 0 || minutes < 1 || minutes > ceil(remaining).toInt() + 1 -> false
+    else -> minutes in options || minutes < (options.minOrNull() ?: 0)
+}
 
 /** Per-app delay (even 0) overrides the tag default; result is clamped to 0..120 seconds. */
 fun effectiveDelay(appDelaySeconds: Int?, tag: String, tagDelays: Map<String, Int>): Int =

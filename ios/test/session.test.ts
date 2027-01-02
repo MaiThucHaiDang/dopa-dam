@@ -201,13 +201,14 @@ describe("budget by granted minutes", () => {
     expect(state.usage).toEqual({});
   });
 
-  it("goes over budget by granted minutes: the next warning is level 3 with the short options", () => {
+  it("goes over budget by granted minutes: the next warning is level 3 without Vào", () => {
     state.settings.budgetMinutes = 30;
     const e = open("A", T0).event;
     decideEnter(state, e.id, 30, T0 + 6000, TZ);
     const next = open("A", T0 + 7000).event;
     expect(budgetView(state, T0 + 7000, TZ).over).toBe(true);
-    expect(warningView(state, next, T0 + 7000, TZ)).toMatchObject({ level: 3, lockSeconds: 30, allowOptions: [5, 10] });
+    expect(warningView(state, next, T0 + 7000, TZ)).toMatchObject({ level: 3, lockSeconds: 30, allowOptions: [] });
+    expect(decideEnter(state, next.id, 5, T0 + 60_000, TZ)).toEqual({ ok: false, error: "budget-over" });
   });
 
   it("the next day starts at 04:00 with a clean budget", () => {

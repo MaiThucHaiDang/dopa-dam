@@ -16,6 +16,7 @@ class Sound(context: Context, private val handler: Handler) {
 
     /** Pauses what plays until [release]. An app that is still starting asks for the sound after the wall fell: taken back. */
     fun hold() {
+        handler.removeCallbacks(letGo)
         retries = 0
         take()
     }
@@ -33,20 +34,40 @@ class Sound(context: Context, private val handler: Handler) {
         previous?.let { audio?.abandonAudioFocusRequest(it) }
     }
 
+    /** Someone asked for the sound behind the wall: the app there, so it would play on and not the music from before. */
+    val contested: Boolean get() = held != null && retries > 0
+
     /** Whoever was paused goes on. */
     fun release() {
+        handler.removeCallbacks(letGo)
         held?.let { audio?.abandonAudioFocusRequest(it) }
         held = null
     }
 
-    /** Whoever was paused or plays stops for good: it has to be started again by hand. */
-    fun silence() {
+    /**
+     * Whoever was paused or plays stops for good: it has to be started again by hand. With [watchMs], a film that was
+     * still loading when its app was left is stopped as well once it starts, a few times: music started by hand wins.
+     */
+    fun silence(watchMs: Long = 0) {
+        handler.removeCallbacks(letGo)
+        retries = MAX_RETRIES - LATE_STARTS
+        stop()
+        if (watchMs > 0) handler.postDelayed(letGo, watchMs) else release()
+    }
+
+    private val letGo = Runnable { release() }
+
+    private fun stop() {
         val previous = held
-        held = null
-        val request = request(AudioManager.AUDIOFOCUS_GAIN) {}
+        lateinit var request: AudioFocusRequest
+        request = request(AudioManager.AUDIOFOCUS_GAIN) { change ->
+            if (change == AudioManager.AUDIOFOCUS_LOSS && held === request && retries++ < MAX_RETRIES) {
+                handler.postDelayed({ if (held === request) stop() }, RETRY_MS)
+            }
+        }
+        held = request
         audio?.requestAudioFocus(request)
         previous?.let { audio?.abandonAudioFocusRequest(it) }
-        audio?.abandonAudioFocusRequest(request)
     }
 
     private fun request(gain: Int, onChange: (Int) -> Unit) = AudioFocusRequest.Builder(gain)
@@ -62,5 +83,6 @@ class Sound(context: Context, private val handler: Handler) {
     private companion object {
         const val RETRY_MS = 250L
         const val MAX_RETRIES = 20
+        const val LATE_STARTS = 3
     }
 }

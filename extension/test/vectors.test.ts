@@ -12,6 +12,7 @@ import {
   computeLevel,
   dayKey,
   effectiveDelay,
+  enterFits,
   inRiskWindow,
   isAllowedUrl,
   isCallUrl,
@@ -33,6 +34,7 @@ import {
   type Session,
   type StudyRule,
   type Tag,
+  withinBudget,
 } from "../src/core";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -178,5 +180,15 @@ describe("risk.json", () => {
   }
   for (const c of v.normalize) {
     it(`normalize: ${c.name}`, () => expect(normalizeRiskWindow(c.input as RiskWindow)).toEqual(c.expected));
+  }
+});
+
+describe("within-budget.json", () => {
+  for (const c of vectors("within-budget.json").cases) {
+    it(c.name, () => {
+      expect(withinBudget(c.options, c.remaining)).toEqual(c.offered);
+      for (const m of c.fits) expect(enterFits(m, c.options, c.remaining), `${m} fits`).toBe(true);
+      for (const m of c.refused) expect(enterFits(m, c.options, c.remaining), `${m} refused`).toBe(false);
+    });
   }
 });

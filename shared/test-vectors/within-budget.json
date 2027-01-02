@@ -1,0 +1,12 @@
+{
+  "description": "withinBudget(options, remainingMinutes): the minutes Vào offers; enterFits(minutes, options, remainingMinutes): whether a choice is still accepted (one minute of slack since it was shown)",
+  "cases": [
+    { "name": "no budget", "options": [5, 15, 30], "remaining": null, "offered": [5, 15, 30], "fits": [5, 15, 30], "refused": [0, 4, 7, 60] },
+    { "name": "plenty left", "options": [5, 15, 30], "remaining": 60, "offered": [5, 15, 30], "fits": [5, 15, 30], "refused": [0, 7, 60] },
+    { "name": "only the shorter ones fit", "options": [5, 15, 30], "remaining": 20, "offered": [5, 15], "fits": [5, 15], "refused": [7, 30] },
+    { "name": "part of a minute counts as one", "options": [5, 10], "remaining": 9.2, "offered": [5, 10], "fits": [5, 10], "refused": [11, 15] },
+    { "name": "less than the shortest: what is left", "options": [5, 15, 30], "remaining": 2.4, "offered": [3], "fits": [3, 4], "refused": [0, 5, 15] },
+    { "name": "the last seconds", "options": [5, 10], "remaining": 0.1, "offered": [1], "fits": [1, 2], "refused": [0, 3, 5] },
+    { "name": "nothing left", "options": [5, 10], "remaining": 0, "offered": [], "fits": [], "refused": [0, 1, 5, 10] }
+  ]
+}

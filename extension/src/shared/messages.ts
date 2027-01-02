@@ -137,6 +137,7 @@ export const ERROR_TEXT: Record<ErrorCode | "agent", string> = {
   invalid: "Giá trị không hợp lệ.",
   "needs-confirm": "Thay đổi này làm yếu bảo vệ nên cần xác nhận.",
   "study-locked": "Đang trong phiên học nên không chỉnh được.",
+  "budget-over": "Hết giờ giải trí hôm nay nên không nới được. Đợi tới 4 giờ sáng.",
   "unknown-event": "Không tìm thấy lần chặn này.",
   storage: "Ứng dụng DopaDam trên máy không ghi được dữ liệu.",
   "already-decided": "Lần chặn này đã có quyết định.",

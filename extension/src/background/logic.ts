@@ -6,6 +6,8 @@ import {
   activeRuleOccurrences,
   MAX_RISK_WINDOWS,
   budgetStatus,
+  enterFits,
+  withinBudget,
   classifyNumberChange,
   classifyRiskWindowsChange,
   classifyStudyRuleChange,
@@ -44,6 +46,7 @@ export type ErrorCode =
   | "invalid"
   | "needs-confirm"
   | "study-locked"
+  | "budget-over"
   | "unknown-event"
   | "already-decided"
   | "locked";
@@ -112,6 +115,21 @@ export function allowOptionsFor(state: State, level: number): number[] {
   return level === 3 ? state.settings.allowOptionsRestricted : state.settings.allowOptionsNormal;
 }
 
+/** The minutes the wall offers now: never more than what is left of the day's budget, and none when it is used up. */
+export function offeredOptions(state: State, level: number, now: number, tz: number): number[] {
+  return withinBudget(allowOptionsFor(state, level), budgetView(state, now, tz).remainingMinutes);
+}
+
+/** The budget is used up: every running visit ends now. */
+export function endAtBudget(draft: State, now: number, tz: number): void {
+  if (!budgetView(draft, now, tz).over) return;
+  for (const w of draft.allowWindows) {
+    if (w.expiresAt <= now) continue;
+    if (w.totalMs !== undefined) w.totalMs = Math.max(0, w.totalMs - (w.expiresAt - now));
+    w.expiresAt = now;
+  }
+}
+
 /** Records that a warning is being shown. Re-initialising the same warning page returns the existing event. */
 export function recordWarning(
   draft: State,
@@ -164,6 +182,8 @@ export function applyDecision(
   eventId: string,
   input: DecisionInput,
   now: number,
+  /** Minutes left of the day's budget; null without one. */
+  remaining: number | null = null,
 ): Result<{ event: WarningEvent; window?: AllowWindow }> {
   const event = draft.events.find((e) => e.id === eventId);
   if (!event) return { ok: false, error: "unknown-event" };
@@ -174,7 +194,8 @@ export function applyDecision(
   if (input.decision === "enter") {
     if (now - event.shownAt < event.lockSeconds * 1000 - LOCK_TOLERANCE_MS) return { ok: false, error: "locked" };
     const minutes = input.allowMinutes;
-    if (minutes === undefined || !allowOptionsFor(draft, event.level).includes(minutes)) {
+    if (remaining !== null && remaining <= 0) return { ok: false, error: "budget-over" };
+    if (minutes === undefined || !enterFits(minutes, allowOptionsFor(draft, event.level), remaining)) {
       return { ok: false, error: "invalid" };
     }
     window = { object: event.object, expiresAt: now + minutes * 60_000, headsUpSent: false, totalMs: minutes * 60_000 };
@@ -267,6 +288,9 @@ function studyLocked(draft: State, now: number, tz: number): boolean {
   return studyStatus(draft, now, tz).active;
 }
 
+/** With the budget used up nothing may open the day again: no larger budget, no removed tag, no cleared log. */
+const budgetOver = (draft: State, now: number, tz: number): boolean => budgetView(draft, now, tz).over;
+
 export function setDomainRule(
   draft: State,
   patternInput: string,
@@ -287,7 +311,10 @@ export function setDomainRule(
   if (index >= 0 && draft.domainRules[index].tag === tag) return { ok: true, pattern };
   if (oldTag !== newTag) {
     if (studyLocked(draft, now, tz)) return { ok: false, error: "study-locked" };
-    if (classifyTagChange(oldTag, newTag) === "weaken" && !confirmed) return { ok: false, error: "needs-confirm" };
+    if (classifyTagChange(oldTag, newTag) === "weaken") {
+      if (budgetOver(draft, now, tz)) return { ok: false, error: "budget-over" };
+      if (!confirmed) return { ok: false, error: "needs-confirm" };
+    }
   }
   if (tag === null) draft.domainRules.splice(index, 1);
   else if (index >= 0) draft.domainRules[index] = { pattern, tag };
@@ -330,9 +357,9 @@ export function setFriction(
   const changed = lockSeconds.some((v, i) => v !== s.lockSeconds[i]) || budgetMinutes !== s.budgetMinutes;
   if (!changed) return { ok: true };
   if (studyLocked(draft, now, tz)) return { ok: false, error: "study-locked" };
-  const weakens =
-    lockSeconds.some((v, i) => classifyNumberChange("lockSeconds", s.lockSeconds[i], v) === "weaken") ||
-    classifyNumberChange("budgetMinutes", s.budgetMinutes, budgetMinutes) === "weaken";
+  const budgetWeakens = classifyNumberChange("budgetMinutes", s.budgetMinutes, budgetMinutes) === "weaken";
+  if (budgetWeakens && budgetOver(draft, now, tz)) return { ok: false, error: "budget-over" };
+  const weakens = budgetWeakens || lockSeconds.some((v, i) => classifyNumberChange("lockSeconds", s.lockSeconds[i], v) === "weaken");
   if (weakens && !confirmed) return { ok: false, error: "needs-confirm" };
   s.lockSeconds = [...lockSeconds];
   s.budgetMinutes = budgetMinutes;
@@ -343,6 +370,7 @@ export function setProtection(draft: State, enabled: boolean, confirmed: boolean
   if (enabled === draft.protectionEnabled) return { ok: true };
   if (!enabled) {
     if (studyLocked(draft, now, tz)) return { ok: false, error: "study-locked" };
+    if (budgetOver(draft, now, tz)) return { ok: false, error: "budget-over" };
     if (!confirmed) return { ok: false, error: "needs-confirm" };
   }
   draft.protectionEnabled = enabled;
@@ -445,6 +473,7 @@ export function setRiskWindows(
 /** Clearing the log resets recent opens and today's budget use, so it is locked during study like friction. */
 export function clearLog(draft: State, confirmed: boolean, now: number, tz: number): Result {
   if (studyLocked(draft, now, tz)) return { ok: false, error: "study-locked" };
+  if (budgetOver(draft, now, tz)) return { ok: false, error: "budget-over" };
   if (!confirmed) return { ok: false, error: "needs-confirm" };
   draft.events = [];
   draft.usage = {};

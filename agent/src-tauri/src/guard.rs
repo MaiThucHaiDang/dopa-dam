@@ -507,7 +507,8 @@ pub fn current_warning(state: &Shared) -> Option<WarningContext> {
 /// This is not a new opening, so nothing is recorded; opening the program again meets the wall as usual.
 fn time_up(state: &Shared, fg: Foreground, visit: &Visit, now: i64) {
     flush_usage(state, now);
-    let minutes = state.store().visit_length(&visit.object).unwrap_or(visit.total_ms) / crate::db::visit_minute_ms();
+    let length = if visit.cut { None } else { state.store().visit_length(&visit.object) };
+    let minutes = length.unwrap_or(visit.total_ms) / crate::db::visit_minute_ms();
     let context = TimeUp {
         app_name: visit.name.clone(),
         minutes,
@@ -857,6 +858,12 @@ pub fn tick(state: &Shared) {
         let framed = state.guard().foreground.as_ref().filter(|f| f.exe == "applicationframehost.exe").map(|f| f.hwnd);
         if framed.is_some_and(|raw| raw == platform::foreground_window()) {
             on_foreground(state, framed.unwrap_or_default());
+        }
+    }
+
+    if state.store().end_visits_at_budget(now) {
+        if let Some(v) = state.guard().visit.as_mut() {
+            v.cut_short(now);
         }
     }
 

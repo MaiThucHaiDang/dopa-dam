@@ -78,3 +78,6 @@ fun countdownText(ms: Long): String {
     val rest = "%02d:%02d".format(s % 3600 / 60, s % 60)
     return if (h > 0) "$h:$rest" else rest.removePrefix("0").let { if (it.startsWith(":")) "0$it" else it }
 }
+
+/** In place of Vào once the day's budget is used up. */
+const val NO_ENTRY = "Hết giờ giải trí hôm nay. Nút Vào mở lại lúc 4 giờ sáng."

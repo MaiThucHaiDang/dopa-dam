@@ -55,6 +55,12 @@ object InstalledApps {
         return query(context.packageManager, intent).isNotEmpty()
     }
 
+    /** What a tap on the icon of [pkg] does: an app that is still open comes back as it was left. */
+    fun reopen(context: Context, pkg: String): Intent? = context.packageManager.getLaunchIntentForPackage(pkg)?.component?.let {
+        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(it)
+            .addFlags(CoverActivity.QUIETLY or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+    }
+
     /** A screen of [pkg], as opposed to a bubble or a dialog it draws over other apps. */
     fun isActivity(context: Context, pkg: String, className: String): Boolean =
         runCatching { context.packageManager.getActivityInfo(ComponentName(pkg, className), 0) }.isSuccess

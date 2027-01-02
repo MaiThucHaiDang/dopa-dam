@@ -3,7 +3,7 @@
 import { dayKey, type StudyStatus } from "../../extension/src/core";
 import {
   addUsage,
-  allowOptionsFor,
+  offeredOptions,
   applyDecision,
   autoExit,
   budgetView,
@@ -106,7 +106,7 @@ export function decideEnter(
 ): Result<{ event: WarningEvent; window?: AllowWindow }> {
   const before = draft.events.find((e) => e.id === eventId);
   const first = before !== undefined && before.decision === null;
-  const result = applyDecision(draft, eventId, { decision: "enter", allowMinutes: minutes }, now);
+  const result = applyDecision(draft, eventId, { decision: "enter", allowMinutes: minutes }, now, budgetView(draft, now, tz).remainingMinutes);
   if (result.ok && first) {
     cancelPendingClose(draft, eventId);
     addUsage(draft, dayKey(now, tz), APP_TAG, minutes * 60);
@@ -152,7 +152,7 @@ export function warningView(state: State, event: WarningEvent, now: number, tz: 
     lockSeconds: event.lockSeconds,
     risk: event.risk === true,
     countThisHour: event.n + 1,
-    allowOptions: allowOptionsFor(state, event.level),
+    allowOptions: offeredOptions(state, event.level, now, tz),
     budget: budgetView(state, now, tz),
     study: studyStatus(state, now, tz),
     elapsedMs: Math.max(0, now - event.shownAt),

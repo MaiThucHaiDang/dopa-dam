@@ -1,8 +1,8 @@
 //! Pure decision rules, mirroring extension/src/background/logic.ts and the Android GuardLogic.
 
 use crate::core::{
-    allow_options_for, base_level, budget_status, compute_level, effective_delay, number_change_weakens, recent_count,
-    study_rule_change_weakens, tag_change_weakens, NumberField, Settings, StudyRule, StudyStatus,
+    allow_options_for, base_level, budget_status, compute_level, effective_delay, enter_fits, number_change_weakens,
+    recent_count, study_rule_change_weakens, tag_change_weakens, within_budget, NumberField, Settings, StudyRule, StudyStatus,
 };
 use crate::risk::{in_risk_window, normalize_risk_window, risk_windows_change_weakens, RiskWindow, MAX_RISK_WINDOWS};
 use serde::Serialize;
@@ -13,6 +13,8 @@ pub enum ErrorCode {
     Invalid,
     NeedsConfirm,
     StudyLocked,
+    /// The day's budget is used up: nothing may open the day again.
+    BudgetOver,
     UnknownEvent,
     AlreadyDecided,
     Locked,
@@ -26,6 +28,7 @@ impl ErrorCode {
             ErrorCode::Invalid => "Giá trị không hợp lệ.",
             ErrorCode::NeedsConfirm => "Thay đổi này làm yếu bảo vệ nên cần xác nhận.",
             ErrorCode::StudyLocked => "Đang trong phiên học nên không chỉnh được.",
+            ErrorCode::BudgetOver => "Hết giờ giải trí hôm nay nên không nới được. Đợi tới 4 giờ sáng.",
             ErrorCode::UnknownEvent => "Không tìm thấy lần chặn này.",
             ErrorCode::Storage => "Không ghi được dữ liệu. Kiểm tra ổ đĩa còn trống, rồi mở lại DopaDam.",
             ErrorCode::AlreadyDecided => "Lần chặn này đã có quyết định.",
@@ -60,13 +63,14 @@ pub fn plan_warning(
     s: &Settings,
 ) -> WarningPlan {
     let n = recent_count(shown, now);
-    let over = budget_status(used_minutes, s.budget_minutes).over;
+    let budget = budget_status(used_minutes, s.budget_minutes);
+    let over = budget.over;
     let in_risk = in_risk_window(&s.risk_windows, now, tz);
     let lvl = compute_level(n, study.active, over, s, in_risk);
     WarningPlan {
         level: lvl.level,
         lock_seconds: lvl.lock_seconds,
-        allow_options: lvl.allow_options,
+        allow_options: within_budget(&lvl.allow_options, budget.remaining_minutes),
         n,
         study_label: if study.active { study.label.clone() } else { None },
         risk: in_risk && base_level(n, study.active, over) < 3,
@@ -124,6 +128,8 @@ pub struct DecisionCheck<'a> {
     pub allow_minutes: Option<i64>,
     pub activity: Option<&'a str>,
     pub activity_minutes: Option<i64>,
+    /// Minutes left of the day's budget; None without one.
+    pub remaining: Option<f64>,
 }
 
 pub fn check_decision(c: &DecisionCheck, s: &Settings, now: i64) -> Option<ErrorCode> {
@@ -134,7 +140,9 @@ pub fn check_decision(c: &DecisionCheck, s: &Settings, now: i64) -> Option<Error
         Decision::Enter => {
             if now - c.shown_at < c.lock_seconds * 1000 - LOCK_TOLERANCE_MS {
                 Some(ErrorCode::Locked)
-            } else if c.allow_minutes.is_none_or(|m| !allow_options_for(s, c.level).contains(&m)) {
+            } else if c.remaining.is_some_and(|r| r <= 0.0) {
+                Some(ErrorCode::BudgetOver)
+            } else if c.allow_minutes.is_none_or(|m| !enter_fits(m, allow_options_for(s, c.level), c.remaining)) {
                 Some(ErrorCode::Invalid)
             } else {
                 None
@@ -158,11 +166,14 @@ pub fn check_tag_change(
     new: Option<&str>,
     confirmed: bool,
     study_active: bool,
+    budget_over: bool,
 ) -> Option<ErrorCode> {
     if old == new {
         None
     } else if study_active {
         Some(ErrorCode::StudyLocked)
+    } else if budget_over && tag_change_weakens(old, new) {
+        Some(ErrorCode::BudgetOver)
     } else if tag_change_weakens(old, new) && !confirmed {
         Some(ErrorCode::NeedsConfirm)
     } else {
@@ -225,7 +236,13 @@ fn valid_allow_options(options: &[i64], max: i64) -> bool {
     (1..=4).contains(&options.len()) && options.iter().all(|m| (1..=max).contains(m))
 }
 
-pub fn check_friction(old: &Settings, new: &Settings, confirmed: bool, study_active: bool) -> Option<ErrorCode> {
+pub fn check_friction(
+    old: &Settings,
+    new: &Settings,
+    confirmed: bool,
+    study_active: bool,
+    budget_over: bool,
+) -> Option<ErrorCode> {
     let valid = new.lock_seconds.len() == 4
         && new.lock_seconds.iter().all(|s| (0..=300).contains(s))
         && (0..=1440).contains(&new.budget_minutes)
@@ -244,6 +261,9 @@ pub fn check_friction(old: &Settings, new: &Settings, confirmed: bool, study_act
     let lock_weakens =
         (0..4).any(|i| number_change_weakens(NumberField::LockSeconds, old.lock_seconds[i], new.lock_seconds[i]));
     let budget_weakens = number_change_weakens(NumberField::BudgetMinutes, old.budget_minutes, new.budget_minutes);
+    if budget_over && budget_weakens {
+        return Some(ErrorCode::BudgetOver);
+    }
     let delay_weakens = old.tag_delays.keys().chain(new.tag_delays.keys()).any(|k| {
         number_change_weakens(
             NumberField::DelaySeconds,
@@ -294,11 +314,19 @@ pub fn check_study_stop(study_active: bool, confirmed: bool) -> Option<ErrorCode
     }
 }
 
-pub fn check_protection(current: bool, enabled: bool, confirmed: bool, study_active: bool) -> Option<ErrorCode> {
+pub fn check_protection(
+    current: bool,
+    enabled: bool,
+    confirmed: bool,
+    study_active: bool,
+    budget_over: bool,
+) -> Option<ErrorCode> {
     if current == enabled || enabled {
         None
     } else if study_active {
         Some(ErrorCode::StudyLocked)
+    } else if budget_over {
+        Some(ErrorCode::BudgetOver)
     } else if !confirmed {
         Some(ErrorCode::NeedsConfirm)
     } else {
@@ -350,6 +378,7 @@ mod tests {
             allow_minutes: minutes,
             activity: None,
             activity_minutes: None,
+            remaining: None,
         };
         check_decision(&c, &Settings::default(), at)
     }
@@ -376,6 +405,7 @@ mod tests {
             allow_minutes: None,
             activity: Some(a),
             activity_minutes: Some(m),
+            remaining: None,
         };
         assert_eq!(check_decision(&alt("Hít đất", 3), &s, NOW), None);
         assert_eq!(check_decision(&alt("Ngủ", 3), &s, NOW), Some(ErrorCode::Invalid));
@@ -387,21 +417,21 @@ mod tests {
     #[test]
     fn options_rules() {
         let s = Settings::default();
-        assert_eq!(check_tag_change(Some("entertainment"), Some("study"), false, false), Some(ErrorCode::NeedsConfirm));
-        assert_eq!(check_tag_change(None, Some("game"), false, false), None);
-        assert_eq!(check_tag_change(None, Some("game"), true, true), Some(ErrorCode::StudyLocked));
+        assert_eq!(check_tag_change(Some("entertainment"), Some("study"), false, false, false), Some(ErrorCode::NeedsConfirm));
+        assert_eq!(check_tag_change(None, Some("game"), false, false, false), None);
+        assert_eq!(check_tag_change(None, Some("game"), true, true, false), Some(ErrorCode::StudyLocked));
         assert_eq!(check_app_delay("game", None, Some(60), &s, false, false), Some(ErrorCode::NeedsConfirm));
         assert_eq!(check_app_delay("game", None, Some(10), &s, false, false), None);
         assert_eq!(check_app_delay("game", None, Some(500), &s, true, false), Some(ErrorCode::Invalid));
         let weaker = Settings { lock_seconds: vec![5, 5, 20, 30], ..s.clone() };
-        assert_eq!(check_friction(&s, &weaker, false, false), Some(ErrorCode::NeedsConfirm));
+        assert_eq!(check_friction(&s, &weaker, false, false, false), Some(ErrorCode::NeedsConfirm));
         let stronger = Settings { budget_minutes: 60, ..s.clone() };
-        assert_eq!(check_friction(&s, &stronger, false, false), None);
+        assert_eq!(check_friction(&s, &stronger, false, false, false), None);
         let longer_delay = Settings { tag_delays: HashMap::from([("game".into(), 60)]), ..s.clone() };
-        assert_eq!(check_friction(&s, &longer_delay, false, false), Some(ErrorCode::NeedsConfirm));
-        assert_eq!(check_friction(&s, &stronger, true, true), Some(ErrorCode::StudyLocked));
-        assert_eq!(check_protection(true, false, false, false), Some(ErrorCode::NeedsConfirm));
-        assert_eq!(check_protection(false, true, false, true), None);
+        assert_eq!(check_friction(&s, &longer_delay, false, false, false), Some(ErrorCode::NeedsConfirm));
+        assert_eq!(check_friction(&s, &stronger, true, true, false), Some(ErrorCode::StudyLocked));
+        assert_eq!(check_protection(true, false, false, false, false), Some(ErrorCode::NeedsConfirm));
+        assert_eq!(check_protection(false, true, false, true, false), None);
     }
 
     #[test]
@@ -416,14 +446,14 @@ mod tests {
             with(vec![5], vec![11]),
             with(vec![5], vec![]),
         ] {
-            assert_eq!(check_friction(&s, &bad, true, false), Some(ErrorCode::Invalid));
+            assert_eq!(check_friction(&s, &bad, true, false, false), Some(ErrorCode::Invalid));
         }
         let longer = with(vec![5, 15, 60], vec![5, 10]);
-        assert_eq!(check_friction(&s, &longer, false, false), Some(ErrorCode::NeedsConfirm));
-        assert_eq!(check_friction(&s, &longer, true, false), None);
-        assert_eq!(check_friction(&s, &longer, true, true), Some(ErrorCode::StudyLocked));
+        assert_eq!(check_friction(&s, &longer, false, false, false), Some(ErrorCode::NeedsConfirm));
+        assert_eq!(check_friction(&s, &longer, true, false, false), None);
+        assert_eq!(check_friction(&s, &longer, true, true, false), Some(ErrorCode::StudyLocked));
         let shorter = with(vec![5, 15], vec![5]);
-        assert_eq!(check_friction(&s, &shorter, false, false), None);
+        assert_eq!(check_friction(&s, &shorter, false, false, false), None);
     }
 
     fn risk(id: &str, days: &[i64], start: &str, end: &str) -> RiskWindow {
@@ -486,5 +516,38 @@ mod tests {
         let many: Vec<RiskWindow> = (0..13).map(|i| risk(&format!("w{i}"), &[1], "08:00", "09:00")).collect();
         assert_eq!(check_risk_windows(&[], &many, true, false), Some(ErrorCode::Invalid));
         assert_eq!(check_risk_windows(&[], &many[..12], true, false), None);
+    }
+
+    #[test]
+    fn the_budget_used_up_closes_the_day() {
+        let s = Settings::default();
+        let enter = |minutes: i64, left: f64| {
+            let c = DecisionCheck {
+                decision: Decision::Enter,
+                existing: None,
+                shown_at: NOW,
+                lock_seconds: 5,
+                level: 0,
+                allow_minutes: Some(minutes),
+                activity: None,
+                activity_minutes: None,
+                remaining: Some(left),
+            };
+            check_decision(&c, &s, NOW + 9000)
+        };
+        assert_eq!(enter(5, 0.0), Some(ErrorCode::BudgetOver));
+        assert_eq!(enter(3, 2.5), None);
+        assert_eq!(enter(15, 2.5), Some(ErrorCode::Invalid));
+        assert!(plan_warning(&[], NOW, TZ, &StudyStatus::none(), 90.0, &s).allow_options.is_empty());
+        assert_eq!(check_tag_change(Some("game"), None, true, false, true), Some(ErrorCode::BudgetOver));
+        assert_eq!(check_tag_change(None, Some("game"), false, false, true), None);
+        for minutes in [0, 300] {
+            let more = Settings { budget_minutes: minutes, ..s.clone() };
+            assert_eq!(check_friction(&s, &more, true, false, true), Some(ErrorCode::BudgetOver));
+        }
+        let less = Settings { budget_minutes: 30, ..s.clone() };
+        assert_eq!(check_friction(&s, &less, false, false, true), None);
+        assert_eq!(check_protection(true, false, true, false, true), Some(ErrorCode::BudgetOver));
+        assert_eq!(check_protection(false, true, false, false, true), None);
     }
 }

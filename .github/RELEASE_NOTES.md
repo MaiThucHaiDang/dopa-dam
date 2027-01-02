@@ -1,4 +1,16 @@
-DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó không cấm, chỉ chen vào một nhịp để bạn kịp nghĩ.
+DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó chen vào một nhịp để bạn kịp nghĩ, và đóng hẳn khi bạn đã dùng hết số phút giải trí của ngày.
+
+## Mới trong 2.3
+
+Nên cập nhật mọi máy, kể cả tiện ích trình duyệt. Cài đè lên bản cũ, dữ liệu còn nguyên.
+
+- **Hết ngân sách là hết.** Dùng hết số phút giải trí của ngày thì không còn nút **Vào**, tới 4 giờ sáng mới có lại. Gần hết thì chỉ chọn được số phút còn lại, đang xem mà hết thì vỡ đập. Lúc đó cũng không tăng ngân sách, tắt bảo vệ hay gỡ tag được, nên hãy đặt con số hợp với bạn trước, ở **Tôi → Mức cản trở** (mặc định 90 phút, 0 là không giới hạn).
+- **Thoát là quay lại, không mất chỗ đang đứng.** Đang nhắn tin mà bấm nhầm link dẫn tới trang bị canh, **Thoát** đưa bạn về đúng trang nhắn tin. Tab chỉ đóng khi nó mở thẳng vào trang bị canh. Hết giờ và **Đóng đập** cũng vậy.
+- **Android:** mở app từ một app khác thì **Thoát** quay về app đó. Mở từ màn hình chính thì về màn hình chính.
+- **Android, video không còn chạy ngầm sau khi Thoát,** kể cả khi mở từ thông báo và Thoát lúc video còn đang tải. Áp dụng cho mọi ứng dụng. Chọn **Vào** thì quay lại đúng video đó.
+- **Android:** sửa lỗi cửa sổ nổi đôi khi không bị đóng khi hết giờ.
+
+iPhone: Apple không cho biết bạn vừa ở app nào, nên Thoát vẫn về màn hình chính.
 
 ## Mới trong 2.2.1
 
