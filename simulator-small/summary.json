@@ -1,0 +1,42 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "FAEF6A23-0D55-4EAC-ACE3-5FE0CA27273A",
+        "deviceName" : "iPhone SE (3rd generation)",
+        "modelName" : "iPhone SE (3rd generation)",
+        "osBuildNumber" : "22F77",
+        "osVersion" : "18.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 0,
+      "passedTests" : 12,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "DopaDam · Built with macOS 15.8.3",
+  "expectedFailures" : 0,
+  "failedTests" : 0,
+  "finishTime" : 1798894679.281,
+  "passedTests" : 12,
+  "result" : "Passed",
+  "skippedTests" : 0,
+  "startTime" : 1798894206.398,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+
+  ],
+  "title" : "Test - DopaDam",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 12
+}

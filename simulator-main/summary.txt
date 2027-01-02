@@ -1,0 +1,31 @@
+result bundle: Test.xcresult main / iPhone 16
+PASS  IntentTests.testASecondWarningWithinTheHourIsLevelOne()  0.10325407981872559
+PASS  IntentTests.testShouldAskDoesNotOpenTheApp()  0.0034360885620117188
+PASS  IntentTests.testShouldAskIsFalseWhileAnAllowWindowRuns()  0.15432000160217285
+PASS  IntentTests.testShouldAskIsTrueAgainWhenTheAllowWindowHasEnded()  0.012398004531860352
+PASS  IntentTests.testShouldAskIsTrueForAFreshApp()  0.011049032211303711
+PASS  IntentTests.testShouldAskIsTrueForAnEmptyName()  0.00873100757598877
+PASS  IntentTests.testShowWarningRecordsTheWarningAndShowsItsScreen()  0.1542719602584839
+PASS  IntentTests.testShowWarningWithAnEmptyNameRecordsNothingAndSaysSo()  0.28992295265197754
+PASS  ScreensTests.testAnOpenVisitCanBeClosedFromHome()  11.385705947875977
+PASS  ScreensTests.testIntroductionRunsOnceAndLeadsToTheTabs()  21.115381002426147
+PASS  ScreensTests.testLargeText()  19.32379901409149
+PASS  ScreensTests.testTheWallFallsTheGateOpensAndVaoIsRecorded()  13.168908953666687
+PASS  ScreensTests.testTimeUpIsShownOnce()  15.836676955223083
+PASS  ScreensTests.testTimeUpWithMotion()  11.777076959609985
+PASS  SettingsTests.testLoweringALockTimeNeedsTheWaitAndThePhraseThenIsSaved()  99.95052897930145
+PASS  SettingsTests.testRaisingALockTimeSavesWithoutConfirmation()  26.41214406490326
+PASS  SettingsTests.testWeakeningWhileStudyingIsRefusedWithAVisibleMessage()  21.144816040992737
+PASS  StatsTests.testChartAndProgressCardsHaveData()  15.242990016937256
+PASS  StatsTests.testRiskCardSuggestsAWindowThatCanBeAddedAndRemovedOnlyAfterConfirmation()  40.57540702819824
+PASS  TabsTests.testEverySubPageRendersAndSwipesBack()  57.225221037864685
+PASS  TabsTests.testEveryTabRenders()  40.975170969963074
+PASS  TabsTests.testNotificationPermissionButtonAsksTheSystem()  14.151013016700745
+PASS  TabsTests.testWarningScreensFitTheScreen()  8.047561049461365
+PASS  WarningFlowTests.testAlternativeActivityRunsATimer()  22.602668046951294
+PASS  WarningFlowTests.testExitRecordsTheChoiceAndLeavesTheScreen()  15.251734972000122
+PASS  WarningFlowTests.testFirstWarningAsksAndKeepsVaoLockedDuringTheCountdown()  9.332157015800476
+PASS  WarningFlowTests.testSecondWarningIsLevelOneAndVaoLeadsToMinutesAndTheAllowedScreen()  37.553704023361206
+PASS  WarningFlowTests.testStudySessionMakesTheWarningLockThirtySecondsWithShortOptionsOnly()  47.638355016708374
+total: 28, passed: 28, failed: 0, skipped: 0
+screenshots: 90, text notes: 7

@@ -1,0 +1,344 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "124A5207-8557-4449-A3CD-D20DDB70528D",
+      "deviceName" : "iPhone 16",
+      "modelName" : "iPhone 16",
+      "osBuildNumber" : "22F77",
+      "osVersion" : "18.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "0.1s",
+                  "durationInSeconds" : 0.10325407981872559,
+                  "name" : "testASecondWarningWithinTheHourIsLevelOne()",
+                  "nodeIdentifier" : "IntentTests/testASecondWarningWithinTheHourIsLevelOne()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testASecondWarningWithinTheHourIsLevelOne",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0034s",
+                  "durationInSeconds" : 0.0034360885620117188,
+                  "name" : "testShouldAskDoesNotOpenTheApp()",
+                  "nodeIdentifier" : "IntentTests/testShouldAskDoesNotOpenTheApp()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testShouldAskDoesNotOpenTheApp",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.15s",
+                  "durationInSeconds" : 0.15432000160217285,
+                  "name" : "testShouldAskIsFalseWhileAnAllowWindowRuns()",
+                  "nodeIdentifier" : "IntentTests/testShouldAskIsFalseWhileAnAllowWindowRuns()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testShouldAskIsFalseWhileAnAllowWindowRuns",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.012398004531860352,
+                  "name" : "testShouldAskIsTrueAgainWhenTheAllowWindowHasEnded()",
+                  "nodeIdentifier" : "IntentTests/testShouldAskIsTrueAgainWhenTheAllowWindowHasEnded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testShouldAskIsTrueAgainWhenTheAllowWindowHasEnded",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.011049032211303711,
+                  "name" : "testShouldAskIsTrueForAFreshApp()",
+                  "nodeIdentifier" : "IntentTests/testShouldAskIsTrueForAFreshApp()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testShouldAskIsTrueForAFreshApp",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0087s",
+                  "durationInSeconds" : 0.00873100757598877,
+                  "name" : "testShouldAskIsTrueForAnEmptyName()",
+                  "nodeIdentifier" : "IntentTests/testShouldAskIsTrueForAnEmptyName()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testShouldAskIsTrueForAnEmptyName",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.15s",
+                  "durationInSeconds" : 0.1542719602584839,
+                  "name" : "testShowWarningRecordsTheWarningAndShowsItsScreen()",
+                  "nodeIdentifier" : "IntentTests/testShowWarningRecordsTheWarningAndShowsItsScreen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testShowWarningRecordsTheWarningAndShowsItsScreen",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.29s",
+                  "durationInSeconds" : 0.28992295265197754,
+                  "name" : "testShowWarningWithAnEmptyNameRecordsNothingAndSaysSo()",
+                  "nodeIdentifier" : "IntentTests/testShowWarningWithAnEmptyNameRecordsNothingAndSaysSo()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests/testShowWarningWithAnEmptyNameRecordsNothingAndSaysSo",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "IntentTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests/IntentTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "DopaDamTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        },
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "11s",
+                  "durationInSeconds" : 11.385705947875977,
+                  "name" : "testAnOpenVisitCanBeClosedFromHome()",
+                  "nodeIdentifier" : "ScreensTests/testAnOpenVisitCanBeClosedFromHome()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/ScreensTests/testAnOpenVisitCanBeClosedFromHome",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "21s",
+                  "durationInSeconds" : 21.115381002426147,
+                  "name" : "testIntroductionRunsOnceAndLeadsToTheTabs()",
+                  "nodeIdentifier" : "ScreensTests/testIntroductionRunsOnceAndLeadsToTheTabs()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/ScreensTests/testIntroductionRunsOnceAndLeadsToTheTabs",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "19s",
+                  "durationInSeconds" : 19.32379901409149,
+                  "name" : "testLargeText()",
+                  "nodeIdentifier" : "ScreensTests/testLargeText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/ScreensTests/testLargeText",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "13s",
+                  "durationInSeconds" : 13.168908953666687,
+                  "name" : "testTheWallFallsTheGateOpensAndVaoIsRecorded()",
+                  "nodeIdentifier" : "ScreensTests/testTheWallFallsTheGateOpensAndVaoIsRecorded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/ScreensTests/testTheWallFallsTheGateOpensAndVaoIsRecorded",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "15s",
+                  "durationInSeconds" : 15.836676955223083,
+                  "name" : "testTimeUpIsShownOnce()",
+                  "nodeIdentifier" : "ScreensTests/testTimeUpIsShownOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/ScreensTests/testTimeUpIsShownOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "11s",
+                  "durationInSeconds" : 11.777076959609985,
+                  "name" : "testTimeUpWithMotion()",
+                  "nodeIdentifier" : "ScreensTests/testTimeUpWithMotion()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/ScreensTests/testTimeUpWithMotion",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ScreensTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/ScreensTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1m 39s",
+                  "durationInSeconds" : 99.95052897930145,
+                  "name" : "testLoweringALockTimeNeedsTheWaitAndThePhraseThenIsSaved()",
+                  "nodeIdentifier" : "SettingsTests/testLoweringALockTimeNeedsTheWaitAndThePhraseThenIsSaved()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/SettingsTests/testLoweringALockTimeNeedsTheWaitAndThePhraseThenIsSaved",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "26s",
+                  "durationInSeconds" : 26.41214406490326,
+                  "name" : "testRaisingALockTimeSavesWithoutConfirmation()",
+                  "nodeIdentifier" : "SettingsTests/testRaisingALockTimeSavesWithoutConfirmation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/SettingsTests/testRaisingALockTimeSavesWithoutConfirmation",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "21s",
+                  "durationInSeconds" : 21.144816040992737,
+                  "name" : "testWeakeningWhileStudyingIsRefusedWithAVisibleMessage()",
+                  "nodeIdentifier" : "SettingsTests/testWeakeningWhileStudyingIsRefusedWithAVisibleMessage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/SettingsTests/testWeakeningWhileStudyingIsRefusedWithAVisibleMessage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SettingsTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/SettingsTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "15s",
+                  "durationInSeconds" : 15.242990016937256,
+                  "name" : "testChartAndProgressCardsHaveData()",
+                  "nodeIdentifier" : "StatsTests/testChartAndProgressCardsHaveData()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/StatsTests/testChartAndProgressCardsHaveData",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "40s",
+                  "durationInSeconds" : 40.57540702819824,
+                  "name" : "testRiskCardSuggestsAWindowThatCanBeAddedAndRemovedOnlyAfterConfirmation()",
+                  "nodeIdentifier" : "StatsTests/testRiskCardSuggestsAWindowThatCanBeAddedAndRemovedOnlyAfterConfirmation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/StatsTests/testRiskCardSuggestsAWindowThatCanBeAddedAndRemovedOnlyAfterConfirmation",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "StatsTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/StatsTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "57s",
+                  "durationInSeconds" : 57.225221037864685,
+                  "name" : "testEverySubPageRendersAndSwipesBack()",
+                  "nodeIdentifier" : "TabsTests/testEverySubPageRendersAndSwipesBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/TabsTests/testEverySubPageRendersAndSwipesBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "40s",
+                  "durationInSeconds" : 40.975170969963074,
+                  "name" : "testEveryTabRenders()",
+                  "nodeIdentifier" : "TabsTests/testEveryTabRenders()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/TabsTests/testEveryTabRenders",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "14s",
+                  "durationInSeconds" : 14.151013016700745,
+                  "name" : "testNotificationPermissionButtonAsksTheSystem()",
+                  "nodeIdentifier" : "TabsTests/testNotificationPermissionButtonAsksTheSystem()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/TabsTests/testNotificationPermissionButtonAsksTheSystem",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "8s",
+                  "durationInSeconds" : 8.047561049461365,
+                  "name" : "testWarningScreensFitTheScreen()",
+                  "nodeIdentifier" : "TabsTests/testWarningScreensFitTheScreen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/TabsTests/testWarningScreensFitTheScreen",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "TabsTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/TabsTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "22s",
+                  "durationInSeconds" : 22.602668046951294,
+                  "name" : "testAlternativeActivityRunsATimer()",
+                  "nodeIdentifier" : "WarningFlowTests/testAlternativeActivityRunsATimer()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/WarningFlowTests/testAlternativeActivityRunsATimer",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "15s",
+                  "durationInSeconds" : 15.251734972000122,
+                  "name" : "testExitRecordsTheChoiceAndLeavesTheScreen()",
+                  "nodeIdentifier" : "WarningFlowTests/testExitRecordsTheChoiceAndLeavesTheScreen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/WarningFlowTests/testExitRecordsTheChoiceAndLeavesTheScreen",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "9s",
+                  "durationInSeconds" : 9.332157015800476,
+                  "name" : "testFirstWarningAsksAndKeepsVaoLockedDuringTheCountdown()",
+                  "nodeIdentifier" : "WarningFlowTests/testFirstWarningAsksAndKeepsVaoLockedDuringTheCountdown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/WarningFlowTests/testFirstWarningAsksAndKeepsVaoLockedDuringTheCountdown",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "37s",
+                  "durationInSeconds" : 37.553704023361206,
+                  "name" : "testSecondWarningIsLevelOneAndVaoLeadsToMinutesAndTheAllowedScreen()",
+                  "nodeIdentifier" : "WarningFlowTests/testSecondWarningIsLevelOneAndVaoLeadsToMinutesAndTheAllowedScreen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/WarningFlowTests/testSecondWarningIsLevelOneAndVaoLeadsToMinutesAndTheAllowedScreen",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "47s",
+                  "durationInSeconds" : 47.638355016708374,
+                  "name" : "testStudySessionMakesTheWarningLockThirtySecondsWithShortOptionsOnly()",
+                  "nodeIdentifier" : "WarningFlowTests/testStudySessionMakesTheWarningLockThirtySecondsWithShortOptionsOnly()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/WarningFlowTests/testStudySessionMakesTheWarningLockThirtySecondsWithShortOptionsOnly",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "WarningFlowTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests/WarningFlowTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "DopaDamUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/DopaDam/DopaDamUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "DopaDam",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

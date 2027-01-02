@@ -1,0 +1,6 @@
+/Users/runner/work/dopa-dam/dopa-dam/ios/native/DopaDamTests/IntentTests.swift:104:13: warning: variable 'intent' was never mutated; consider changing to 'let' constant
+/Users/runner/work/dopa-dam/dopa-dam/ios/native/DopaDamTests/IntentTests.swift:119:13: warning: variable 'intent' was never mutated; consider changing to 'let' constant
+/Users/runner/work/dopa-dam/dopa-dam/ios/native/DopaDamTests/IntentTests.swift:30:13: warning: variable 'intent' was never mutated; consider changing to 'let' constant
+/Users/runner/work/dopa-dam/dopa-dam/ios/native/DopaDamTests/IntentTests.swift:88:13: warning: variable 'intent' was never mutated; consider changing to 'let' constant
+2027-01-02 12:50:32.855 appintentsnltrainingprocessor[6969:24280] error: Unable to parse extract.actionsdata
+2027-01-02 12:50:36.391 appintentsmetadataprocessor[7094:24616] warning: Metadata extraction skipped. No AppIntents.framework dependency found.

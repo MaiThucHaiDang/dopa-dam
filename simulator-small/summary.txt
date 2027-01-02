@@ -1,0 +1,15 @@
+result bundle: Test.xcresult small / iPhone SE (3rd generation)
+PASS  ScreensTests.testAnOpenVisitCanBeClosedFromHome()  20.879698991775513
+PASS  ScreensTests.testIntroductionRunsOnceAndLeadsToTheTabs()  20.999886989593506
+PASS  ScreensTests.testLargeText()  21.513957023620605
+PASS  ScreensTests.testTheWallFallsTheGateOpensAndVaoIsRecorded()  14.818189024925232
+PASS  ScreensTests.testTimeUpIsShownOnce()  32.15085196495056
+PASS  ScreensTests.testTimeUpWithMotion()  10.173563957214355
+PASS  StatsTests.testChartAndProgressCardsHaveData()  14.16945993900299
+PASS  StatsTests.testRiskCardSuggestsAWindowThatCanBeAddedAndRemovedOnlyAfterConfirmation()  33.631807923316956
+PASS  TabsTests.testEverySubPageRendersAndSwipesBack()  58.45069992542267
+PASS  TabsTests.testEveryTabRenders()  44.907970905303955
+PASS  TabsTests.testNotificationPermissionButtonAsksTheSystem()  14.460492014884949
+PASS  TabsTests.testWarningScreensFitTheScreen()  7.056167006492615
+total: 12, passed: 12, failed: 0, skipped: 0
+screenshots: 57, text notes: 6
