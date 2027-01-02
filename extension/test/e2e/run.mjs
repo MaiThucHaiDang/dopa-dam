@@ -55,6 +55,17 @@ const server = createServer((req, res) => {
   if (req.url?.startsWith("/learn")) {
     res.end(`<!doctype html><title>Bài học</title><h1>Bài học</h1>
       <button id="spa" onclick="history.pushState({}, '', '/feed')">Sang feed (SPA)</button>`);
+  } else if (req.url?.startsWith("/chat")) {
+    res.end(`<!doctype html><title>Tin nhắn</title><h1>Tin nhắn</h1><textarea id="draft"></textarea>
+      <a id="photo" href="http://blocked.test:${PORT}/photo">Ảnh</a>
+      <button id="script" onclick="location.href='http://blocked.test:${PORT}/photo'">Ảnh</button>
+      <a id="tab" target="_blank" href="http://blocked.test:${PORT}/photo">Ảnh ở tab mới</a>
+      <a id="short" href="http://short.test:${PORT}/short">Link rút gọn</a>
+      <a id="shortTab" target="_blank" href="http://short.test:${PORT}/short">Link rút gọn ở tab mới</a>
+      <button id="popup" onclick="window.open('http://blocked.test:${PORT}/photo','p','width=400,height=300')">Cửa sổ</button>
+      <a id="visit" href="http://visit.test:${PORT}/page-light">Trang</a>`);
+  } else if (req.url?.startsWith("/short")) {
+    res.end(`<!doctype html><script>location.replace("http://blocked.test:${PORT}/photo")</script>`);
   } else if (req.url?.startsWith("/page")) {
     res.end(VISITED_PAGE(req.url));
   } else if (req.url?.startsWith("/watch") || req.url?.startsWith("/playlist")) {
@@ -79,7 +90,7 @@ const context = await chromium.launchPersistentContext(profile, {
     `--load-extension=${dist}`,
     "--no-first-run",
     // youtube.com hosts resolve to the local fake site, so YouTube rules can be exercised without a network.
-    "--host-resolver-rules=MAP youtube.com 127.0.0.1, MAP *.youtube.com 127.0.0.1, MAP test.facebook.com 127.0.0.1, MAP blocked.test 127.0.0.1, MAP visit.test 127.0.0.1, MAP other.test 127.0.0.1",
+    "--host-resolver-rules=MAP youtube.com 127.0.0.1, MAP *.youtube.com 127.0.0.1, MAP test.facebook.com 127.0.0.1, MAP blocked.test 127.0.0.1, MAP visit.test 127.0.0.1, MAP other.test 127.0.0.1, MAP chat.test 127.0.0.1, MAP short.test 127.0.0.1",
   ],
   ...(browserHome && {
     env: {
@@ -773,6 +784,103 @@ try {
     await gone;
     await popup.locator("#visits").waitFor({ state: "hidden" });
     await popup.close();
+  });
+
+  const CHAT = `http://chat.test:${PORT}/chat`;
+  const isWall = (u) => u.href.startsWith(`${EXT}/warning.html`);
+  async function openChat() {
+    await send({ type: "options:setDomainRule", pattern: "blocked.test", tag: "entertainment", confirmed: false });
+    const page = await context.newPage();
+    await page.goto(CHAT);
+    await page.locator("#draft").fill("đang gõ dở");
+    return page;
+  }
+  /** At the wall: Thoát, and no second wall on the way. */
+  async function exitWall(page) {
+    await page.waitForURL(isWall, { timeout: 10_000 });
+    await page.locator("#choice[data-ready]").waitFor({ state: "visible" });
+    const before = (await send({ type: "popup:get" })).warningsToday;
+    await page.bringToFront();
+    await page.keyboard.press("Enter").catch(() => undefined);
+    return async () => assert.equal((await send({ type: "popup:get" })).warningsToday, before, "another wall on the way back");
+  }
+
+  for (const how of ["photo", "script", "short"]) {
+    await test(`back: Thoát returns to the chat the link (${how}) was clicked in, twice in a row`, async () => {
+      const page = await openChat();
+      for (let i = 0; i < 2; i++) {
+        await page.locator(`#${how}`).click({ noWaitAfter: true });
+        const calm = await exitWall(page);
+        await page.waitForURL(CHAT, { timeout: 5000 });
+        await page.waitForTimeout(1800);
+        assert.equal(page.url(), CHAT);
+        await calm();
+      }
+      await page.close();
+    });
+  }
+
+  await test("back: in-page navigation from an allowed page returns to that page", async () => {
+    await send({ type: "options:setDomainRule", pattern: "127.0.0.1", tag: "entertainment", confirmed: false });
+    await send({ type: "options:addAllowUrl", text: "127.0.0.1/learn", confirmed: true });
+    const page = await context.newPage();
+    const learn = `http://127.0.0.1:${PORT}/learn`;
+    await page.goto(learn);
+    await page.waitForTimeout(300);
+    await page.locator("#spa").click();
+    const calm = await exitWall(page);
+    await page.waitForURL(learn, { timeout: 5000 });
+    await page.waitForTimeout(1800);
+    assert.equal(page.url(), learn);
+    await calm();
+    await page.close();
+  });
+
+  for (const how of ["tab", "shortTab", "popup"]) {
+    await test(`back: a link in a tab of its own (${how}) closes that tab only, and the chat is in front`, async () => {
+      const page = await openChat();
+      const [opened] = await Promise.all([context.waitForEvent("page"), page.locator(`#${how}`).click()]);
+      const closed = opened.waitForEvent("close", { timeout: 8000 });
+      await exitWall(opened);
+      await closed;
+      assert.equal(await page.locator("#draft").inputValue(), "đang gõ dở");
+      const active = await context.serviceWorkers()[0].evaluate(async () => (await chrome.tabs.query({ active: true })).map((t) => t.url));
+      assert.ok(active.includes(CHAT), active.join(" "));
+      await page.close();
+    });
+  }
+
+  for (const end of ["Đóng đập", "the end of the time"]) {
+    await test(`back: after ${end} the tab returns to the chat from before the site`, async () => {
+      await endAll();
+      const page = await openChat();
+      await page.locator("#visit").click({ noWaitAfter: true });
+      await page.waitForURL(isWall);
+      await page.waitForFunction(() => document.querySelector("#choice[data-ready]") && !document.querySelector("#enter").disabled, null, { timeout: 8000 });
+      await page.locator("#enter").click();
+      await page.locator("#allow-buttons button").first().click();
+      await page.waitForURL(`${VISIT}/page-light`, { timeout: 5000 });
+      await page.goto(`${VISIT}/page-dark`);
+      await page.waitForTimeout(500);
+      if (end === "Đóng đập") assert.deepEqual(await send({ type: "visit:close", object: "visit.test" }), { ok: true });
+      else {
+        await setRemaining(1500);
+        await page.waitForURL((u) => u.href.startsWith(`${EXT}/timeup.html`), { timeout: 10_000 });
+        await page.keyboard.press("Enter");
+      }
+      await page.waitForURL(CHAT, { timeout: 5000 });
+      await page.close();
+    });
+  }
+
+  await test("back: a video clicked during a visit to another site returns to that site", async () => {
+    await endAll();
+    const page = await openVisit("/page-light");
+    await page.evaluate((u) => void (location.href = u), `http://blocked.test:${PORT}/photo`);
+    await exitWall(page);
+    await page.waitForURL(`${VISIT}/page-light`, { timeout: 5000 });
+    await endAll();
+    await page.close().catch(() => undefined);
   });
 
   await test("visit: the overlay goes into full screen and back", async () => {

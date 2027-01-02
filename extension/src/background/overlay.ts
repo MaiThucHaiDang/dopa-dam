@@ -7,12 +7,6 @@ import { visitWindow } from "./visits";
 const BLANK_PAGE = chrome.runtime.getURL("blank.html");
 const ports = new Set<chrome.runtime.Port>();
 
-export async function closeOrBlank(tabId: number, windowId: number): Promise<void> {
-  const tabs = await chrome.tabs.query({ windowId });
-  if (tabs.length > 1) await chrome.tabs.remove(tabId);
-  else await chrome.tabs.update(tabId, { url: BLANK_PAGE });
-}
-
 /** Closes tabs without waiting for each: one may ask "Leave site?" and never answer. A window keeps one empty page. */
 export async function closeAll(tabs: readonly { id: number; windowId: number }[]): Promise<void> {
   for (const windowId of new Set(tabs.map((t) => t.windowId))) {

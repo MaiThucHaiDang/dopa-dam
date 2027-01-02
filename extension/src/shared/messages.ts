@@ -40,9 +40,10 @@ export type Request =
   | { type: "popup:get" }
   /** "Đóng" in the popup: the running visit of this site ends now. */
   | { type: "visit:close"; object: string }
-  /** The time-up page: what ran out, and leaving it (closes the tab as Thoát does). No event is recorded. */
+  /** The time-up page: what ran out. */
   | { type: "timeup:get"; url: string }
-  | { type: "timeup:leave" }
+  /** This tab goes as with Thoát: back to the last page that is not blocked, closed if there is none. No event is recorded. */
+  | { type: "tab:leave" }
   /** From the YouTube content script: is this page open through an allowed link (lecture mode)? */
   | { type: "lecture:check"; url: string };
 

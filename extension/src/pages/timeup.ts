@@ -30,7 +30,7 @@ function calmWater(): void {
 }
 
 async function leave(): Promise<void> {
-  await sendRequest<SimpleResponse>({ type: "timeup:leave" });
+  await sendRequest<SimpleResponse>({ type: "tab:leave" });
 }
 
 async function main(): Promise<void> {

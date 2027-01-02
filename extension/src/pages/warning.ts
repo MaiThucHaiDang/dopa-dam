@@ -1,6 +1,6 @@
 // The warning shown instead of a blocked page. Thoát is always one keypress away;
 // Vào unlocks after the countdown and only responds to a real mouse click or touch.
-import { ERROR_TEXT, sendRequest, type DecideResponse, type WarningInit } from "../shared/messages";
+import { ERROR_TEXT, sendRequest, type DecideResponse, type SimpleResponse, type WarningInit } from "../shared/messages";
 import type { Decision } from "../background/state";
 import { resumeVisibleMs } from "../core/countdown";
 import { seedOf, warningLine } from "../shared/lines";
@@ -293,10 +293,7 @@ enterButton.addEventListener("click", (e) => {
 // A fresh interception: the target goes through the blocking rules again, so a new warning (and event) with
 // its own countdown appears, or the page loads directly if it is no longer blocked.
 byId("reopen").addEventListener("click", () => location.assign(target));
-byId("close-tab").addEventListener("click", async () => {
-  const tab = await chrome.tabs.getCurrent();
-  if (tab?.id !== undefined) await chrome.tabs.remove(tab.id);
-});
+byId("close-tab").addEventListener("click", () => void sendRequest<SimpleResponse>({ type: "tab:leave" }));
 
 const SKIP_KEY = "dopadam-skip";
 const SKIP_LOOP_MS = 5000;

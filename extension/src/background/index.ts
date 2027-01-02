@@ -27,11 +27,12 @@ import type {
 } from "../shared/messages";
 import { AgentBridge, type AgentConfig, type AgentResult, type WarningContext } from "./agent";
 import { carryOver, damFigures, readLedger, updateLedger } from "./ledger";
+import { forgetTab, leaveTabs, noteOpenTab, notePage, noteWall, replaceWithWall } from "./leave";
 import * as L from "./logic";
 import { allowRegexes, buildDnrRules } from "./rules";
 import { ACTIVITIES, DOMAIN_SUGGESTIONS, type AllowWindow, type Decision, type State, type WarningEvent } from "./state";
 import { readState, updateState } from "./store";
-import { acceptVisitPort, closeAll, closeOrBlank, fxStored, noticeShown, pushVisits, syncTab } from "./overlay";
+import { acceptVisitPort, fxStored, noticeShown, pushVisits, syncTab } from "./overlay";
 import { mergeAgentWindows } from "./visits";
 import { damLevel } from "../ui/dam/energy";
 
@@ -130,12 +131,14 @@ function applyRules(): Promise<void> {
 }
 
 /** Catches what declarativeNetRequest cannot see: in-page navigation (YouTube) and back/forward cache. */
-async function onNavigation(tabId: number, url: string, frameId: number): Promise<void> {
-  if (frameId !== 0 || tabId < 0 || url.startsWith(EXTENSION_ORIGIN)) return;
+async function onNavigation(tabId: number, url: string, frameId: number, qualifiers: readonly string[]): Promise<void> {
+  if (frameId !== 0 || tabId < 0) return;
+  if (url.startsWith(EXTENSION_ORIGIN)) return;
+  const backForward = qualifiers.includes("forward_back");
+  const noted = notePage(tabId, url);
   const state = await readState();
-  if (L.evaluateUrl(L.interceptConfig(state), url, Date.now()).intercept) {
-    await chrome.tabs.update(tabId, { url: warningUrlFor(url) });
-  }
+  if (L.evaluateUrl(L.interceptConfig(state), url, Date.now()).intercept) await replaceWithWall(tabId, url, warningUrlFor(url), backForward);
+  await noted;
 }
 
 // ---- Allow windows ---------------------------------------------------------
@@ -193,7 +196,7 @@ async function timeUp(ended: AllowWindow[]): Promise<void> {
   await scheduleDue();
 }
 
-/** A tab that has to leave its site; `close`: by closing, after "Đóng đập". */
+/** A tab that has to leave its site; `close`: as Thoát does, after "Đóng đập". */
 interface Due {
   object: string;
   at: number;
@@ -247,13 +250,13 @@ async function finishLeaving(): Promise<void> {
     });
     // An open question holds the page still; the navigation then waits for its answer.
     await Promise.race([silence.catch(() => undefined), new Promise((r) => setTimeout(r, 2000))]);
-    if (due.close) await closeAll([{ id: tabId, windowId: tab.windowId }]);
+    if (due.close) await leaveTabs([{ id: tabId, windowId: tab.windowId }]);
     else void chrome.tabs.update(tabId, { url: `${TIMEUP_PAGE}#${url}` }).catch(() => undefined);
   }
   await scheduleDue();
 }
 
-/** "Đóng đập": the visit ends now and the site's tabs close, as Thoát does. */
+/** "Đóng đập": the visit ends now and the site's tabs leave it, as Thoát does. */
 async function endVisit(object: string): Promise<SimpleResponse> {
   const now = Date.now();
   const open = (await readState()).allowWindows.find((w) => w.object === object && w.expiresAt > now);
@@ -288,7 +291,7 @@ async function clearVisit(object: string): Promise<void> {
     going.push({ id: tab.id, windowId: tab.windowId });
     await markDue(tab.id, { object, at: now + DUE_MS, close: true });
   }
-  await closeAll(going);
+  await leaveTabs(going);
   await scheduleDue();
 }
 
@@ -527,13 +530,13 @@ async function decide(
     if (r.ok && r.window && !shared) r.window.local = true;
     return r;
   });
-  const closeTab = (): DecideResponse => {
+  const leave = (): DecideResponse => {
     const tab = sender.tab;
-    // Answer first; closing the tab would otherwise drop the response. The wait also lets the wall lift.
-    if (tab?.id !== undefined) setTimeout(() => void closeOrBlank(tab.id!, tab.windowId), 500);
+    // Answer first; leaving the page would otherwise drop the response. The wait also lets the wall lift.
+    if (tab?.id !== undefined) setTimeout(() => void leaveTabs([{ id: tab.id!, windowId: tab.windowId }]), 500);
     return { ok: true, action: "closed" };
   };
-  if (!result.ok) return isStaleExit(msg.decision, result.error) ? closeTab() : result;
+  if (!result.ok) return isStaleExit(msg.decision, result.error) ? leave() : result;
   const event = result.event;
   switch (event.decision) {
     case "enter":
@@ -548,7 +551,7 @@ async function decide(
       return { ok: true, action: "timer", endsAt };
     }
     default:
-      return closeTab();
+      return leave();
   }
 }
 
@@ -681,9 +684,9 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
       return endVisit(msg.object);
     case "timeup:get":
       return timeUpView(msg.url);
-    case "timeup:leave": {
+    case "tab:leave": {
       const tab = sender.tab;
-      if (tab?.id !== undefined) await closeOrBlank(tab.id, tab.windowId);
+      if (tab?.id !== undefined) await leaveTabs([{ id: tab.id, windowId: tab.windowId }]);
       return { ok: true };
     }
     case "lecture:check":
@@ -762,10 +765,17 @@ chrome.runtime.onMessage.addListener((msg: Request, sender, sendResponse) => {
 
 for (const event of [chrome.webNavigation.onHistoryStateUpdated, chrome.webNavigation.onCommitted, chrome.webNavigation.onReferenceFragmentUpdated]) {
   event.addListener((d) => {
-    void onNavigation(d.tabId, d.url, d.frameId);
+    void onNavigation(d.tabId, d.url, d.frameId, d.transitionQualifiers);
     if (d.frameId === 0) void syncTab(d.tabId);
   });
 }
+// Not with the events above: the wall changes its own address once it is there.
+chrome.webNavigation.onCommitted.addListener((d) => {
+  if (d.frameId !== 0 || !d.url.startsWith(WARNING_PAGE)) return;
+  const qualifiers: readonly string[] = d.transitionQualifiers;
+  void noteWall(d.tabId, { redirected: qualifiers.includes("client_redirect"), backForward: qualifiers.includes("forward_back") });
+});
+chrome.tabs.onRemoved.addListener(forgetTab);
 chrome.tabs.onActivated.addListener(({ tabId }) => void syncTab(tabId));
 // The overlay follows every change of the windows or its settings: Vào, the agent, another tab, the popup.
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -791,7 +801,11 @@ async function setup(): Promise<void> {
   await applyRules();
   for (const window of (await readState()).allowWindows) scheduleWindowAlarms(window);
   // An updated or reloaded extension leaves its old overlay dead in the open pages.
-  for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) if (tab.id !== undefined) void syncTab(tab.id);
+  for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
+    if (tab.id === undefined) continue;
+    void syncTab(tab.id);
+    if (tab.url) void noteOpenTab(tab.id, tab.url);
+  }
   if (!(await chrome.alarms.get(TICK_ALARM))) chrome.alarms.create(TICK_ALARM, { periodInMinutes: 1 });
   await ensureAgent();
 }
