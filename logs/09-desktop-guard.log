@@ -1,0 +1,15 @@
+        foreground 8 s after a hidden start: hwnd=196982 title='C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent' class='CASCADIA_HOSTING_WINDOW_CLASS' visible=True pid=3232
+  ok    starting hidden does not take the keyboard focus
+  ok    tag notepad.exe as entertainment
+        foreground after Notepad started: hwnd=131664 title='DopaDam' class='Tauri Window' visible=True pid=5356
+        foreground after the click: hwnd=131664 title='DopaDam' class='Tauri Window' visible=True pid=5356
+  ok    opening Notepad shows the warning in front
+  ok    Enter means Thoát: decision recorded and Notepad minimized
+  ok    the wall covers the whole screen
+  ok    Vào lets the maximised program back as it was
+  ok    the timer pill shows in the corner
+  ok    a banner announces the last minute
+  ok    last seconds, time-up wall, no extra opening
+  ok    opening the program again asks again
+
+All desktop checks passed

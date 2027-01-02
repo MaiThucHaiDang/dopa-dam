@@ -1,0 +1,16 @@
+commit: b9a34085bc7eb8baf6d88a3e117ede9d25082c45
+run: https://github.com/MaiThucHaiDang/dopa-dam/actions/runs/53299358065
+runner: Microsoft Windows Server 2025 Datacenter 10.0.26100
+
+step           result     detail
+desktop-info   success    
+npm-ci         success    
+ui-check       success    Tests  40 passed (40)
+cargo-test     success    113 passed, 0 failed
+mock-sync      success    117 passed (all tests incl. the 2 mock-server ones), 0 failed
+clippy         success    0 diagnostics
+debug-build    success    
+nsis-build     success    DopaDam_2.4.0_x64-setup.exe
+smoke          success    smoke: 9 passed, 0 failed
+desktop-guard  success    10 ok, 0 FAIL
+ext-with-agent success    20 ok, 0 FAIL
