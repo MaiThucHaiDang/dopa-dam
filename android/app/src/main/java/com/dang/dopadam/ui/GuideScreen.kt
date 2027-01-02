@@ -34,6 +34,7 @@ import com.dang.dopadam.logic.PhoneBrand
 import com.dang.dopadam.logic.brandSteps
 import com.dang.dopadam.logic.detectBrand
 import com.dang.dopadam.service.Permissions
+import com.dang.dopadam.service.UsageGuardService
 import com.dang.dopadam.ui.theme.Tokens
 
 fun Context.tryStart(vararg intents: Intent): Boolean {
@@ -91,9 +92,9 @@ private fun BrandCard(context: Context) {
     SectionCard("Các bước riêng cho ${brand.label} (máy của bạn)") {
         Muted(
             if (brand == PhoneBrand.XIAOMI) {
-                "HyperOS và MIUI hay tắt app chạy nền, kéo theo mất quyền Trợ năng. Làm đủ ba bước rồi đánh dấu."
+                "HyperOS và MIUI hay tắt app chạy nền, khi đó DopaDam ngừng canh. Làm đủ ba bước rồi đánh dấu."
             } else {
-                "Máy hay tắt app chạy nền, kéo theo mất quyền Trợ năng. Làm đủ các bước rồi đánh dấu."
+                "Máy hay tắt app chạy nền, khi đó DopaDam ngừng canh. Làm đủ các bước rồi đánh dấu."
             },
         )
         for (step in brandSteps(brand)) {
@@ -106,6 +107,24 @@ private fun BrandCard(context: Context) {
         }
         if (brand != PhoneBrand.XIAOMI) Muted("Tên mục có thể hơi khác tùy phiên bản máy.")
     }
+}
+
+const val BY_USAGE_TITLE = "Canh không cần Trợ năng"
+const val BY_USAGE_DETAIL = "Dành cho máy có app ngân hàng báo lỗi vì quyền Trợ năng, như MB Bank. Đổi lại, đập rơi chậm hơn một chút và không canh được trang web trong trình duyệt."
+
+/** The two permissions that take the place of accessibility. */
+@Composable
+private fun UsageRows(context: Context, resumes: Int) {
+    CheckRow(
+        "Truy cập dữ liệu sử dụng",
+        remember(resumes) { Permissions.usageAllowed(context) },
+        "Chọn DopaDam trong danh sách rồi bật. Chỉ để biết app nào vừa mở.",
+    ) { context.tryStart(Permissions.usageSettings()) }
+    CheckRow(
+        "Hiển thị trên ứng dụng khác",
+        remember(resumes) { Permissions.overlayAllowed(context) },
+        "Để con đập rơi xuống trước app giải trí.",
+    ) { context.tryStart(Permissions.overlaySettings(context), Permissions.appDetails(context)) }
 }
 
 /** FR13 and spec section 7: permission checklist, the phone maker's steps and how the app works. */
@@ -121,14 +140,24 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
     val coverRefused = remember(resumes) { (context.applicationContext as DopaDamApp).repository.prefs.coverRefused }
     val askNotifications = rememberNotificationAsk { resumes++ }
 
+    var byUsage by remember { mutableStateOf(Permissions.byUsage(context)) }
+
     SubPage("Quyền và hướng dẫn", onBack) {
+        SectionCard("Cách canh app") {
+            SwitchRow(BY_USAGE_TITLE, BY_USAGE_DETAIL, byUsage) {
+                byUsage = it
+                UsageGuardService.choose(context, it)
+                resumes++
+            }
+            if (!byUsage && !accessibility) Muted("Đang dùng Trợ năng: bật quyền ở mục bên dưới.")
+        }
         SectionCard("Kiểm tra tình trạng") {
-            CheckRow(
+            if (byUsage) UsageRows(context, resumes) else CheckRow(
                 "Quyền Trợ năng",
                 accessibility,
                 "Cài đặt → Trợ năng → Ứng dụng đã tải xuống → DopaDam bảo vệ → Bật. DopaDam chỉ biết app nào vừa mở, không đọc nội dung màn hình.",
             ) { context.tryStart(Permissions.accessibilitySettings()) }
-            CheckRow("Thông báo", notifications, "Để có đồng hồ đếm ngược, báo hết giờ nghỉ và báo khi mất quyền Trợ năng.") {
+            CheckRow("Thông báo", notifications, "Để có đồng hồ đếm ngược, báo hết giờ nghỉ và báo khi DopaDam ngừng canh.") {
                 askNotifications()
             }
             CheckRow("Chạy nền không giới hạn pin", battery, "Để hệ thống không tắt DopaDam khi tiết kiệm pin.") {
@@ -141,7 +170,7 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
                     "Máy không cho DopaDam tự mở màn hình của nó, nên video bên dưới có thể vẫn chạy. Trong quyền của DopaDam, bật \"Hiển thị cửa sổ bật lên khi chạy nền\".",
                 ) { context.tryStart(Permissions.xiaomiAppPermissions(context), Permissions.appDetails(context)) }
             }
-            CheckRow(
+            if (!byUsage) CheckRow(
                 "Chặn web trong trình duyệt (không bắt buộc)",
                 webGuard,
                 "Để mở YouTube hay Facebook bằng Chrome cũng bị hỏi. Chỉ đọc thanh địa chỉ của trình duyệt.",
@@ -150,10 +179,10 @@ fun GuideScreen(openSites: () -> Unit, onBack: () -> Unit) {
         }
 
         if (Permissions.mayNeedRestrictedSettings()) {
-            SectionCard("Nếu không bật được Trợ năng") {
+            SectionCard(if (byUsage) "Nếu không bật được quyền" else "Nếu không bật được Trợ năng") {
                 Muted(
-                    "Android 13 trở lên chặn quyền Trợ năng với app cài ngoài cửa hàng. Mở Thông tin ứng dụng → bấm menu ba chấm ở góc trên → " +
-                        "\"Cho phép cài đặt hạn chế\" (Allow restricted settings), rồi quay lại bật Trợ năng.",
+                    "Android đời mới chặn một số quyền với app cài ngoài cửa hàng. Mở Thông tin ứng dụng → bấm menu ba chấm ở góc trên → " +
+                        "\"Cho phép cài đặt hạn chế\" (Allow restricted settings), rồi quay lại bật.",
                 )
                 OutlinedButton(onClick = { context.tryStart(Permissions.appDetails(context)) }) { Text("Mở Thông tin ứng dụng") }
             }

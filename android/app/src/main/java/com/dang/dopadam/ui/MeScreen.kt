@@ -53,7 +53,7 @@ fun MeScreen(vm: MainViewModel, open: (MePage) -> Unit) {
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
     val missing = remember(resumes) {
-        listOf(Permissions.accessibilityEnabled(context), Permissions.notificationsAllowed(context), Permissions.batteryUnrestricted(context)).count { !it }
+        listOf(Permissions.guardAllowed(context), Permissions.notificationsAllowed(context), Permissions.batteryUnrestricted(context)).count { !it }
     }
     val rank = rankOf(dam.totalEnergy)
     TabPage("Tôi") {

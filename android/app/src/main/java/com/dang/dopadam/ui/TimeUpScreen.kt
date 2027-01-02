@@ -37,7 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dang.dopadam.logic.timeUpLine
-import com.dang.dopadam.service.GuardService
+import com.dang.dopadam.service.Guard
 import com.dang.dopadam.service.InstalledApps
 import com.dang.dopadam.ui.dam.Flying
 import com.dang.dopadam.ui.dam.Mood
@@ -71,7 +71,7 @@ fun TimeUpScreen(info: TimeUp, vm: MainViewModel, onDone: () -> Unit) {
     /** To the app used before the visit, or the home screen. */
     fun leave() {
         onDone()
-        val before = GuardService.afterTimeUp?.let { InstalledApps.reopen(context, it) }
+        val before = Guard.afterTimeUp?.let { InstalledApps.reopen(context, it) }
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (before == null || runCatching { context.startActivity(before) }.isFailure) context.startActivity(home)
     }

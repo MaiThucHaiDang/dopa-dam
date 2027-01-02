@@ -53,6 +53,10 @@ fun SitesContent(vm: MainViewModel) {
 
         SectionCard("Chặn trang web") {
             Muted("Mở trang giải trí trong Chrome hoặc trình duyệt khác thì cũng hiện câu hỏi như khi mở app.")
+            if (Permissions.byUsage(context)) {
+                Muted("Đang tắt, vì bạn chọn canh không cần Trợ năng. Đọc thanh địa chỉ của trình duyệt thì phải có Trợ năng. Đổi lại ở Tôi → Quyền và hướng dẫn.")
+                return@SectionCard
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Quyền \"DopaDam chặn web\"")
                 Text(if (enabled) "Đạt" else "Thiếu", color = if (enabled) Tokens.Accent else Tokens.Text)

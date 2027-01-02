@@ -38,8 +38,7 @@ def use(minutes):
         subprocess.run(["adb", "shell", f"run-as {PKG} sh -c 'cat > databases/{FILES[0]}'"], input=data, check=True)
     shell(f"am start -n {PKG}/.MainActivity --es route overview")
     time.sleep(3)
-    shell(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.service.GuardService; settings put secure accessibility_enabled 1")
-    time.sleep(2)
+    t.start_guard()
     shell("logcat -c; input keyevent KEYCODE_HOME")
 
 

@@ -50,7 +50,7 @@ private val TIME_UP = listOf(
     "Còn muốn xem nữa? Đập thì không muốn.",
 )
 
-fun timeUpLine(minutes: Int, seed: Int): String = pick(TIME_UP, seed).replace("%d", minutes.toString())
+fun timeUpLine(minutes: Int, seed: Int): String = if (minutes <= 0) "Hết giờ. Xin mời lên bờ." else pick(TIME_UP, seed).replace("%d", minutes.toString())
 
 private val MILESTONE = listOf("Nước đang rút.", "Liệu mà thu xếp.", "Xem nốt đi rồi lên bờ.", "Hải Ly đã cầm sẵn chìa khóa.")
 

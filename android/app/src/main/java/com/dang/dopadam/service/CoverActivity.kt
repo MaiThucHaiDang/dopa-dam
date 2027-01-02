@@ -20,7 +20,7 @@ class CoverActivity : Activity() {
     /** Nothing may leave the user on an empty screen. */
     private val leaveIfBare = object : Runnable {
         override fun run() {
-            if (GuardService.wallIsUp) handler.postDelayed(this, BARE_MS) else vanish()
+            if (Guard.wallIsUp) handler.postDelayed(this, BARE_MS) else vanish()
         }
     }
 

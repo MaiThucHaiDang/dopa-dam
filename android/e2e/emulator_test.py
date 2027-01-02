@@ -79,12 +79,35 @@ def screenshot(out_dir, name):
     Path(out_dir, name).write_bytes(png)
 
 
+# DOPADAM_BY_USAGE=1: every test that uses start_guard runs the way without accessibility (debug builds only).
+BY_USAGE = os.environ.get("DOPADAM_BY_USAGE") == "1"
+
+
+def start_guard(services=f"{PKG}/{PKG}.service.GuardService"):
+    """Starts the guard, after the app itself was opened once."""
+    if not BY_USAGE:
+        shell(f"settings put secure enabled_accessibility_services {services}; settings put secure accessibility_enabled 1")
+        time.sleep(2)
+        return
+    for _ in range(20):
+        if "dopadam.xml" in shell(f"run-as {PKG} ls shared_prefs", check=False):
+            break
+        time.sleep(0.5)
+    shell(f"settings delete secure enabled_accessibility_services; settings put secure accessibility_enabled 0; am force-stop {PKG}")
+    shell(f"appops set {PKG} GET_USAGE_STATS allow; appops set {PKG} SYSTEM_ALERT_WINDOW allow")
+    prefs = "shared_prefs/dopadam.xml"
+    shell(f"""run-as {PKG} sh -c 'grep -q byUsage {prefs} || sed -i "s#</map>#<boolean name=\\"byUsage\\" value=\\"true\\" /></map>#" {prefs}'""")
+    shell(f"am start -n {PKG}/.MainActivity --es route overview")
+    time.sleep(3)
+    assert "UsageGuardService" in shell(f"dumpsys activity services {PKG}", check=False), "the guard does not run"
+
+
 def overlay_visible():
-    """True when a visible accessibility overlay window (type 2032) owned by DopaDam is on screen."""
+    """True when the wall (an accessibility overlay, or an application overlay) is on screen."""
     dump = shell("dumpsys window windows", check=False)
     for block in re.split(r"\n\s*Window #\d+ ", dump):
         # Only the wall: the timer pill is a small overlay of its own.
-        if f"package={PKG}" in block and "fillxfill" in block and re.search(r"ty=(2032|ACCESSIBILITY_OVERLAY)", block) and "mViewVisibility=0x0" in block:
+        if f"package={PKG}" in block and "fillxfill" in block and re.search(r"ty=(2032|2038|ACCESSIBILITY_OVERLAY|APPLICATION_OVERLAY)", block) and "mViewVisibility=0x0" in block:
             return True
     return False
 

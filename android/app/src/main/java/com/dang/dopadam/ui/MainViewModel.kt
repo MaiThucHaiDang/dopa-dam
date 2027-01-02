@@ -25,7 +25,7 @@ import com.dang.dopadam.data.KIND_APP
 import com.dang.dopadam.data.KIND_DOMAIN
 import com.dang.dopadam.data.TagRuleEntity
 import com.dang.dopadam.logic.ErrorCode
-import com.dang.dopadam.service.GuardService
+import com.dang.dopadam.service.Guard
 import com.dang.dopadam.service.InstalledApp
 import com.dang.dopadam.service.InstalledApps
 import kotlinx.coroutines.Dispatchers
@@ -218,7 +218,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeGate(obj: String) {
-        viewModelScope.launch { GuardService.closeGateOf(obj) || repo.removeAllowWindow(obj).let { true } }
+        viewModelScope.launch { Guard.closeGateOf(obj) || repo.removeAllowWindow(obj).let { true } }
     }
 
     fun setDelay(app: InstalledApp, seconds: Int?) = submit("Tăng độ trễ cảnh báo của ${app.label}.") { confirmed ->

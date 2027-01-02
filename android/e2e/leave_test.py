@@ -66,8 +66,7 @@ def start(apk):
     adb("install", "-g", apk)
     shell(f"am start -n {PKG}/.MainActivity --es route overview")
     time.sleep(4)
-    shell(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.service.GuardService; settings put secure accessibility_enabled 1")
-    time.sleep(2)
+    t.start_guard()
     shell(f"am force-stop {APP}; logcat -c; input keyevent KEYCODE_HOME")
 
 

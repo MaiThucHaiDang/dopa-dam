@@ -16,10 +16,12 @@ class PermissionWatchWorker(context: Context, params: WorkerParameters) : Corout
     override suspend fun doWork(): Result {
         val app = applicationContext as DopaDamApp
         val prefs = app.repository.prefs
+        // Brings it back if the phone has killed it.
+        if (!Guard.isRunning) UsageGuardService.sync(applicationContext)
         val check = guardWatch(
             protectionEnabled = prefs.protectionEnabled && prefs.guardSeen,
-            accessibilityEnabled = Permissions.accessibilityEnabled(applicationContext),
-            serviceRunning = GuardService.isRunning,
+            accessibilityEnabled = Permissions.guardAllowed(applicationContext),
+            serviceRunning = Guard.isRunning,
             previousMissedChecks = prefs.getLong(MISSED_KEY).toInt(),
         )
         prefs.putLong(MISSED_KEY, check.missedChecks.toLong())
@@ -28,7 +30,7 @@ class PermissionWatchWorker(context: Context, params: WorkerParameters) : Corout
             GuardAlert.NOT_RUNNING -> Notifier.guardNotRunning(applicationContext)
             GuardAlert.NONE -> Unit
         }
-        app.repository.prune(System.currentTimeMillis(), GuardService.shownEventId)
+        app.repository.prune(System.currentTimeMillis(), Guard.shownEventId)
         return Result.success()
     }
 

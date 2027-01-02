@@ -56,7 +56,7 @@ class ActivityTimerReceiver : BroadcastReceiver() {
 
 /** "Đóng đập ngay" on the notification of an open gate. */
 class CloseGateReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = GuardService.closeOpenGate(intent.getStringExtra(EXTRA_OBJECT))
+    override fun onReceive(context: Context, intent: Intent) = Guard.closeOpenGate(intent.getStringExtra(EXTRA_OBJECT))
 
     companion object {
         const val EXTRA_OBJECT = "object"

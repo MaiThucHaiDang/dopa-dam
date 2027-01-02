@@ -57,6 +57,11 @@ def inside_the_chat():
     open_chat()
     tap_link("inside")
     thoat()
+    if t.BY_USAGE:
+        # Nobody can press the back key there: the chat app starts anew.
+        assert not overlay_visible() and CHAT in front(), front()
+        open_chat()
+        return
     in_chat()
 
 
@@ -165,8 +170,7 @@ def main():
         adb("install", "-g", args.apk)
         shell(f"am force-stop {CHROME}; am start -n {PKG}/.MainActivity --es route overview")
         time.sleep(4)
-        shell(f"settings put secure enabled_accessibility_services {SERVICES}; settings put secure accessibility_enabled 1")
-        time.sleep(2)
+        t.start_guard(SERVICES)
         for name, step in steps:
             check(name, step)
     shell("settings delete global dopadam_visit_minute_ms")

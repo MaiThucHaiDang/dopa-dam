@@ -1,6 +1,6 @@
 package com.dang.dopadam.service
 
-import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -19,8 +19,8 @@ import com.dang.dopadam.ui.dam.FinalCountdown
 import com.dang.dopadam.ui.dam.MilestoneBanner
 import com.dang.dopadam.ui.dam.TimerPill
 
-/** The floating parts of an open gate. GuardService says what is in front and how long is left; this only shows it. */
-class SessionUi(private val service: AccessibilityService, private val prefs: Prefs, private val onClose: () -> Unit) {
+/** The floating parts of an open gate. Guard says what is in front and how long is left; this only shows it. */
+class SessionUi(private val service: Context, private val prefs: Prefs, private val onClose: () -> Unit) {
     private val handler = Handler(Looper.getMainLooper())
     private val remaining = mutableLongStateOf(0)
     private val total = mutableLongStateOf(1)

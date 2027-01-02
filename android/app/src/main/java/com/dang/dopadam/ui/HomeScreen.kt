@@ -52,7 +52,7 @@ import com.dang.dopadam.logic.countdownText
 import com.dang.dopadam.logic.lakeLine
 import com.dang.dopadam.logic.rankOf
 import com.dang.dopadam.logic.showUpdate
-import com.dang.dopadam.service.GuardService
+import com.dang.dopadam.service.Guard
 import com.dang.dopadam.service.InstalledApps
 import com.dang.dopadam.service.Permissions
 import com.dang.dopadam.sync.RemoteConfigStore
@@ -83,7 +83,7 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
             vm.refreshToday()
         }
     }
-    val accessibility = remember(resumes) { Permissions.accessibilityEnabled(context) }
+    val accessibility = remember(resumes) { Permissions.guardAllowed(context) }
     val missing = remember(resumes) {
         listOf(accessibility, Permissions.notificationsAllowed(context), Permissions.batteryUnrestricted(context)).count { !it }
     }
@@ -110,7 +110,7 @@ fun HomeScreen(vm: MainViewModel, openGuide: () -> Unit, openFocus: () -> Unit, 
                 DamScene(dam.level.toFloat(), dam.energyToday / BRIGHT_DAY_KWH, studying, mood, Modifier.fillMaxSize())
                 Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
                     // Said only when something is wrong.
-                    if (!guarded || !GuardService.isRunning) {
+                    if (!guarded || !Guard.isRunning) {
                         Text(
                             when {
                                 !protection -> "Bảo vệ đang tắt"

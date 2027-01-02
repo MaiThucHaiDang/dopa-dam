@@ -148,7 +148,7 @@ object Notifier {
         ID_ACCESSIBILITY,
         NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("DopaDam đã mất quyền Trợ năng")
+            .setContentTitle(if (Permissions.byUsage(context)) "DopaDam đã mất quyền canh app" else "DopaDam đã mất quyền Trợ năng")
             .setContentText("Điện thoại đang không được bảo vệ. Chạm để bật lại.")
             .setContentIntent(openApp(context, MainActivity.ROUTE_GUIDE))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -163,7 +163,7 @@ object Notifier {
         NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("DopaDam đã ngừng chạy")
-            .setContentText("Trợ năng vẫn bật nhưng dịch vụ bảo vệ không hoạt động. Chạm để xem cách khởi động lại.")
+            .setContentText(if (Permissions.byUsage(context)) "Máy đã tắt dịch vụ bảo vệ. Mở DopaDam để chạy lại." else "Trợ năng vẫn bật nhưng dịch vụ bảo vệ không hoạt động. Chạm để xem cách khởi động lại.")
             .setContentIntent(openApp(context, MainActivity.ROUTE_GUIDE))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

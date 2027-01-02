@@ -61,6 +61,7 @@ import com.dang.dopadam.DopaDamApp
 import com.dang.dopadam.core.Tag
 import com.dang.dopadam.data.Repository
 import com.dang.dopadam.service.Permissions
+import com.dang.dopadam.service.UsageGuardService
 import com.dang.dopadam.ui.dam.DamScene
 import com.dang.dopadam.ui.dam.Mood
 import com.dang.dopadam.ui.theme.Tokens
@@ -101,7 +102,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                     }
                 }
                 1 -> Step("Canh những app nào?", "Đã chọn sẵn những app hay hút nước nhất. Sửa lúc nào cũng được.", scroll = false) { AppPicker(vm) }
-                2 -> Step("Mỗi ngày bao nhiêu nước?", "Tổng số phút giải trí bạn cho phép mình. Quá vạch thì đập khó tính hẳn lên, chứ không khóa cứng.") {
+                2 -> Step("Mỗi ngày bao nhiêu nước?", "Tổng số phút giải trí bạn cho phép mình. Dùng hết thì không vào được nữa, tới 4 giờ sáng hôm sau.") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         DamScene(budget / 180f, 0.5f, false, if (budget > 150) Mood.PANIC else Mood.STERN, Modifier.fillMaxWidth().height(230.dp))
                         Text("$budget phút", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 16.dp))
@@ -116,7 +117,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                         )
                     }
                 }
-                else -> Step("Mời người gác vào vị trí", "Thiếu bước đầu thì tường không rơi được. Hai bước sau giữ cho máy không tự tắt DopaDam.") { PermissionSteps() }
+                else -> Step("Mời người gác vào vị trí", "Thiếu quyền canh app thì tường không rơi được. Hai bước cuối giữ cho máy không tự tắt DopaDam.") { PermissionSteps() }
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).background(Tokens.Bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -178,8 +179,25 @@ private fun PermissionSteps() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
     val ask = rememberNotificationAsk { resumes++ }
     var tried by remember { mutableStateOf(false) }
-    val accessibility = remember(resumes) { Permissions.accessibilityEnabled(context) }
-    PermissionStep(1, "Trợ năng", "Ứng dụng đã tải xuống → DopaDam bảo vệ → Bật. Chỉ để biết app nào vừa mở, không đọc màn hình.", accessibility) {
+    var byUsage by remember { mutableStateOf(Permissions.byUsage(context)) }
+    SwitchRow(BY_USAGE_TITLE, BY_USAGE_DETAIL, byUsage) {
+        byUsage = it
+        UsageGuardService.choose(context, it)
+        resumes++
+    }
+    val accessibility = remember(resumes) { Permissions.guardAllowed(context) }
+    val usage = remember(resumes) { Permissions.usageAllowed(context) }
+    val overlay = remember(resumes) { Permissions.overlayAllowed(context) }
+    if (byUsage) {
+        PermissionStep(1, "Truy cập dữ liệu sử dụng", "Chọn DopaDam rồi bật. Chỉ để biết app nào vừa mở.", usage) {
+            tried = true
+            context.tryStart(Permissions.usageSettings())
+        }
+        PermissionStep(2, "Hiển thị trên ứng dụng khác", "Để con đập rơi xuống trước app giải trí.", overlay) {
+            tried = true
+            context.tryStart(Permissions.overlaySettings(context), Permissions.appDetails(context))
+        }
+    } else PermissionStep(1, "Trợ năng", "Ứng dụng đã tải xuống → DopaDam bảo vệ → Bật. Chỉ để biết app nào vừa mở, không đọc màn hình.", accessibility) {
         tried = true
         context.tryStart(Permissions.accessibilitySettings())
     }
@@ -189,10 +207,10 @@ private fun PermissionSteps() {
             OutlinedButton(onClick = { context.tryStart(Permissions.appDetails(context)) }) { Text("Mở Thông tin ứng dụng") }
         }
     }
-    PermissionStep(2, "Thông báo", "Đồng hồ đếm ngược trên thanh thông báo.", remember(resumes) { Permissions.notificationsAllowed(context) }) {
+    PermissionStep(if (byUsage) 3 else 2, "Thông báo", "Đồng hồ đếm ngược trên thanh thông báo.", remember(resumes) { Permissions.notificationsAllowed(context) }) {
         ask()
     }
-    PermissionStep(3, "Pin không giới hạn", "Để máy không cho người gác nghỉ việc.", remember(resumes) { Permissions.batteryUnrestricted(context) }) {
+    PermissionStep(if (byUsage) 4 else 3, "Pin không giới hạn", "Để máy không cho người gác nghỉ việc.", remember(resumes) { Permissions.batteryUnrestricted(context) }) {
         context.tryStart(Permissions.batteryExemption(context), Permissions.appDetails(context))
     }
 }

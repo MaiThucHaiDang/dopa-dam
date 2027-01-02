@@ -14,7 +14,7 @@ import java.lang.ref.WeakReference
 
 /**
  * Optional second accessibility service: reads the address bar of known browsers, nothing else, and
- * tells [GuardService] which site is open. The warning itself is GuardService's job.
+ * tells [Guard] which site is open. The warning itself is Guard's job.
  */
 class WebGuardService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
@@ -27,6 +27,7 @@ class WebGuardService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        if ((application as DopaDamApp).repository.prefs.byUsage) return disableSelf()
         instance = WeakReference(this)
         // The user may switch this on in the system settings without ever opening the sites screen.
         val app = application as DopaDamApp
@@ -57,7 +58,7 @@ class WebGuardService : AccessibilityService() {
             val node = ids.firstNotNullOfOrNull { root.findAccessibilityNodeInfosByViewId(it).firstOrNull() } ?: return
             // Focused means the user is typing.
             if (node.isFocused) return
-            GuardService.onPage(pkg, hostFromUrlBar(node.text))
+            Guard.onPage(pkg, hostFromUrlBar(node.text))
         }
     }
 
@@ -77,7 +78,7 @@ class WebGuardService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
         trailingPosted = false
         instance = null
-        GuardService.onWebGuardGone()
+        Guard.onWebGuardGone()
     }
 
     companion object {
@@ -87,6 +88,11 @@ class WebGuardService : AccessibilityService() {
         private var instance: WeakReference<WebGuardService>? = null
 
         val isRunning: Boolean get() = instance?.get() != null
+
+        /** Main thread only. */
+        fun switchOff() {
+            instance?.get()?.disableSelf()
+        }
 
         /** Looks at the address bar again, for a page that stays put and so sends no events. */
         fun recheck() {

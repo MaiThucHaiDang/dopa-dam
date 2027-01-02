@@ -1,6 +1,6 @@
 package com.dang.dopadam.service
 
-import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
 import android.view.KeyEvent
@@ -42,11 +42,11 @@ private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModelS
 }
 
 /**
- * A Compose window of the accessibility service: above every app, no "draw over other apps" permission. [params]
- * decides its size and whether it takes touches and keys.
+ * A Compose window above every app: of the accessibility service, or with the "display over other apps" permission
+ * ([forAccessibility]). [params] decides its size and whether it takes touches and keys.
  */
 class ComposeOverlay(
-    service: AccessibilityService,
+    service: Context,
     val params: WindowManager.LayoutParams,
     private val onKey: ((KeyEvent) -> Boolean)? = null,
     content: @Composable () -> Unit,
@@ -84,6 +84,9 @@ class ComposeOverlay(
     }
 
     companion object {
+        /** Whose windows these are; set by the service that runs the guard. */
+        var forAccessibility = true
+
         /** The whole screen, cutout and bars included. */
         fun fullScreen(flags: Int = 0) = base(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, flags)
 
@@ -95,9 +98,12 @@ class ComposeOverlay(
         /** Takes touches on itself only, and no keys. */
         const val TOUCH_ONLY = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
 
+        /** InputManager.getMaximumObscuringOpacityForTouch() of every phone so far. */
+        private const val SEE_THROUGH = 0.8f
+
         private fun base(w: Int, h: Int, flags: Int) = WindowManager.LayoutParams(
             w, h,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            if (forAccessibility) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or flags,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -107,6 +113,8 @@ class ComposeOverlay(
                 @Suppress("DEPRECATION")
                 this.flags = this.flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             }
+            // From Android 12 on touches reach the app below an ordinary window only if it can be seen through.
+            if (!forAccessibility && flags and PASS_THROUGH == PASS_THROUGH && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alpha = SEE_THROUGH
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }

@@ -1,5 +1,13 @@
 DopaDam hỏi "Bạn mở … để làm gì?" mỗi khi bạn mở một ứng dụng hay trang web giải trí. Bạn **Thoát** ngay được, còn nút **Vào** phải chờ vài giây; mở càng nhiều lần thì chờ càng lâu. Nó chen vào một nhịp để bạn kịp nghĩ, và đóng hẳn khi bạn đã dùng hết số phút giải trí của ngày.
 
+## Mới trong 2.4
+
+Chỉ sửa bản **Android**, các nền tảng khác giống 2.3.0. Cài đè lên bản cũ, dữ liệu còn nguyên.
+
+- **Dùng được cùng app ngân hàng.** Một số app như MB Bank không chạy khi có app ngoài cửa hàng đang bật Trợ năng. Vào **Tôi → Quyền và hướng dẫn**, bật **Canh không cần Trợ năng**, rồi cấp hai quyền nó chỉ. DopaDam tự rút khỏi Trợ năng.
+- Ở chế độ này đập rơi chậm hơn một chút và **không canh được trang web trong trình duyệt điện thoại**. Mọi thứ khác như cũ. Ai không vướng app ngân hàng thì cứ dùng Trợ năng.
+- Chưa thử với app ngân hàng thật. Nếu app của bạn vẫn báo lỗi, hãy báo lại kèm ảnh.
+
 ## Mới trong 2.3
 
 Nên cập nhật mọi máy, kể cả tiện ích trình duyệt. Cài đè lên bản cũ, dữ liệu còn nguyên.

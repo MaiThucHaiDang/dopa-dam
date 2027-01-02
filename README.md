@@ -21,7 +21,7 @@ Bộ cài sẵn cho mọi nền tảng nằm ở [Releases](https://github.com/M
 
 1. **Agent máy tính:** trên Windows, build bộ cài (mục Agent Windows bên dưới), cài và chạy một lần. Agent tự chạy cùng Windows và tự đăng ký cầu nối với Edge. Trên Linux, làm theo mục "Agent Linux (GNOME)" bên dưới, gồm cả tiện ích GNOME Shell.
 2. **Extension trình duyệt:** build rồi "Load unpacked" thư mục `extension/dist`, khởi động lại trình duyệt. Trang Tổng quan của agent sẽ báo "Đã nối".
-3. **App Android:** build APK, cài lên điện thoại, mở **Hướng dẫn và kiểm tra quyền** và làm hết các bước (Trợ năng, thông báo, pin, các bước của Xiaomi).
+3. **App Android:** build APK, cài lên điện thoại, mở **Hướng dẫn và kiểm tra quyền** và làm hết các bước (Trợ năng, thông báo, pin, các bước của Xiaomi). Máy có app ngân hàng không chịu Trợ năng thì bật **Canh không cần Trợ năng** ở đó.
 4. **Đồng bộ (tùy chọn):** làm theo mục "Đồng bộ và đăng nhập" để điện thoại và máy tính dùng chung tag, bộ đếm và Chế độ Học. Bỏ qua bước này thì mỗi thiết bị vẫn chạy đầy đủ với dữ liệu riêng.
 
 Những gì cần tự kiểm tra trên máy thật (điện thoại Xiaomi, game toàn màn hình, project Supabase thật) nằm trong [docs/nghiem-thu.md](docs/nghiem-thu.md).
@@ -103,7 +103,7 @@ npm install
 npx tauri build          # build giao diện + Rust bản release + gói .deb và AppImage
 ```
 
-Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_2.3.0_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
+Gói nằm trong `agent/src-tauri/target/release/bundle/`. Cài gói `.deb` bằng `sudo apt install ./DopaDam_2.4.0_amd64.deb` (tên gói trong hệ thống là `dopa-dam`, gỡ bằng `sudo apt remove dopa-dam`). Dữ liệu lưu ở `$XDG_DATA_HOME/DopaDam` (mặc định `~/.local/share/DopaDam`).
 
 **Tiện ích GNOME Shell.** Trên GNOME dùng Wayland, agent không tự biết cửa sổ nào ở phía trước, không thu nhỏ được cửa sổ khác và không đặt cảnh báo lên trên được; tiện ích làm ba việc này qua socket `$XDG_RUNTIME_DIR/dopadam-agent.sock`. Trên phiên X11 agent tự theo dõi cửa sổ, không cần tiện ích.
 

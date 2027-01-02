@@ -1,6 +1,6 @@
 package com.dang.dopadam.service
 
-import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -16,7 +16,7 @@ import com.dang.dopadam.ui.warning.WarningScreen
 import com.dang.dopadam.ui.warning.WarningUiState
 
 /** The wall in front of an app. Back, Enter and Esc all mean Thoát. */
-class WarningOverlay(private val service: AccessibilityService, private val actions: WarningActions) {
+class WarningOverlay(private val service: Context, private val actions: WarningActions) {
     private val state = mutableStateOf<WarningUiState?>(null)
     private val opening = mutableStateOf<Opening?>(null)
     private val window = ComposeOverlay(service, ComposeOverlay.fullScreen(), ::onKey) { WarningScreen(state.value, actions, opening.value) }

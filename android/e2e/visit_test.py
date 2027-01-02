@@ -20,7 +20,8 @@ def front():
 
 
 def overlays():
-    return len(re.findall(r"ty=(?:2032|ACCESSIBILITY_OVERLAY)", shell("dumpsys window windows", check=False)))
+    blocks = re.split(r"\n\s*Window #\d+ ", shell("dumpsys window windows", check=False))
+    return sum(f"package={PKG}" in b and bool(re.search(r"ty=(2032|2038|ACCESSIBILITY_OVERLAY|APPLICATION_OVERLAY)", b)) for b in blocks)
 
 
 def main():
@@ -37,9 +38,7 @@ def main():
     adb("install", "-g", args.apk)
     shell(f"am start -n {PKG}/.MainActivity --es route overview")
     time.sleep(4)
-    shell(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.service.GuardService")
-    shell("settings put secure accessibility_enabled 1")
-    time.sleep(2)
+    t.start_guard()
     shell("input keyevent KEYCODE_HOME")
     time.sleep(1)
     shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")

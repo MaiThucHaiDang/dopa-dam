@@ -42,6 +42,9 @@ class Prefs(context: Context) {
     /** The phone did not let the wall put DopaDam's own screen in front of the app. */
     var coverRefused: Boolean by flag("coverRefused", false)
 
+    /** Watch with usage access and "display over other apps" instead of accessibility, which bank apps refuse. */
+    var byUsage: Boolean by flag("byUsage", false)
+
     /** The guard has run at least once, so its absence is worth an alert. */
     var guardSeen: Boolean by flag("guardSeen", false)
     var onboarded: Boolean by flag("onboarded", false)

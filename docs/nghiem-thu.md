@@ -279,6 +279,22 @@ Sau khi phát hành 2.1.1, lần đầu đăng nhập Google trên máy Ubuntu t
 - [x] Linux: trình duyệt cài bằng snap không mở được `dopadam://` ("No Apps Available") vì danh mục ứng dụng chưa được dựng lại sau khi agent ghi file đăng ký. Agent nay tự chạy `update-desktop-database` mỗi lần khởi động. Có từ bản 2.1.2.
 - [x] Trình duyệt: cuộc gọi Messenger mở ở `facebook.com/groupcall/` nên bị chặn như Facebook. Trang cuộc gọi nay luôn mở thẳng. Có từ bản 2.1.2; đã thử bằng trang giả, chưa thử trong một cuộc gọi thật.
 
+## Bản 2.4.0: canh không cần Trợ năng (Android)
+
+App MB Bank trên máy người dùng báo lỗi khi DopaDam bật Trợ năng, tắt Trợ năng thì hết. Lõi canh app (`Guard`) nay chạy trong hai dịch vụ: `GuardService` (Trợ năng) hoặc `UsageGuardService` (truy cập dữ liệu sử dụng, hiển thị trên ứng dụng khác).
+
+- [x] `DOPADAM_BY_USAGE=1` chạy `leave_test.py`, `back_test.py --part 1`, `visit_test.py`, `budget_test.py` với Trợ năng tắt hẳn: đạt hết. Nút Home ở tường lặp 16 lần, đạt 16.
+- [x] Từ lúc mở app tới lúc tường vẽ xong: 185 đến 602 ms trong 16 lần đo trên máy ảo.
+- [x] Khởi động lại máy thì dịch vụ tự chạy; tiến trình bị tắt ngang thì hệ thống chạy lại; gạt công tắc thì DopaDam tự rút khỏi danh sách Trợ năng.
+- [x] Chế độ Trợ năng sau khi tách lõi: mọi bài thử cũ đạt.
+
+Đã biết, chưa làm:
+
+- [ ] Chưa thử với app ngân hàng thật nào; có app có thể từ chối cả quyền hiển thị trên ứng dụng khác.
+- [ ] Không canh được trang web trong trình duyệt điện thoại.
+- [ ] App bị canh mở ngay trong cửa sổ của app khác: không bấm quay lại thay người dùng được, nên app kia mở lại từ trang chính.
+- [ ] Máy tắt app chạy nền (Xiaomi, Oppo, Vivo) có thể tắt dịch vụ này dễ hơn Trợ năng.
+
 ## Bản 2.3.0: hết ngân sách là hết, Thoát là quay lại
 
 - [x] Quy tắc ngân sách chung cho bốn ngôn ngữ (`shared/test-vectors/within-budget.json`), kèm unit test cho các thay đổi bị từ chối khi hết ngân sách.

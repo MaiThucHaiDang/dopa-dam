@@ -82,6 +82,7 @@ import com.dang.dopadam.ui.OnboardingScreen
 import com.dang.dopadam.ui.ScheduleScreen
 import com.dang.dopadam.ui.StatsScreen
 import com.dang.dopadam.service.CoverActivity
+import com.dang.dopadam.service.UsageGuardService
 import com.dang.dopadam.ui.TimeUp
 import com.dang.dopadam.ui.TimeUpScreen
 import com.dang.dopadam.ui.theme.DopaTheme
@@ -170,6 +171,12 @@ class MainActivity : ComponentActivity() {
         val at = intent.getLongExtra(EXTRA_TIME_UP_AT, 0)
         if (System.currentTimeMillis() - at !in 0..10_000) return null
         return TimeUp(label.take(60), intent.getIntExtra(EXTRA_MINUTES, 0), at)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Also right after its permissions were given.
+        UsageGuardService.sync(this)
     }
 
     override fun onStart() {
